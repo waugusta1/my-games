@@ -3969,4 +3969,70 @@ const _achCheckX=achCheck;achCheck=function(){if(VISITING())return;return _achCh
 
 window.PL={startDecor,startFishing,startMango,openWallet,walletClaim,walletRefresh,openLetters,letterCheck,openBook,bookPct,openTreeDeco,openVisits,visHost,visJoin,visGoHome:visLeave,VISITING,plList,plPos,PLI,PLI_LIST,realMoodOf,realSync,openXmasGift,xmasGiftDue,coinQueue,openShopTab,FISHES,WEAR3_LIST,get VAC(){return VAC;},get VIS2(){return VIS2;},_visTest:(n,s)=>{VIS2={host:0,conn:{send:m=>(window.__sent=(window.__sent||[])).push(m),close(){}},peer:{destroy(){}}};visEnter(n,s);},houseSnap};
 })();
-</script></body></html>
+</script><script>
+// =================== WISH CLARITY (v136): show exactly what a pet wants, everywhere ===================
+(function(){
+const WK={laser:['Laser','play'],fetch:['Fetch','play'],feather:['Feather','play'],treats:['Treats','play'],pet:['Petting','pet'],brush:['Brushing','groom'],bath:['Bath','groom']};
+const WSVG={pet:'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32 32"><path d="M16 27S5 20 5 12.5A5.5 5.5 0 0 1 16 9.5a5.5 5.5 0 0 1 11 3C27 20 16 27 16 27z" fill="#f2607a"/><path d="M11 12a3 3 0 0 1 3-2" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".7"/></svg>',
+ brush:'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32 32"><path d="M4 22 18 8l3 3L7 25z" fill="#b8763a"/><rect x="16" y="4" width="12" height="9" rx="3" transform="rotate(45 22 8.5)" fill="#7a5ac8"/><path d="M19 3.5l2 2M22 2.5l2 2M25 3.5l2 2M27 6.5l2 2M26 9.5l2 2" stroke="#4a3a7a" stroke-width="1.6" stroke-linecap="round"/></svg>',
+ bath:'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32 32"><path d="M3 15h26v3a8 8 0 0 1-8 8H11a8 8 0 0 1-8-8z" fill="#5ab0e8"/><rect x="2" y="13" width="28" height="3" rx="1.5" fill="#d8eef8"/><path d="M8 26l-2 3M24 26l2 3" stroke="#3a7ab0" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="9" r="3" fill="#cfefff" stroke="#8ccbee"/><circle cx="17" cy="6" r="2.2" fill="#cfefff" stroke="#8ccbee"/><circle cx="21" cy="10" r="2.6" fill="#cfefff" stroke="#8ccbee"/></svg>'};
+function svgOf(k){let s=WSVG[k]||(typeof GAMEICON!=='undefined'&&GAMEICON[k])||'';if(s&&s.indexOf('xmlns')<0)s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');return s;}
+const IMG={};function img(k){if(!IMG[k]){const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgOf(k));IMG[k]=i;}return IMG[k];}
+Object.keys(WK).forEach(img);
+function him(p){return typeof heShe==='function'?(heShe(p)==='he'?'him':'her'):(p.name==='Buster'?'him':'her');}
+function wishOf(name){return WISH&&WISH.name===name&&Date.now()<=WISH.until?WISH:null;}
+function wishLine(p,w){return `${p.name} wants to ${WISHES[w.k]}`;}
+function doWish(p,k){const dog=p.species==='dog';closeSheet&&$('sheet').classList.contains('on')&&closeSheet();
+  if(k==='pet')startStroke(p,'pet');else if(k==='brush')startStroke(p,'brush');else if(k==='bath')startBath(p);
+  else ({fetch:startFetch,laser:startLaser,feather:startFeather,treats:startTreats})[k](p);}
+// bubble: the wished thing itself, with a gold glow and a label
+drawWish=function(A,t){if(!WISH||WISH.name!==A.p.name||MODE)return;if(Date.now()>WISH.until){WISH=null;return;}
+  const s=A.scale,x=A.x-A.dir*14*s,y=A.y-(A.p.species==='dog'?132:110)*s-Math.sin(t*2.4)*4,pulse=1+Math.sin(t*4)*.05;
+  cx.save();cx.translate(x,y);cx.scale(pulse,pulse);
+  cx.shadowColor='rgba(255,200,60,.95)';cx.shadowBlur=16;cx.fillStyle='#fff8dc';cx.beginPath();cx.arc(0,0,22,0,7);cx.fill();cx.shadowBlur=0;
+  cx.strokeStyle='#e8b830';cx.lineWidth=3;cx.stroke();cx.fillStyle='#fff8dc';cx.beginPath();cx.arc(-15,22,4.5,0,7);cx.fill();cx.stroke();cx.beginPath();cx.arc(-21,30,2.6,0,7);cx.fill();
+  const im=img(WISH.k);if(im.complete&&im.naturalWidth)cx.drawImage(im,-15,-15,30,30);
+  const lab=WK[WISH.k][0];cx.font='800 12px "Arial Rounded MT Bold",system-ui,sans-serif';const w=cx.measureText(lab).width+16;
+  cx.fillStyle='#e8a820';cx.beginPath();cx.roundRect?cx.roundRect(-w/2,25,w,19,9.5):cx.rect(-w/2,25,w,19);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(lab,0,35);
+  cx.restore();};
+// pet list at the bottom: "Wants: Laser"
+const _tr=trayUI;trayUI=function(){_tr();if(!WISH||Date.now()>WISH.until||(S.adv&&S.adv[WISH.name]))return;
+  const b=$('tray').querySelector(`.pt[data-n="${CSS.escape(WISH.name)}"]`);if(!b)return;const sp=b.querySelector('span');b.classList.add('wishpt');
+  if(sp){sp.textContent='Wants: '+WK[WISH.k][0];sp.style.color='#b8860b';sp.style.fontWeight='800';}};
+// care panel: a gold wish strip with a "do it" button, and a badge on the right action
+const _cu=careUI;careUI=function(){_cu();try{const box=$('care');if(!box||!SEL)return;const p=petByName(SEL),w=p&&wishOf(p.name);
+  box.querySelectorAll('.wishstrip').forEach(e=>e.remove());box.querySelectorAll('.acts .wishact').forEach(e=>e.classList.remove('wishact'));
+  if(!w||(S.adv&&S.adv[p.name]&&!S.adv[p.name].back))return;
+  const el=document.createElement('div');el.className='wishstrip';
+  el.innerHTML=`<div class="wi">${svgOf(w.k)}</div><div class="wt"><b>Wish: ${esc(WK[w.k][0])}</b><span>${esc(wishLine(p,w))}! Grant it for +20 coins.</span></div><button type="button">Do it</button>`;
+  el.querySelector('button').onclick=()=>{sfx('tap');doWish(p,w.k);};
+  const nd=box.querySelector('.needs');if(nd)nd.before(el);else box.appendChild(el);
+  const a=box.querySelector(`.acts [data-a="${WK[w.k][1]}"]`);if(a)a.classList.add('wishact');}catch(e){}};
+// play menu: the wished game glows and moves to the front; other wishes get a clear banner
+const _og=openGames;openGames=function(p){_og(p);try{const sh=$('sheet'),box=sh.querySelector('.foods');if(!box)return;const w=wishOf(p.name);
+  sh.querySelectorAll('.wishban').forEach(e=>e.remove());
+  if(w&&WK[w.k][1]==='play'){const b=box.querySelector(`[data-g="${w.k}"]`);if(b){b.classList.add('wishb');const em=b.querySelector('em');if(em)em.textContent=p.name+' wants this!';box.prepend(b);}}
+  let html='';
+  if(w)html=`<div class="wi">${svgOf(w.k)}</div><div class="wt"><b>${esc(wishLine(p,w))}!</b><span>${WK[w.k][1]==='play'?'It is the glowing game below. Play it for +20 coins.':'That is not a game: tap the button to grant it for +20 coins.'}</span></div>`+(WK[w.k][1]==='play'?'':`<button type="button">${w.k==='pet'?'Pet':w.k==='bath'?'Bath':'Brush'} ${him(p)}</button>`);
+  else{const c=care(p.name);if(c.fun<45)html=`<div class="wi">${GAMEICON.bubbles}</div><div class="wt"><b>${esc(p.name)} is bored</b><span>Any game here fills ${him(p)} Fun bar. No special wish right now.</span></div>`;}
+  if(!html)return;const ban=document.createElement('div');ban.className='wishban';ban.innerHTML=html;box.before(ban);
+  const bt=ban.querySelector('button');if(bt)bt.onclick=()=>{sfx('tap');doWish(p,w.k);};}catch(e){}};
+// keep everything in sync when a wish starts, is granted or runs out
+let last='';setInterval(()=>{const k=WISH&&Date.now()<=WISH.until?WISH.name+WISH.k:'';if(k!==last){last=k;try{trayUI();if(SEL)careUI();}catch(e){}}},1000);
+const st=document.createElement('style');st.textContent=`
+.food.wishb{background:linear-gradient(#fffbe8,#fff0c0)!important;box-shadow:0 0 0 3px #f2c14e,0 0 22px rgba(242,193,78,.75)!important;animation:wishg 1.6s ease-in-out infinite}
+.food.wishb em{color:#b8860b!important}
+@keyframes wishg{50%{box-shadow:0 0 0 3px #f2c14e,0 0 34px rgba(242,193,78,.95)}}
+.wishban,.wishstrip{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#fff4cc,#ffe9a8);border:2px solid #f2c14e;border-radius:18px;padding:10px 14px;margin:0 0 12px;color:#5a3a10;text-align:left}
+.wishban .wi,.wishstrip .wi{flex:none;width:44px;height:44px;border-radius:50%;background:#fff8dc;display:grid;place-items:center;box-shadow:0 0 10px rgba(242,193,78,.8)}
+.wishban .wi svg,.wishstrip .wi svg{width:32px;height:32px}
+.wishban .wt,.wishstrip .wt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.wishban .wt b,.wishstrip .wt b{font-size:17px}.wishban .wt span,.wishstrip .wt span{font-size:13px;opacity:.85}
+.wishban button,.wishstrip button{flex:none;background:#e8a820;color:#fff;font-weight:800;border-radius:14px;padding:10px 16px;box-shadow:0 3px 0 #b8860b}
+.wishstrip{margin:8px 0}.wishstrip .wt b{font-size:15px}.wishstrip .wt span{font-size:12px}
+.acts button.wishact{background:#fff0c0!important;box-shadow:0 0 0 3px #f2c14e,0 0 14px rgba(242,193,78,.8);position:relative}
+.acts button.wishact::after{content:'Wish';position:absolute;top:-8px;right:-4px;background:#e8a820;color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:8px}
+.pt.wishpt .ring{box-shadow:0 0 0 3px #f2c14e,0 0 14px rgba(242,193,78,.9)}`;document.head.appendChild(st);
+})();
+</script>
+</body></html>
