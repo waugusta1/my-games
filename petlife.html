@@ -3982,9 +3982,16 @@ Object.keys(WK).forEach(img);
 function him(p){return typeof heShe==='function'?(heShe(p)==='he'?'him':'her'):(p.name==='Buster'?'him':'her');}
 function wishOf(name){return WISH&&WISH.name===name&&Date.now()<=WISH.until?WISH:null;}
 function wishLine(p,w){return `${p.name} wants to ${WISHES[w.k]}`;}
+const NT={food:['Food','wants food','feed','Feed'],fun:['Play','wants to play','play','Play'],love:['Petting','wants to be petted','pet','Pet'],clean:['Brushing','wants to be brushed','groom','Brush'],energy:['Nap','is sleepy and wants a nap','nap','Nap']};
+function needOf(p){const c=care(p.name);const l=NEEDS.filter(([k])=>c[k]<60).sort((a,b)=>c[a[0]]-c[b[0]]);return l.length?l[0][0]:null;}
+function funPick(p){const g=p.species==='dog'?['fetch','treats','hide','bubbles']:['laser','feather','treats','hide','bubbles'];let h=new Date().getHours()+new Date().getDate()*7;for(const ch of p.name)h=(h*31+ch.charCodeAt(0))%9973;return g[h%g.length];}
+const GN={fetch:'Fetch',laser:'Laser',feather:'Feather Wand',treats:'Treat Toss',hide:'Hide & Seek',bubbles:'Bubbles'};
+function needTxt(p,k){const dog=p.species==='dog';if(k==='clean'&&dog)return['Bath','wants a bath','groom','Bath'];if(k==='fun'){const g=funPick(p);return[GN[g],'wants to play '+GN[g],'play','Play '+GN[g]];}return NT[k];}
+function needSvg(k,p){if(k==='fun')return svgOf(funPick(p));return(ACTICON[{food:'feed',love:'pet',clean:'groom',energy:'nap'}[k]]||'');}
+function doNeed(p,k){if(k==='food')openFeed(p);else if(k==='love')startStroke(p,'pet');else if(k==='clean')p.species==='dog'?startBath(p):startStroke(p,'brush');else if(k==='energy')napNow(p);else if(k==='fun')doWish(p,funPick(p));}
 function doWish(p,k){const dog=p.species==='dog';closeSheet&&$('sheet').classList.contains('on')&&closeSheet();
   if(k==='pet')startStroke(p,'pet');else if(k==='brush')startStroke(p,'brush');else if(k==='bath')startBath(p);
-  else ({fetch:startFetch,laser:startLaser,feather:startFeather,treats:startTreats})[k](p);}
+  else ({fetch:startFetch,laser:startLaser,feather:startFeather,treats:startTreats,hide:startHide,bubbles:startBubbles})[k](p);}
 // bubble: the wished thing itself, with a gold glow and a label
 drawWish=function(A,t){if(!WISH||WISH.name!==A.p.name||MODE)return;if(Date.now()>WISH.until){WISH=null;return;}
   const s=A.scale,x=A.x-A.dir*14*s,y=A.y-(A.p.species==='dog'?132:110)*s-Math.sin(t*2.4)*4,pulse=1+Math.sin(t*4)*.05;
@@ -3996,13 +4003,23 @@ drawWish=function(A,t){if(!WISH||WISH.name!==A.p.name||MODE)return;if(Date.now()
   cx.fillStyle='#e8a820';cx.beginPath();cx.roundRect?cx.roundRect(-w/2,25,w,19,9.5):cx.rect(-w/2,25,w,19);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(lab,0,35);
   cx.restore();};
 // pet list at the bottom: "Wants: Laser"
-const _tr=trayUI;trayUI=function(){_tr();if(!WISH||Date.now()>WISH.until||(S.adv&&S.adv[WISH.name]))return;
+const _tr=trayUI;trayUI=function(){_tr();
+  for(const p of PETS){if(wishOf(p.name)||(S.adv&&S.adv[p.name])||(typeof inYardNow==='function'&&inYardNow(p)))continue;const k=needOf(p);const b=$('tray').querySelector(`.pt[data-n="${CSS.escape(p.name)}"] span`);if(!b||!k)continue;
+    b.textContent=k==='energy'?'Sleepy':'Wants: '+needTxt(p,k)[0];b.style.color=shade(NEEDS.find(n=>n[0]===k)[2],-.25);b.style.fontWeight='800';}
+  if(!WISH||Date.now()>WISH.until||(S.adv&&S.adv[WISH.name]))return;
   const b=$('tray').querySelector(`.pt[data-n="${CSS.escape(WISH.name)}"]`);if(!b)return;const sp=b.querySelector('span');b.classList.add('wishpt');
   if(sp){sp.textContent='Wants: '+WK[WISH.k][0];sp.style.color='#b8860b';sp.style.fontWeight='800';}};
 // care panel: a gold wish strip with a "do it" button, and a badge on the right action
 const _cu=careUI;careUI=function(){_cu();try{const box=$('care');if(!box||!SEL)return;const p=petByName(SEL),w=p&&wishOf(p.name);
   box.querySelectorAll('.wishstrip').forEach(e=>e.remove());box.querySelectorAll('.acts .wishact').forEach(e=>e.classList.remove('wishact'));
-  if(!w||(S.adv&&S.adv[p.name]&&!S.adv[p.name].back))return;
+  box.querySelectorAll('.needstrip').forEach(e=>e.remove());box.querySelectorAll('.acts .needact').forEach(e=>e.classList.remove('needact'));
+  if(S.adv&&S.adv[p.name]&&!S.adv[p.name].back)return;
+  if(!w){const k=needOf(p),c=care(p.name),el=document.createElement('div'),nd=box.querySelector('.needs');el.className='needstrip';
+    if(k){const t=needTxt(p,k),col=NEEDS.find(n=>n[0]===k)[2];el.style.setProperty('--nc',col);
+      el.innerHTML=`<div class="wi">${needSvg(k,p)}</div><div class="wt"><b>${esc(p.name)} ${esc(t[1])}</b><span>${esc(NEEDS.find(n=>n[0]===k)[1])} is at ${Math.round(c[k])}%.${k==='fun'?' Any game helps, but this is the one '+(heShe(p))+' picked.':''}</span></div><button type="button">${esc(t[3])}${k==='fun'?'':' '+him(p)}</button>`;
+      el.querySelector('button').onclick=()=>{sfx('tap');doNeed(p,k);};const a=box.querySelector(`.acts [data-a="${t[2]}"]`);if(a)a.classList.add('needact');a&&a.style.setProperty('--nc',col);}
+    else{el.classList.add('ok');el.innerHTML=`<div class="wi">${ACTICON.pet}</div><div class="wt"><b>${esc(p.name)} has everything ${heShe(p)} needs</b><span>All bars are over 60%. Play or pet ${him(p)} anyway to build your bond.</span></div>`;}
+    if(nd)nd.before(el);else box.appendChild(el);return;}
   const el=document.createElement('div');el.className='wishstrip';
   el.innerHTML=`<div class="wi">${svgOf(w.k)}</div><div class="wt"><b>Wish: ${esc(WK[w.k][0])}</b><span>${esc(wishLine(p,w))}! Grant it for +20 coins.</span></div><button type="button">Do it</button>`;
   el.querySelector('button').onclick=()=>{sfx('tap');doWish(p,w.k);};
@@ -4014,11 +4031,12 @@ const _og=openGames;openGames=function(p){_og(p);try{const sh=$('sheet'),box=sh.
   if(w&&WK[w.k][1]==='play'){const b=box.querySelector(`[data-g="${w.k}"]`);if(b){b.classList.add('wishb');const em=b.querySelector('em');if(em)em.textContent=p.name+' wants this!';box.prepend(b);}}
   let html='';
   if(w)html=`<div class="wi">${svgOf(w.k)}</div><div class="wt"><b>${esc(wishLine(p,w))}!</b><span>${WK[w.k][1]==='play'?'It is the glowing game below. Play it for +20 coins.':'That is not a game: tap the button to grant it for +20 coins.'}</span></div>`+(WK[w.k][1]==='play'?'':`<button type="button">${w.k==='pet'?'Pet':w.k==='bath'?'Bath':'Brush'} ${him(p)}</button>`);
-  else{const c=care(p.name);if(c.fun<45)html=`<div class="wi">${GAMEICON.bubbles}</div><div class="wt"><b>${esc(p.name)} is bored</b><span>Any game here fills ${him(p)} Fun bar. No special wish right now.</span></div>`;}
+  else{const c=care(p.name);if(c.fun<60){const g=funPick(p),b=box.querySelector(`[data-g="${g}"]`);if(b){b.classList.add('wishb','funb');const em=b.querySelector('em');if(em)em.textContent=p.name+' wants this!';box.prepend(b);}
+    html=`<div class="wi">${svgOf(g)}</div><div class="wt"><b>${esc(p.name)} wants to play ${esc(GN[g])}!</b><span>Fun is at ${Math.round(c.fun)}%. Any game fills it, but this is the one ${heShe(p)} picked. It glows below.</span></div>`;}}
   if(!html)return;const ban=document.createElement('div');ban.className='wishban';ban.innerHTML=html;box.before(ban);
   const bt=ban.querySelector('button');if(bt)bt.onclick=()=>{sfx('tap');doWish(p,w.k);};}catch(e){}};
 // keep everything in sync when a wish starts, is granted or runs out
-let last='';setInterval(()=>{const k=WISH&&Date.now()<=WISH.until?WISH.name+WISH.k:'';if(k!==last){last=k;try{trayUI();if(SEL)careUI();}catch(e){}}},1000);
+let last='';setInterval(()=>{let k=WISH&&Date.now()<=WISH.until?WISH.name+WISH.k:'';try{for(const p of PETS){const n=needOf(p);k+='|'+n+(n==='fun'?funPick(p):'');}}catch(e){}if(k!==last){last=k;try{trayUI();if(SEL)careUI();}catch(e){}}},1000);
 const st=document.createElement('style');st.textContent=`
 .food.wishb{background:linear-gradient(#fffbe8,#fff0c0)!important;box-shadow:0 0 0 3px #f2c14e,0 0 22px rgba(242,193,78,.75)!important;animation:wishg 1.6s ease-in-out infinite}
 .food.wishb em{color:#b8860b!important}
@@ -4032,6 +4050,13 @@ const st=document.createElement('style');st.textContent=`
 .wishstrip{margin:8px 0}.wishstrip .wt b{font-size:15px}.wishstrip .wt span{font-size:12px}
 .acts button.wishact{background:#fff0c0!important;box-shadow:0 0 0 3px #f2c14e,0 0 14px rgba(242,193,78,.8);position:relative}
 .acts button.wishact::after{content:'Wish';position:absolute;top:-8px;right:-4px;background:#e8a820;color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:8px}
+.needstrip{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--nc,#8ac);border-radius:18px;padding:8px 12px;margin:8px 0;color:#4a3420;text-align:left}
+.needstrip .wi{flex:none;width:42px;height:42px;border-radius:50%;background:#f6ecd8;display:grid;place-items:center}.needstrip .wi svg{width:30px;height:30px}
+.needstrip .wt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.needstrip .wt b{font-size:15px}.needstrip .wt span{font-size:12px;opacity:.8}
+.needstrip button{flex:none;background:var(--nc,#8ac);color:#fff;font-weight:800;border-radius:14px;padding:9px 14px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.needstrip.ok{border-color:#7cc47c;background:#f2fbef}
+.acts button.needact{box-shadow:0 0 0 3px var(--nc);position:relative}
+.acts button.needact::after{content:'Needs';position:absolute;top:-8px;right:-4px;background:var(--nc);color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:8px}
 .pt.wishpt .ring{box-shadow:0 0 0 3px #f2c14e,0 0 14px rgba(242,193,78,.9)}`;document.head.appendChild(st);
 })();
 </script>
