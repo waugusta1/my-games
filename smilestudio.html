@@ -1334,6 +1334,10 @@ const DCASES=[
  {k:'toy',n:'Swallowed toy',day:22,ill:1,surg:'toy',kid:1,st:['Swallowed a toy brick by accident.','Was holding a toy brick in their mouth. Now it is gone.','Says a little brick went down the wrong way.','Belly hurts since the toy brick vanished.'],b:g=>[stp('d_scan','tap',[pt(g.belly,.6)],{id:'xr',fx:'xr',xr:'belly',zh:5,label:'Scan the belly',hint:'Tap the belly with the <b>X-ray</b>.',fin:'Scan: a square object in the stomach'}),dxStep(),maskStep(g),...surgSteps('toy')]},
  {k:'leg',n:'Broken leg',day:26,surg:'leg',st:['Broke a leg falling off a motorbike.','Fell off a ladder.','Took a hard tackle at a football match.','Slipped on wet stairs.'],b:g=>[stp('d_scan','tap',[pt(g.shin,.6)],{id:'xr',fx:'xr',xr:'shin',zh:4.6,label:'X-ray the leg',hint:'Tap the shin with the <b>X-ray</b>.',fin:'X-ray: shin bone broken in two'}),maskStep(g),...surgSteps('leg')]}];
 const DCK={};DCASES.forEach(c=>DCK[c.k]=c);
+/* spread the cases out so the first days are not all flu */
+{const TD={d_thermo:1,d_cool:1,d_meds:1,d_swab:1,d_tweez:1,d_band:1,d_stetho:2,d_stick:2,d_oto:3,d_drops:3,d_shot:3,d_stitch:3,d_hammer:4,d_ice:5,d_wrap:5,d_press:5,d_lens:6,d_cream:6,d_scan:7,d_cast:7,d_mask:8,d_bp:8,d_iv:10,d_plate:22,d_screw:22};DT.forEach(t=>{if(TD[t.k])t.day=TD[t.k];});
+ const CD={flu:1,scrape:1,splinter:1,cold:2,strep:2,ear:3,cut:3,checkup:4,sprain:5,nose:5,rash:6,sting:6,arm:7,burn:7,app:8,bp:8,asthma:9,stomach:10,pinkeye:11,gall:14,toy:18,leg:22};DCASES.forEach(c=>{if(CD[c.k])c.day=CD[c.k];});
+ const MD={anti:2,allergy:6,bp:8,inhaler:9,stomach:10};MEDS.forEach(m=>{if(MD[m.k])m.day=MD[m.k];});}
 const DUPG=[
  {k:'d_fast',n:'Digital exam tools',max:3,cost:[120,300,600],d:'Thermometer, stethoscope, otoscope and every other hold finishes faster.',i:()=>ico('d_thermo')},
  {k:'d_hands',n:'Steady hands',max:3,cost:[150,350,650],d:'Pull things out faster without slipping, and a wider scalpel line.',i:()=>ico('d_tweez')},
@@ -1693,8 +1697,8 @@ function docHelp(back){const r=dReach();ov(`<div class="card" style="width:min(9
 function dDayCount(d){return d<=2?3:d<=8?4:d<=18?5:6;}
 function pickCases(d,n){const un=DCASES.filter(x=>x.day<=d);const out=[];const nw=un.filter(x=>x.day===d);nw.forEach(x=>{if(out.length<n)out.push(x.k);});
  const big=d%10===0?(d>=30?'leg':d>=20?'gall':'app'):null;let surgN=out.filter(k=>DCK[k].surg).length;const pool=un.filter(x=>x.k!==big);let guard=0;
- while(out.length<n-(big?1:0)&&guard++<200){const x=pool[Math.floor(Math.random()*pool.length)];if(x.surg&&(surgN>=1||d<9||Math.random()<.5))continue;if(out.indexOf(x.k)>=0&&guard<60)continue;out.push(x.k);if(x.surg)surgN++;}
- const o=out.sort(()=>Math.random()-.5);if(nw.length){const i=o.indexOf(nw[0].k);o.splice(i,1);o.unshift(nw[0].k);}if(big)o.push(big);return o;}
+ while(out.length<n-(big?1:0)&&guard++<200){const x=pool[Math.floor(Math.random()*pool.length)];if(x.surg&&(surgN>=1||d<9||Math.random()<.5))continue;if(out.indexOf(x.k)>=0&&guard<180)continue;if(x.k===pickCases.last&&out.length===0&&guard<180)continue;out.push(x.k);if(x.surg)surgN++;}
+ const o=out.sort(()=>Math.random()-.5);if(nw.length){const i=o.indexOf(nw[0].k);o.splice(i,1);o.unshift(nw[0].k);}if(big)o.push(big);pickCases.last=o[o.length-1];return o;}
 function pickRid(ck,used){if(DCK[ck].kid){const k=KIDS.filter(i=>used.indexOf(i)<0);return k.length?k[Math.floor(Math.random()*k.length)]:KIDS[0];}const d=docS();const ids=ROSTER.map((_,i)=>i).filter(i=>used.indexOf(i)<0);const un=ids.filter(i=>!d.book[i]);const pool=un.length?un:ids;return pool[Math.floor(Math.random()*pool.length)];}
 function docDay(d){dSetMode('doc');scene='doclobby';DR=null;paused=false;DP=null;P=null;D=null;rush=null;hideHUD();closeOv();music(musicFor());const n=dDayCount(d);const cs=pickCases(d,n);const used=[];
  DD={day:d,idx:0,res:[],list:cs.map((ck,i)=>{const rid=pickRid(ck,used);used.push(rid);return genDocPatient(d,rid,ck,{big:d%10===0&&i===cs.length-1});})};
