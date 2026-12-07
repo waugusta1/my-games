@@ -507,7 +507,7 @@ function computeMR(){const L=$('left'),T=$('tray');if(L.classList.contains('hid'
 function drawPerson(c,L,o){if(L.an){drawAnimal(c,L,o);return;}
  const s=o.s,kid=L.a==='kid',eld=L.a==='elder';const sk=SKIN[L.sk],skD=shade(sk,-.16),skL=shade(sk,.18);const hc=HAIRC[L.hc]||'#333';
  c.save();c.translate(o.x,o.y);c.scale(s,s);c.lineJoin='round';c.lineCap='round';
- const sw=kid?.72:1; // shoulder width factor
+ const sw=(kid?.72:1)*(o.bw||1); // shoulder width factor
  const line=shade(sk,-.42);
  // back hair
  c.fillStyle=hc;
@@ -1352,11 +1352,11 @@ TRO.push(
  ['Full Casebook','Treat every kind of case',()=>DCASES.every(x=>docS().cases[x.k]!=null),400],['ER Legend','Score 2000 in an ER Shift',()=>(docS().best||0)>=2000,300]);
 
 /* ----- doctor patients and visits ----- */
-let DP=null,DD=null,DR=null;
+let DP=null,DD=null,DR=null;const BW=.8;
 const DPT={down:0,x:0,y:0,px:0,py:0,type:'touch',grab:null,lastWarn:0,wrongN:0,on:0};
 function dReach(){return DR?Math.max(docS().cleared,8):DD?DD.day:docS().day;}
 function dTools(v){const r=dReach();return DT.filter(t=>t.day<=r&&(t.v==='x'||t.v===v));}
-function genDocPatient(day,rid,ck,o){o=o||{};const C=DCK[ck];const L=getL(rid);const kid=L.a==='kid';const sw=kid?.72:1;const sx=Math.random()<.5?-1:1;const g=bgeo(sw,sx);
+function genDocPatient(day,rid,ck,o){o=o||{};const C=DCK[ck];const L=getL(rid);const kid=L.a==='kid';const sw=(kid?.72:1)*BW;const sx=Math.random()<.5?-1:1;const g=bgeo(sw,sx);
  const steps=C.b(g,day);const nS=steps.length;const w=steps.reduce((a,s)=>a+(s.kind==='hold'?(s.dur||1)*s.pts.length+2.2:s.kind==='tap'?s.pts.length*1.5+2:s.kind==='rub'?s.pts.length*2.2+2:s.kind==='trace'?6:s.kind==='pull'?s.pts.length*3+2:s.kind==='drag'?4:s.kind==='meds'?5:s.kind==='dx'?7:3),0);
  const df=lerp(1.4,1.02,cl((day-1)/29,0,1));const tmax=(14+w)*df*(1+U('d_time')*.08)*(o.timeF||1);
  const P={L,rid,cas:C,ck,sw,sx,g,steps,si:0,comfort:72+U('d_care')*5-(C.fl?6:0)+(o.big?-4:0),time:tmax,tmax,calmCD:0,calmUsed:0,idle:0,t:0,flinch:0,ouchT:0,ft:[],parts:[],find:[],view:'b',fade:0,asleep:0,numb:0,flush:C.fl?1:0,xr:null,iv:0,dxOK:null,big:o.big?1:0,story:C.st[Math.floor(Math.random()*C.st.length)],pants:PANTS[rid%PANTS.length],shoe:SHOES[(rid*3+1)%SHOES.length],cam:{x:0,y:4.1,h:11.6},k:{sc:1,ox:0,oy:0},ins:null,bleedT:0};
@@ -1483,7 +1483,7 @@ function drawTable(c){c.fillStyle='rgba(30,50,80,.18)';c.beginPath();c.ellipse(0
  const tg=c.createLinearGradient(0,5.4,0,6.15);tg.addColorStop(0,'#5a8fd6');tg.addColorStop(1,'#3a6fb8');c.fillStyle=tg;c.strokeStyle='#244e8a';c.beginPath();c.moveTo(-3.3,5.45);c.lineTo(3.3,5.45);c.quadraticCurveTo(3.62,5.48,3.6,5.8);c.lineTo(3.55,6.05);c.quadraticCurveTo(3.5,6.2,3.3,6.2);c.lineTo(-3.3,6.2);c.quadraticCurveTo(-3.5,6.2,-3.55,6.05);c.lineTo(-3.6,5.8);c.quadraticCurveTo(-3.62,5.48,-3.3,5.45);c.fill();c.stroke();
  c.fillStyle='rgba(255,255,255,.92)';c.beginPath();c.moveTo(-1.45,5.45);c.lineTo(1.45,5.45);c.lineTo(1.5,6.2);c.lineTo(1.48,6.55);c.quadraticCurveTo(0,6.62,-1.48,6.55);c.lineTo(-1.5,6.2);c.closePath();c.fill();c.strokeStyle='rgba(150,170,200,.5)';c.lineWidth=.025;c.stroke();
 }
-function drawBodyFull(c,P){const L=P.L,kid=L.a==='kid',sw=kid?.72:1,m=Math.max(sw,.82),sk=SKIN[L.sk],skD=shade(sk,-.16),skL=shade(sk,.14),line=shade(sk,-.42),shc=L.sh;c.lineJoin='round';c.lineCap='round';
+function drawBodyFull(c,P){const L=P.L,kid=L.a==='kid',sw=P.sw,m=Math.max(sw*1.02,.66),sk=SKIN[L.sk],skD=shade(sk,-.16),skL=shade(sk,.14),line=shade(sk,-.42),shc=L.sh;c.lineJoin='round';c.lineCap='round';
  const swell=P.ck==='sprain'?(1-sProg('ice')*.6)*(sDone('wrap')?.4:1):0;
  // legs
  for(const sx of[-1,1]){const kx=sx*.85*sw;let kick=0;if(P.kick&&P.kick.sx===sx&&P.kick.t<.5)kick=Math.sin(P.kick.t/.5*Math.PI)*.35;
@@ -1503,12 +1503,12 @@ function drawBodyFull(c,P){const L=P.L,kid=L.a==='kid',sw=kid?.72:1,m=Math.max(s
  c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=.03;c.beginPath();c.moveTo(0,5.05);c.lineTo(0,5.6);c.stroke();
  // head and chest (the dental bust), then the torso and arms continue it
  const fl=P.flinch>0?Math.sin(performance.now()/30)*P.flinch*.06:0;c.save();c.translate(fl,0);
- drawPerson(c,L,{x:0,y:0,s:1,mood:P.mood,blink:P.asleep||(performance.now()%3800)<120});
+ drawPerson(c,L,{x:0,y:0,s:1,bw:BW,mood:P.mood,blink:P.asleep||(performance.now()%3800)<120});
  if(P.flush>0){const fa=P.flush*.42;for(const sx of[-1,1]){const rg=c.createRadialGradient(sx*.48,.3,0,sx*.48,.3,.34);rg.addColorStop(0,`rgba(255,60,60,${fa})`);rg.addColorStop(1,'rgba(255,60,60,0)');c.fillStyle=rg;c.beginPath();c.arc(sx*.48,.3,.34,0,7);c.fill();}{const fg=c.createRadialGradient(0,-.72,0,0,-.72,.55);fg.addColorStop(0,`rgba(255,90,70,${fa*.35})`);fg.addColorStop(1,'rgba(255,90,70,0)');c.fillStyle=fg;c.beginPath();c.arc(0,-.72,.55,0,7);c.fill();}
   if(!P.asleep){c.fillStyle='rgba(160,215,255,.9)';c.strokeStyle='#4f9fd8';c.lineWidth=.02;for(const [x,y] of[[-.62,-.66],[.7,-.48]]){c.beginPath();c.moveTo(x,y-.12);c.quadraticCurveTo(x+.07,y+.02,x,y+.05);c.quadraticCurveTo(x-.07,y+.02,x,y-.12);c.fill();c.stroke();}}}
  c.restore();
- const tg=c.createLinearGradient(0,3.2,0,5.1);tg.addColorStop(0,shade(shc,-.18));tg.addColorStop(1,shade(shc,-.32));c.fillStyle=tg;c.beginPath();c.moveTo(-1.98*sw,3.18);c.lineTo(1.98*sw,3.18);c.bezierCurveTo(1.9*sw,3.9,1.66*sw,4.5,1.64*sw,5.08);c.quadraticCurveTo(0,5.16,-1.64*sw,5.08);c.bezierCurveTo(-1.66*sw,4.5,-1.9*sw,3.9,-1.98*sw,3.18);c.fill();
- c.strokeStyle=shade(shc,-.5);c.lineWidth=.035;c.beginPath();c.moveTo(1.94*sw,3.5);c.bezierCurveTo(1.85*sw,4.0,1.66*sw,4.5,1.64*sw,5.08);c.quadraticCurveTo(0,5.16,-1.64*sw,5.08);c.bezierCurveTo(-1.66*sw,4.5,-1.85*sw,4.0,-1.94*sw,3.5);c.stroke();
+ const tg=c.createLinearGradient(0,3.2,0,5.1);tg.addColorStop(0,shade(shc,-.18));tg.addColorStop(1,shade(shc,-.32));c.fillStyle=tg;c.beginPath();c.moveTo(-1.98*sw,3.18);c.lineTo(1.98*sw,3.18);c.bezierCurveTo(1.86*sw,3.9,1.5*sw,4.4,1.56*sw,5.08);c.quadraticCurveTo(0,5.16,-1.56*sw,5.08);c.bezierCurveTo(-1.5*sw,4.4,-1.86*sw,3.9,-1.98*sw,3.18);c.fill();
+ c.strokeStyle=shade(shc,-.5);c.lineWidth=.035;c.beginPath();c.moveTo(1.94*sw,3.5);c.bezierCurveTo(1.8*sw,4.0,1.5*sw,4.4,1.56*sw,5.08);c.quadraticCurveTo(0,5.16,-1.56*sw,5.08);c.bezierCurveTo(-1.5*sw,4.4,-1.8*sw,4.0,-1.94*sw,3.5);c.stroke();
  c.strokeStyle=shade(shc,-.38);c.lineWidth=.025;c.beginPath();c.moveTo(-.5*sw,4.2);c.quadraticCurveTo(0,4.32,.5*sw,4.2);c.stroke();
  // arms (one silhouette each: shoulder, elbow, wrist, hand, thumb)
  for(const sx of[-1,1]){const X=u=>sx*u*sw;const broken=P.ck==='arm'&&P.g.sx===sx;const bend=broken?(1-sProg('set'))*.22:0;
@@ -1703,7 +1703,7 @@ function docDay(d){dSetMode('doc');scene='doclobby';DR=null;paused=false;DP=null
  on('dlBack',docHome);on('dlShop',()=>shopMenu(()=>{},'doc'));on('dlGo',dNext);$('pauseB').classList.remove('hid');
  const sk='d'+d;if((nt.length||nc.length)&&!docS().seen[sk]){docS().seen[sk]=1;persist();ov(`<div class="card" style="text-align:center;width:min(92vw,540px)"><button class="xb" id="xNw">${UI.close}</button><span class="tag">New today</span>${nc.length?`<h2 style="margin-top:8px">New ${nc.length>1?'cases':'case'}: ${nc.map(x=>x.n).join(', ')}</h2>`:''}${nt.length?nt.map(t=>`<div class="ht" style="text-align:left;margin-top:8px">${ico(t.k)}<div><b>${t.n}</b><small>${t.d}</small></div></div>`).join(''):''}${d===8?'<p><b>The operating room is open.</b> Some patients now need surgery.</p>':''}<div class="row" style="justify-content:center;margin-top:14px"><button class="b p" id="okNw">Got it</button></div></div>`);on('xNw',closeOv);on('okNw',closeOv);}}
 function dNext(){if(DR){dERNext();return;}if(!DD)return;DP=DD.list[DD.idx];scr('');dBegin();}
-function dBegin(){scene='doc';paused=false;$('tfill').parentNode.parentNode.style.visibility='';DP.parts=[];DP.ft=[];dLastHtml='';showHUD();$('rushH').classList.toggle('hid',!DR);dTray();computeMR();DP.cam={x:0,y:4.1,h:11.6};dCam(1);music(musicFor());$('pname').textContent=DP.L.n;$('pjob').textContent=DP.L.j;$('finB').dataset.h='';$('calmB').dataset.h='';dHUD(true);
+function dBegin(){scene='doc';paused=false;$('tfill').parentNode.parentNode.style.visibility='';DP.parts=[];DP.ft=[];dLastHtml='';showHUD();$('rushH').classList.toggle('hid',!DR);dTray();computeMR();DP.cam={x:0,y:4.1,h:11.6};dCam(1);music(musicFor());$('pname').textContent=DP.L.n;$('pjob').textContent=DP.L.j.replace(', now in the chair','');$('finB').dataset.h='';$('calmB').dataset.h='';dHUD(true);
  $('calmB').onclick=()=>{auInit();if(!DP||DP.calmCD>0||paused)return;DP.comfort=Math.min(100,DP.comfort+(DP.view==='s'?18:14));DP.calmCD=10;DP.calmUsed=1;SFX.done();dFloat(DP.view==='s'?'Oxygen up':'Deep breaths...',MR.x+MR.w/2,MR.y+MR.h*.3,'#d9fff4');};
  $('finB').onclick=()=>{auInit();if(!DP||paused||DP.fade>0)return;const s=curS();if(s&&s.kind==='dx'){dxMenu();return;}if(DP.allDone)docFinish(false);else dConfirm();};
  const C=DP.cas;ov(`<div class="card" style="text-align:center;width:min(92vw,500px)"><canvas id="dicv" width="260" height="260" style="display:block;width:130px;height:130px;margin:0 auto 6px"></canvas><span class="tag">${DR?'ER patient':'Patient '+(DD.idx+1)+' of '+DD.list.length}</span>${C.surg?' <span class="tag" style="background:#1f4f99;color:#fff">May need surgery</span>':''}${DP.big?' <span class="tag" style="background:#f6bd31;color:#4a3200">Big case: double coins</span>':''}<h2 style="margin-top:8px">${DP.L.n}</h2><p><b>${DP.L.j}</b></p><p>"${DP.story}"</p><p style="font-size:14px">${C.ill?'Examine them, then make a diagnosis.':'Treat the '+C.n.toLowerCase()+'.'}</p><div class="row" style="justify-content:center;margin-top:10px"><button class="b p" id="dStart" style="min-width:220px">${UI.play} Start the visit</button></div></div>`);
