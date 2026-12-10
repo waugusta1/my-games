@@ -5008,7 +5008,7 @@ const ENVSKY=(()=>{const r=mulberry32(5);const a=[];let x=0;while(x<256){const w
 function paintEnv(){const g=ENVC.getContext('2d'),W=256,H=128;const top='#'+_cb.copy(SKY.top).convertLinearToSRGB().getHexString(),hor='#'+_cb.copy(SKY.hor).convertLinearToSRGB().getHexString();const gr=g.createLinearGradient(0,0,0,H/2);gr.addColorStop(0,top);gr.addColorStop(1,hor);g.fillStyle=gr;g.fillRect(0,0,W,H/2);
   const gd=g.createLinearGradient(0,H/2,0,H);gd.addColorStop(0,'#'+_ca.copy(SKY.hor).multiplyScalar(.3).convertLinearToSRGB().getHexString());gd.addColorStop(1,'#'+_ca.copy(SKY.hor).multiplyScalar(.1).convertLinearToSRGB().getHexString());g.fillStyle=gd;g.fillRect(0,H/2,W,H/2);
   /* sun glow */const sd=SKY.sunDir;if(sd.y>-.05){const u=(atan2(sd.x,-sd.z)/TAU+.5)*W,v=(.5-Math.asin(clamp(sd.y,-1,1))/PI)*H;const sg=g.createRadialGradient(u,v,0,u,v,26);const k=(1-NIGHTK);sg.addColorStop(0,`rgba(255,245,220,${.95*k})`);sg.addColorStop(.25,`rgba(255,220,170,${.4*k})`);sg.addColorStop(1,'rgba(255,200,150,0)');g.fillStyle=sg;g.fillRect(0,0,W,H);}
-  /* skyline band */const sk=_ca.copy(SKY.hor).multiplyScalar(.2);for(const[x,w,h,t]of ENVSKY){const c=_cb.copy(sk).multiplyScalar(.85+t*.3).convertLinearToSRGB();g.fillStyle='#'+c.getHexString();g.fillRect(x,H/2-h,w,h+2);if(NIGHTK>.3){g.fillStyle=`rgba(255,210,140,${NIGHTK*.7})`;for(let i=0;i<w*h/14;i++)g.fillRect(x+((i*7)%w),H/2-h+((i*5)%h),1,1);}}
+  /* skyline band */const sk=_ca.copy(SKY.hor).multiplyScalar(.2);for(const[x,w,h,t]of ENVSKY){const c=_cb.copy(sk).multiplyScalar(.85+t*.3).convertLinearToSRGB();g.fillStyle='#'+c.getHexString();g.fillRect(x,H/2-h,w,h+2);if(NIGHTK>.3){g.fillStyle=`rgba(255,200,130,${NIGHTK*.12*(.5+t)})`;g.fillRect(x,H/2-h,w,h);}}
   ENVT.needsUpdate=true;}
 function updateEnv(force){if(!force&&abs(envHour-S.hour)<.5&&envHour>=0)return;envHour=S.hour;paintEnv();if(!pmrem)pmrem=new THREE.PMREMGenerator(renderer);const old=ENV;ENV=pmrem.fromEquirectangular(ENVT).texture;scene.environment=ENV;if(old)old.dispose();}
 
@@ -5150,27 +5150,27 @@ function facadeMat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,r
       .replace('#include <project_vertex>','#include <project_vertex>\nvVD=-mvPosition.z;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 uniform float uNight,uRain;uniform sampler2D uBrick,uConc;varying vec4 vSty;varying vec2 vM;varying vec3 vWN;varying float vVD;
-float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float hh(vec2 p){p=mod(floor(p+.5),vec2(251.));vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float bx(float a,float lo,float hi){return step(lo,a)*step(a,hi);}`)
     .replace('#include <color_fragment>',`#include <color_fragment>
-float fSt=vSty.x,fh=max(vSty.y,1.),ww=vSty.z,sd=vSty.w;bool shop=sd>=1000.;if(shop)sd-=1000.;
+float fSt=floor(vSty.x+.5),fh=max(vSty.y,1.),ww=vSty.z,sd=floor(vSty.w+.5);bool shop=sd>=1000.;if(shop)sd-=1000.;
 float det=1.-smoothstep(70.,240.,vVD);
-float win=0.,rough=.85,metal=0.,lit=0.;vec3 glass=vec3(0.);float frame=0.;
+float win=0.,rough=.85,metal=0.,lit=0.,lc=0.;vec3 glass=vec3(0.);float frame=0.;
 vec2 m=vM;
 float fl=floor(m.y/fh),fv=fract(m.y/fh);
 vec3 wall=diffuseColor.rgb;
 if(fSt<.5){/* glass curtain wall */float bay=1.55;float fu=fract(m.x/bay);float bi=floor(m.x/bay);
   win=bx(fu,.035,.965)*bx(fv,.07,1.);frame=1.-win;glass=wall*vec3(.42,.5,.55)+vec3(.02,.03,.04);float hv=hh(vec2(bi,fl)+sd);glass*=.85+hv*.3;wall=mix(vec3(.55,.58,.6),wall,.25);
-  lit=step(.58,hh(vec2(floor(bi/5.),fl)+sd))*bx(fv,.07,1.)*(.55+.45*hv);}
-else if(fSt<1.5){/* office: ribbon windows between concrete spandrels */float bay=3.;float fu=fract(m.x/bay);float bi=floor(m.x/bay);win=bx(fv,.36,.93)*bx(fu,.02,.98);glass=vec3(.09,.12,.15)+wall*.08;float hv=hh(vec2(bi,fl)+sd);lit=step(.55,hh(vec2(floor(bi/3.),fl)+sd))*win*(.6+.4*hv);
+  lc=step(.78,hh(vec2(floor(bi/4.),fl)+sd));lit=lc*win*(.35+.65*step(.4,hv));}
+else if(fSt<1.5){/* office: ribbon windows between concrete spandrels */float bay=3.;float fu=fract(m.x/bay);float bi=floor(m.x/bay);win=bx(fv,.36,.93)*bx(fu,.02,.98);glass=vec3(.09,.12,.15)+wall*.08;float hv=hh(vec2(bi,fl)+sd);lc=step(.66,hh(vec2(floor(bi/3.),fl)+sd));lit=lc*win*(.5+.5*step(.3,hv));
   vec3 cn=texture2D(uConc,m*.25).rgb;wall*=mix(1.,cn.r*1.7,.6*det);}
 else if(fSt<3.5){/* stucco (2) or brick (3) with punched windows */float bay=fSt<2.5?3.1:2.7;float fu=fract(m.x/bay);float bi=floor(m.x/bay);float hw=ww*.5;
-  win=bx(fu,.5-hw,.5+hw)*bx(fv,.27,.83);float hv=hh(vec2(bi,fl)+sd);glass=vec3(.07,.09,.11)+vec3(.05)*hv;lit=step(.5,hv)*win;
+  win=bx(fu,.5-hw,.5+hw)*bx(fv,.27,.83);float hv=hh(vec2(bi,fl)+sd);glass=vec3(.07,.09,.11)+vec3(.05)*hv;lc=step(.55,hh(vec2(floor(bi/2.),fl)+sd));lit=lc*step(.3,hv)*win;
   float fr=bx(fu,.5-hw-.035,.5+hw+.035)*bx(fv,.25,.85)*(1.-win);frame=fr;
   if(fSt<2.5){vec3 cn=texture2D(uConc,m*.12).rgb;wall*=mix(1.,.75+cn.r*.6,.45*det);float eb=bx(fv,.83,.9)*bx(fu,.5-hw-.08,.5+hw+.08);wall*=1.-eb*.35;}
   else{vec3 br=texture2D(uBrick,m*vec2(.42,.42)).rgb;wall=mix(wall,br*(wall/max(.001,dot(wall,vec3(.333)))*.55+.45*br),det*.9);float lint=bx(fv,.83,.88)*bx(fu,.5-hw-.05,.5+hw+.05)+bx(fv,.22,.26)*bx(fu,.5-hw-.05,.5+hw+.05);wall=mix(wall,vec3(.78,.74,.66),lint);}
   if(fv>.27&&fv<.6)glass+=vec3(.25,.22,.18)*step(.7,hv)*step(.6,fract(m.y/fh*3.+hv));}
-else if(fSt<4.5){/* house */float bay=3.8;float fu=fract(m.x/bay);float bi=floor(m.x/bay);float hv=hh(vec2(bi,fl)+sd);win=bx(fu,.3,.7)*bx(fv,.3,.8)*step(.25,hv);glass=vec3(.08,.1,.12);lit=step(.45,hv)*win;frame=bx(fu,.28,.72)*bx(fv,.28,.82)*(1.-win)*step(.25,hv);
+else if(fSt<4.5){/* house */float bay=3.8;float fu=fract(m.x/bay);float bi=floor(m.x/bay);float hv=hh(vec2(bi,fl)+sd);win=bx(fu,.3,.7)*bx(fv,.3,.8)*step(.25,hv);glass=vec3(.08,.1,.12);lc=step(.45,hv);lit=lc*win;frame=bx(fu,.28,.72)*bx(fv,.28,.82)*(1.-win)*step(.25,hv);
   vec3 cn=texture2D(uConc,m*.15).rgb;wall*=mix(1.,.8+cn.r*.5,.4*det);}
 else if(fSt<5.5){/* corrugated metal warehouse */float cr=.82+.18*sin(m.x*25.13);wall*=mix(1.,cr,det);wall*=.92+.08*hh(vec2(floor(m.x/1.2),0.)+sd);win=bx(fv,.78,.9)*step(2.,fl)*bx(fract(m.x/4.),.1,.9);glass=vec3(.1,.12,.13);metal=.25;rough=.6;}
 else if(fSt<6.5){/* plain concrete / roof */vec3 cn=texture2D(uConc,m*.2).rgb;wall*=mix(1.,.6+cn.r*.8,.7*det);rough=.92;}
@@ -5179,6 +5179,13 @@ else if(fSt<8.5){/* plain painted / fabric */rough=.75;}
 else{/* glossy trim */rough=.35;metal=.5;}
 if(shop&&m.y<4.4&&fSt<3.5){float sb=3.2;float fu=fract(m.x/sb);win=bx(fu,.05,.95)*bx(m.y,.35,3.25);frame=(1.-win)*bx(m.y,.3,3.3)*bx(fu,.03,.97);glass=vec3(.06,.07,.08);float sh2=hh(vec2(floor(m.x/9.),sd*.1));lit=win*step(.4,sh2)*(.25+.15*sh2);
   if(m.y>3.3){float hv=hh(vec2(floor(m.x/9.),sd));wall=mix(vec3(.12,.1,.09),vec3(.75,.2,.15),step(.5,hv))*bx(m.y,3.35,4.3)+wall*(1.-bx(m.y,3.35,4.3));}}
+float fAA=0.;{float wa=fSt<.5?.88:fSt<1.5?.55:fSt<3.5?ww*.56:fSt<4.5?.12:fSt<5.5?.03:0.;float bayS=fSt<.5?1.55:fSt<1.5?3.:fSt<3.5?2.9:fSt<4.5?3.8:4.;
+#if __VERSION__ >= 300
+float fw=length(fwidth(m));
+#else
+float fw=vVD*.0022;
+#endif
+float aa=smoothstep(.035,.14,fw/bayS)*step(vWN.y,.5)*step(fSt,5.5);fAA=aa;float fa=smoothstep(.012,.045,fw);if(!(shop&&m.y<4.4))win=mix(win,wa,max(aa,fSt<.5?fa*.85:0.));frame*=1.-max(aa,fa);lit=mix(lit,lc*wa*.85,aa);}
 if(fSt<5.5&&fSt>.5&&m.y<1.2&&vWN.y<.5)wall*=.82;
 if(vWN.y<.5&&fSt<5.5){float gr=1.-.18*smoothstep(1.8,0.,m.y);wall*=gr;}
 float wet=uRain*step(vWN.y,.5)*0.;
@@ -5187,7 +5194,7 @@ float fWin=win;float fLit=lit;`)
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(rough,.06,fWin);roughnessFactor=mix(roughnessFactor,roughnessFactor*.45,uRain*step(.5,vWN.y));')
     .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metal,fSt<.5?.85:.6,fWin);')
     .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-float hv2=hh(floor(vM/vec2(6.,3.5))+sd*.37);float detE=1.-smoothstep(90.,320.,vVD);float avgL=(fSt<5.5&&vWN.y<.5)?(fSt<.5?.2:.12):0.;float lk=mix(avgL,fLit,detE)*uNight;totalEmissiveRadiance+=lk*mix(vec3(1.,.74,.42),vec3(.8,.88,1.),step(.65,hv2))*(.75+hv2*.35);`);};
+float hv2=hh(floor(vM/vec2(6.2,max(vSty.y,1.)))+sd*.37);float detE=1.-smoothstep(90.,320.,vVD);float avgL=(fSt<5.5&&vWN.y<.5)?.02:0.;float lk=mix(avgL,fLit,detE)*uNight;totalEmissiveRadiance+=lk*mix(vec3(1.,.72,.4),mix(vec3(.78,.86,1.),vec3(.95,.8,.6),fAA),step(.65,hv2))*(.2+step(.5,hv2)*.12*(1.-fAA));`);};
   m.customProgramCacheKey=()=>'facade3';return m;}
 
 /* ---------- road material: asphalt texture + painted markings from aRd ---------- */
@@ -5621,7 +5628,7 @@ function buildCarGeo(T){const L=T.L,W=T.W/2,H=T.H,cl=T.clear;const paint=new GBu
   const addQuad=(dst,P0,P1,P2,P3,cx,cy,cz)=>{_a.set(P1[0]-P0[0],P1[1]-P0[1],P1[2]-P0[2]);_b.set(P3[0]-P0[0],P3[1]-P0[1],P3[2]-P0[2]);_n.crossVectors(_a,_b);const ox=P0[0]-cx,oy=P0[1]-cy,oz=P0[2]-cz;if(_n.x*ox+_n.y*oy+_n.z*oz>=0)dst.quad(P0,P1,P2,P3);else dst.quad(P0,P3,P2,P1);};
   for(let i=0;i<S.length-1;i++){const cy=(S[i].p.yb+S[i].p.top)/2;const cz=(S[i].z+S[i+1].z)/2;for(let j=0;j<M-1;j++)for(const sd of[1,-1]){const A=RG[i][j],B=RG[i][j+1],C=RG[i+1][j+1],D=RG[i+1][j];
       const P0=[A[0]*sd,A[1],S[i].z],P1=[B[0]*sd,B[1],S[i].z],P2=[C[0]*sd,C[1],S[i+1].z],P3=[D[0]*sd,D[1],S[i+1].z];
-      let dst=paint;if(j<=1)dst=trim;else if(glassAt(i,j))dst=glass;else if(j<=3&&abs(cz)>L/2-.32)dst=trim;if(sd>0)dst.quad(P0,P1,P2,P3);else dst.quad(P0,P3,P2,P1);}}
+      let dst=paint;const zmq=(S[i].p.zn+S[i+1].p.zn)/2;if(j<=1)dst=trim;else if(glassAt(i,j))dst=glass;else if(j<=3&&abs(cz)>L/2-.32)dst=trim;else if(j===5&&zmq<T.A-.02&&zmq>T.C+.02&&S[i].p.gk>.4)dst=trim;if(sd>0)dst.quad(P0,P1,P2,P3);else dst.quad(P0,P3,P2,P1);}}
   /* caps: the lower half is dark (grille / diffuser) */for(const i of[0,S.length-1]){const r=RG[i],z=S[i].z,cy=(S[i].p.yb+S[i].p.top)/2;const f=i===0?-1:1;for(let j=0;j<M-1;j++)for(const sd of[1,-1]){const a=[r[j][0]*sd,r[j][1],z],b=[r[j+1][0]*sd,r[j+1][1],z],c=[0,cy,z];const dst=j<4?trim:paint;_a.set(b[0]-a[0],b[1]-a[1],0);_b.set(c[0]-a[0],c[1]-a[1],0);_n.crossVectors(_a,_b);if(_n.z*f>=0)dst.tri(a,b,c);else dst.tri(a,c,b);}}
   /* inner wheel wells so you cannot see through the arches */for(const ax of[axF,axR])for(const sd of[1,-1]){const x=sd*(W-.3),r=archR*1.1;const pts=[];for(let k=0;k<=8;k++){const a=k/8*PI;pts.push([x,cl+.06+sin(a)*r*1.02,ax+cos(a)*r]);}for(let k=0;k<8;k++){const p=pts[k],q=pts[k+1];trim.quadC([x,cl+.06,p[2]],[x,cl+.06,q[2]],[x,q[1],q[2]],[x,p[1],p[2]],0);trim.quadC([x,cl+.06,q[2]],[x,cl+.06,p[2]],[x,p[1],p[2]],[x,q[1],q[2]],0);}}
   /* lights sit on the nose and tail faces */const rF=RG[S.length-1],rR=RG[0],zF=S[S.length-1].z,zR=S[0].z;
@@ -5629,6 +5636,8 @@ function buildCarGeo(T){const L=T.L,W=T.W/2,H=T.H,cl=T.clear;const paint=new GBu
     const tx=rR[4][0]*.56*sd,ty=lerp(rR[3][1],rR[5][1],.6),tw=rR[4][0]*.68;lights.box(tx,ty,zR-.005,tw,.1,.05,1,0xff2020);}
   lights.box(0,lerp(rR[2][1],rR[3][1],.6),zR-.008,.5,.12,.03,9,0xf0f0e8);
   const mz=L*T.A-.1,mp=prof(mz);for(const sd of[1,-1])trim.box(sd*(mp.w*.97+.05),mp.belt+.05,mz,.12,.09,.07);
+  /* door handles */for(const sz of[T.seams[0]-.06,T.seams[1]-.06]){if(T.van&&sz<T.seams[1])continue;const z=sz*L,pp=prof(z);for(const sd of[1,-1])trim.box(sd*(pp.w+.005),pp.belt-.12,z,.02,.03,.16,0,0x9a9a9a);}
+  /* front plate */lights.box(0,lerp(rF[1][1],rF[2][1],.5)+.08,zF+.012,.46,.11,.02,9,0xf0f0e8);
   if(T.police){const ty=H;trim.box(0,ty+.03,-.05,1.2,.05,.3);lights.box(-.3,ty+.11,-.05,.52,.11,.24,2,0x2050ff);lights.box(.3,ty+.11,-.05,.52,.11,.24,3,0xff2020);}
   if(T.taxi){trim.box(0,H+.11,-.05,.7,.2,.18);lights.box(0,H+.12,-.05,.66,.17,.2,4,0xffd040);}
   if(T.bed){const z0=-L/2+.1,z1=L*T.C-.03,y0=T.clear+.3,y1=T.belt*H+.02;const bw=prof(-L/4).w-.03;paint.boxS(-bw,y0,z0,bw,y1,z1,.06);trim.box(0,y0+.02,(z0+z1)/2,bw*2-.1,.04,z1-z0-.1);}
@@ -5670,7 +5679,7 @@ function paintMat(T){const m=QUAL.q===2?new THREE.MeshPhysicalMaterial({vertexCo
 const glassMat=()=>new THREE.MeshStandardMaterial({color:0x0c1014,roughness:.04,metalness:.9,envMapIntensity:1.3});
 const trimMat=()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.2,color:0x18191a});
 function lightsMat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.2,metalness:.1});
-  m.onBeforeCompile=sh=>{sh.uniforms.uTime=TIMEU;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aK;varying float vK;varying vec3 vIS;').replace('#include <begin_vertex>','#include <begin_vertex>\nvK=aK;\n#ifdef USE_INSTANCING_COLOR\nvIS=instanceColor;\n#else\nvIS=vec3(0.);\n#endif');
+  m.onBeforeCompile=sh=>{sh.uniforms.uTime=TIMEU;sh.vertexShader=sh.vertexShader.replace('#include <color_vertex>','vColor=vec3(1.);vColor*=color;').replace('#include <common>','#include <common>\nattribute float aK;varying float vK;varying vec3 vIS;').replace('#include <begin_vertex>','#include <begin_vertex>\nvK=aK;\n#ifdef USE_INSTANCING_COLOR\nvIS=instanceColor;\n#else\nvIS=vec3(0.);\n#endif');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uTime;varying float vK;varying vec3 vIS;').replace('#include <color_fragment>','#include <color_fragment>\n#ifdef USE_INSTANCING_COLOR\ndiffuseColor.rgb=vColor;\n#endif')
     .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
  float e=0.;vec3 ec=vColor;if(vK<.5){e=vIS.x*3.;ec=vec3(1.,.95,.85);diffuseColor.rgb=vec3(.85);}else if(vK<1.5){e=.25+vIS.x*.5+vIS.y*2.5;diffuseColor.rgb=vec3(.45,.02,.02);}else if(vK<2.5){e=vIS.z*step(.5,fract(uTime*3.3))*5.;}else if(vK<3.5){e=vIS.z*step(fract(uTime*3.3),.5)*5.;}else if(vK<4.5){e=vIS.x*1.5+.15;}else{e=vIS.x*.6;}totalEmissiveRadiance+=ec*e;`);};
@@ -6283,7 +6292,7 @@ function frame(now){requestAnimationFrame(frame);const dt0=min(.05,(now-LAST)/10
   FPS.t+=dt0;FPS.n++;if(FPS.t>=1){FPS.v=FPS.n/FPS.t;FPS.t=0;FPS.n=0;autoQuality();}
   if(!PAUSED){const steps=dt0>.034?2:1;for(let i=0;i<steps;i++)update(dt0/steps);}
   updateCamera(PAUSED?0:dt0);
-  const fx=camera.position.x,fz=camera.position.z;updateSky(S.hour,fx,fz);NIGHTU.value=NIGHTK;sky.position.copy(camera.position);
+  const fx=camera.position.x,fz=camera.position.z;updateSky(S.hour,fx,fz);NIGHTU.value=NIGHTK;if(FACADE)FACADE.envMapIntensity=lerp(.9,.3,NIGHTK);sky.position.copy(camera.position);
   if(FRAME%30===1)updateEnv();
   if(WATER){const u=WATER.material.uniforms;u.uTime.value=GAMET;u.uSky.value.copy(SKY.top);u.uHor.value.copy(SKY.hor);u.uSun.value.copy(SKY.sunDir);u.uSunC.value.copy(sun.color);u.uNight.value=NIGHTK;u.uRain.value=RAINU.value;WATER.position.x=fx;WATER.position.z=fz;}
   if(FRAME%3===0||!PAUSED&&FRAME%2===0)updateProps(fx,fz,false);
