@@ -6020,17 +6020,38 @@ function buildCarMeshes(){for(const k of CTYPES){const T0=CT[k];const g=buildCar
   TIRE=new THREE.InstancedMesh(geoTire(),new THREE.MeshStandardMaterial({color:0x141414,roughness:.9}),MAXC*4);RIM=new THREE.InstancedMesh(geoRim(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.85}),MAXC*4);
   for(const m of[TIRE,RIM]){m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);}
   BLOB=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:blobTex(),transparent:true,depthWrite:false,color:0x000000,opacity:.55}),MAXC+40);BLOB.count=0;BLOB.frustumCulled=false;BLOB.renderOrder=1;scene.add(BLOB);
-  const dg=geoDriver();DRVB=new THREE.InstancedMesh(dg.body,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),MAXC);DRVH=new THREE.InstancedMesh(dg.head,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6}),MAXC);
-  for(const m of[DRVB,DRVH]){m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAXC*3),3);m.count=0;m.frustumCulled=false;m.castShadow=false;scene.add(m);}
+  const dg=geoDriver();DRVB=new THREE.InstancedMesh(dg.body,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),MAXC);DRVH=new THREE.InstancedMesh(dg.head,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6}),MAXC);DRVF=new THREE.InstancedMesh(dg.fixed,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7}),MAXC);
+  for(const m of[DRVB,DRVH,DRVF]){m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAXC*3).fill(1),3);m.count=0;m.frustumCulled=false;m.castShadow=false;scene.add(m);}
   HALO=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),haloMat(),420);HALO.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(420*3),3);HALO.count=0;HALO.frustumCulled=false;HALO.renderOrder=5;scene.add(HALO);
   SKID=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:skidTex(),transparent:true,depthWrite:false,opacity:.55,color:0x0c0c0c,polygonOffset:true,polygonOffsetFactor:-2}),SKIDS.cap);SKID.count=0;SKID.frustumCulled=false;SKID.renderOrder=1;scene.add(SKID);
   HEADBEAM=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:beamTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,color:0xfff0d0,toneMapped:false}),MAXC);HEADBEAM.count=0;HEADBEAM.frustumCulled=false;HEADBEAM.renderOrder=1;scene.add(HEADBEAM);}
-let HEADBEAM=null,DRVB=null,DRVH=null,HALO=null,SKID=null;
-function geoDriver(){const lean=-.18;const torso=T(new THREE.CylinderGeometry(.18,.16,.52,10),0,.3,0,lean,0,0,1,1,.62);const sh=T(new THREE.BoxGeometry(.44,.12,.2),0,.53,-.04,lean);
-  const arm=(sd)=>{const g=tubeAlong([new V3(sd*.2,.52,-.05),new V3(sd*.24,.36,.12),new V3(sd*.16,.42,.36)],.055,.045,6);return g;};
-  const body=mergeGeos([[torso,null],[sh,null],[arm(1),null],[arm(-1),null]]);
-  const head=mergeGeos([[T(new THREE.CylinderGeometry(.05,.055,.12,8),0,.64,-.04),0xffffff],[T(new THREE.SphereGeometry(.105,14,10),0,.77,-.03,0,0,0,.92,1.08,1),0xffffff],[T(new THREE.SphereGeometry(.112,14,8,0,TAU,0,PI*.55),0,.79,-.05,-.25),0x3a2a1c],[T(new THREE.SphereGeometry(.03,8,6),.11*.92,.77,-.04),0xffffff],[T(new THREE.SphereGeometry(.03,8,6),-.11*.92,.77,-.04),0xffffff]]);
-  return{body,head};}
+let HEADBEAM=null,DRVB=null,DRVH=null,DRVF=null,HALO=null,SKID=null;
+function geoDriver(){/* our own man, posed sitting with his hands on the wheel, baked into three static meshes:
+   skin (tinted per car), shirt (tinted per car) and the rest (hair, eyes, trousers, shoes) */
+  const T=peopleTemplate('m',1,['skin','eyes','eyebrows','tee','pants','shoes','soles','hair_short']);const root=THREE.SkeletonUtils.clone(T.scene);let mesh=null;root.traverse(o=>{if(o.isSkinnedMesh)mesh=o;});
+  const b=boneMap(root);const e=(x,y=0,z=0)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
+  b.Hips.quaternion.copy(e(-.16));b.Spine.quaternion.copy(e(.05));b.Spine1.quaternion.copy(e(.04));b.Spine2.quaternion.copy(e(.02));b.Neck.quaternion.copy(e(.06));b.Head.quaternion.copy(e(.02));
+  for(const[s,n]of[[1,'Left'],[-1,'Right']]){b[n+'UpLeg'].quaternion.copy(e(-1.42,0,s*.1));b[n+'Leg'].quaternion.copy(e(1.3));b[n+'Foot'].quaternion.copy(e(-.05));
+    b[n+'Arm'].quaternion.copy(e(-.9,0,-s*.55));b[n+'ForeArm'].quaternion.copy(new THREE.Quaternion());}
+  root.updateMatrixWorld(true);
+  /* hands on the wheel (10 and 2), elbows down and out */
+  const hipL=b.LeftUpLeg.getWorldPosition(new V3()),hipR=b.RightUpLeg.getWorldPosition(new V3());const seat=hipL.clone().add(hipR).multiplyScalar(.5);
+  for(const[s,n]of[[1,'Left'],[-1,'Right']]){const sh=b[n+'Arm'].getWorldPosition(new V3());const tgt=new V3(s*.17,seat.y+.36,seat.z+.4);const pole=sh.clone().add(new V3(s*.5,-.6,-.1));ik2(b[n+'Arm'],b[n+'ForeArm'],b[n+'Hand'],tgt,pole);
+    b[n+'Hand'].quaternion.copy(e(-.3,s*.4,-s*.5));b[n+'Hand'].updateMatrixWorld(true);}
+  root.updateMatrixWorld(true);
+  const G=mesh.geometry,A=G.attributes,sk=mesh.skeleton,n=A.position.count;const mats=sk.bones.map((bn,i)=>new THREE.Matrix4().multiplyMatrices(bn.matrixWorld,sk.boneInverses[i]));
+  const P=new Float32Array(n*3),N=new Float32Array(n*3);const v=new V3(),nn=new V3(),acc=new V3(),accn=new V3(),t=new V3(),m3=new THREE.Matrix3();
+  const sw=A.skinWeight,si=A.skinIndex,wf=sw.array instanceof Uint8Array?255:1,nf=A.normal.array instanceof Int8Array?127:1;
+  for(let i=0;i<n;i++){v.fromBufferAttribute(A.position,i).applyMatrix4(mesh.bindMatrix);nn.set(A.normal.getX(i)/nf,A.normal.getY(i)/nf,A.normal.getZ(i)/nf);acc.set(0,0,0);accn.set(0,0,0);
+    for(const c of['x','y','z','w']){const w=(c==='x'?sw.getX(i):c==='y'?sw.getY(i):c==='z'?sw.getZ(i):sw.getW(i))/wf;if(w<=0)continue;const bi=c==='x'?si.getX(i):c==='y'?si.getY(i):c==='z'?si.getZ(i):si.getW(i);
+      t.copy(v).applyMatrix4(mats[bi]);acc.addScaledVector(t,w);m3.setFromMatrix4(mats[bi]);t.copy(nn).applyMatrix3(m3);accn.addScaledVector(t,w);}
+    acc.applyMatrix4(mesh.bindMatrixInverse);acc.sub(seat).add(new V3(0,.035,-.03));accn.normalize();P[i*3]=acc.x;P[i*3+1]=acc.y;P[i*3+2]=acc.z;N[i*3]=accn.x;N[i*3+1]=accn.y;N[i*3+2]=accn.z;}
+  const FIX={1:0xffffff,2:0x1a120c,3:0x1e1610,7:0x2e3a52,9:0xe8e8e4,10:0xf2f2f0};const fc=new THREE.Color();
+  const split=(keep,fixed)=>{const ix=G.index.array,sl=A.slot,C=A.color,cf=C.array instanceof Uint8Array?255:1;const map=new Int32Array(n).fill(-1);const pos=[],nor=[],col=[],idx=[];
+    for(let k=0;k<ix.length;k+=3){const s0=sl.getX(ix[k]);if(!keep(s0))continue;for(let q=0;q<3;q++){const vi=ix[k+q];if(map[vi]<0){map[vi]=pos.length/3;pos.push(P[vi*3],P[vi*3+1],P[vi*3+2]);nor.push(N[vi*3],N[vi*3+1],N[vi*3+2]);
+      let r=C.getX(vi)/cf,g=C.getY(vi)/cf,bb=C.getZ(vi)/cf;if(fixed){fc.setHex(FIX[sl.getX(vi)]??0x808080);r*=fc.r;g*=fc.g;bb*=fc.b;}col.push(r,g,bb);}idx.push(map[vi]);}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nor),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(col),3));g.setIndex(idx);g.computeBoundingSphere();return g;};
+  return{body:split(s=>s===4),head:split(s=>s===0),fixed:split(s=>s!==0&&s!==4,true)};}
 function haloMat(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTex:{value:glowTex()}},
   vertexShader:'varying vec2 vU;varying vec3 vC;varying float vF;void main(){vU=uv;vec3 col=vec3(1.);\n#ifdef USE_INSTANCING_COLOR\ncol=instanceColor;\n#endif\nvC=col;vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float s=length(instanceMatrix[0].xyz);c.xy+=position.xy*s;vF=smoothstep(1.,4.,-c.z);gl_Position=projectionMatrix*c;}',
   fragmentShader:'uniform sampler2D uTex;varying vec2 vU;varying vec3 vC;varying float vF;void main(){float a=texture2D(uTex,vU).a;gl_FragColor=vec4(vC*a*vF,1.);}'});}
@@ -6176,15 +6197,15 @@ function renderCars(){for(const k in CARM){CARM[k].n=0;}let wn=0,bn=0,hb=0,dn=0;
       _v3.set(T0.ww/.5,T0.wr,T0.wr);_wm.compose(_v2,_wq,_v3);if(wn<TIRE.instanceMatrix.count){TIRE.setMatrixAt(wn,_wm);RIM.setMatrixAt(wn,_wm);wn++;}}}
     if(bn<BLOB.instanceMatrix.count){_rm.compose(_v2.set(c.x,max(groundH(c.x,c.z),WL)+.03,c.z),_rq.setFromAxisAngle(_v3.set(0,1,0),c.ry),_v3.set(c.T.W*1.25,1,c.T.L*1.12));BLOB.setMatrixAt(bn++,_rm);}
     /* driver */const drv=!c.dead&&!(c.water>=1)&&(c.driver||c.ai==='traffic'||c.ai==='police'||c.ai==='racer'||c.ai==='mission')&&c.T.seat&&d<80;
-    if(drv&&dn<MAXC){const st=c.T.seat;const seats=c.T.police&&c.cops>0||c.pass?[st.x,st.px]:[st.x];for(const sx of seats){const isP=c.pass&&sx===st.px;if(dn>=MAXC)break;_v2.set(sx,st.y,st.z).applyQuaternion(_rq).add(_rp);_m4.compose(_v2,_rq,_v3.set(st.s,st.s,st.s));DRVB.setMatrixAt(dn,_m4);DRVH.setMatrixAt(dn,_m4);
-      const h=c.id*2654435761>>>0;_c.setHex(isP?c.pass.shirt:c.T.police?0x22305a:c===PL.car?(OUTFITS[S.outfit]||OUTFITS[0]).shirt:SHIRTC[h%SHIRTC.length]);DRVB.setColorAt(dn,_c);_c.setHex(isP?c.pass.skin:c===PL.car?0xffffff:SKINC[(h>>>8)%SKINC.length]);DRVH.setColorAt(dn,_c);dn++;}}
+    if(drv&&dn<MAXC){const st=c.T.seat;const seats=c.T.police&&c.cops>0||c.pass?[st.x,st.px]:[st.x];for(const sx of seats){const isP=c.pass&&sx===st.px;if(dn>=MAXC)break;_v2.set(sx,st.y,st.z).applyQuaternion(_rq).add(_rp);_m4.compose(_v2,_rq,_v3.set(st.s,st.s,st.s));DRVB.setMatrixAt(dn,_m4);DRVH.setMatrixAt(dn,_m4);DRVF.setMatrixAt(dn,_m4);
+      const h=c.id*2654435761>>>0;_c.setHex(isP?c.pass.shirt:c.T.police?0x22305a:c===PL.car?(OUTFITS[S.outfit]||OUTFITS[0]).shirt:SHIRTC[h%SHIRTC.length]);DRVB.setColorAt(dn,_c);_c.setHex(isP?c.pass.skin:c===PL.car?PLOOK.skin:SKINC[(h>>>8)%SKINC.length]);DRVH.setColorAt(dn,_c);dn++;}}
     /* light glow */if(d<170){const T0=c.T,fz=T0.L/2,hy=T0.H*.42,hx=T0.W/2*.62;const sr=c.ry;const fx=sin(sr),fzz=cos(sr),rx=cos(sr),rz=-sin(sr);
       if(head&&haloOn)for(const sd of[1,-1])halo(c.x+fx*(fz+.05)+rx*hx*sd,c.y+hy,c.z+fzz*(fz+.05)+rz*hx*sd,1.5,0xfff2d8,.9*nk);
       const brake=c.brk>0&&c.vf>.5&&!c.dead;if((head||brake)&&(haloOn||brake))for(const sd of[1,-1])halo(c.x-fx*(fz+.03)+rx*hx*sd,c.y+T0.H*.47,c.z-fzz*(fz+.03)+rz*hx*sd,brake?1.1:.7,0xff2010,brake?(.5+nk*.6):.45*nk);
       if(c.siren&&!c.dead){const on=floor(GAMET*6.6)%2;halo(c.x+rx*.3*(on?1:-1),c.y+T0.H+.15,c.z+rz*.3*(on?1:-1),haloOn?3.2:1.8,on?0xff2020:0x2050ff,haloOn?.9:.6);}}
     if(head&&hb<HEADBEAM.instanceMatrix.count&&d<160){const f=c.T.L/2+6;_rm.compose(_v2.set(c.x+sin(c.ry)*f,max(groundH(c.x,c.z),0)+.04,c.z+cos(c.ry)*f),_rq.setFromAxisAngle(_v3.set(0,1,0),c.ry+PI),_v3.set(5,1,12));HEADBEAM.setMatrixAt(hb++,_rm);}}
   for(const k in CARM){const M=CARM[k];for(const part of['paint','glass','trim','lights']){M[part].count=M.n;M[part].instanceMatrix.needsUpdate=true;if(M[part].instanceColor)M[part].instanceColor.needsUpdate=true;}}
-  DRVB.count=DRVH.count=dn;for(const m of[DRVB,DRVH]){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}
+  DRVB.count=DRVH.count=DRVF.count=dn;for(const m of[DRVB,DRVH,DRVF]){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}
   /* street lamp glow */if(haloOn&&INST.lamp){for(const it of INST.lamp){const dx=it[0]-camera.position.x,dz=it[2]-camera.position.z;if(dx*dx+dz*dz>140*140||it[1]<-1)continue;_v1.set(0,0,2.45).applyAxisAngle(_v2.set(0,1,0),it[3]);halo(it[0]+_v1.x,it[1]+7.72,it[2]+_v1.z,2.6,0xffc890,.55*nk);}}
   HALO.count=HN;HALO.instanceMatrix.needsUpdate=true;HALO.instanceColor.needsUpdate=true;
   TIRE.count=RIM.count=wn;TIRE.instanceMatrix.needsUpdate=RIM.instanceMatrix.needsUpdate=true;
@@ -6286,7 +6307,7 @@ function makeHuman(o={}){const sx=o.sex||'m';const full=o.full||!PEOPLE[sx+'1'];
   A.idle.time=R()*6;A.idle.play();H.mixer=mixer;H.A=A;H.bones=boneMap(root);scene.add(root);return H;}
 function peopleColours(H){const o=H.o,U=H.mesh.material.userData.U,C=U.uPC.value,Rg=U.uPR.value;const set=(s,hex,r,m=0)=>{C[s].setHex(hex);Rg[s].set(r,m);};
   const hair=o.hair??0x2a1c12;const hc=new THREE.Color(hair);
-  set(0,o.skin??0xd8a888,.58);set(1,0xffffff,.12);C[2].copy(hc).multiplyScalar(.75);Rg[2].set(.9,0);set(3,hair,.55);
+  set(0,o.skin??0xd8a888,.58);set(1,0xffffff,.12);C[2].copy(hc).multiplyScalar(.92);Rg[2].set(.9,0);set(3,hair,.55);
   set(4,o.shirt??0xf2f2f0,o.top==='jacket'?.7:.88);set(5,o.under??0xf4f4f0,.8);set(6,o.tie??0x8a1a2a,.45);set(7,o.pants??0x3a5a8a,.9);set(8,o.beltc??0x241a14,.45);
   set(9,o.shoes??(o.top==='jacket'?0x141414:pick(SHOES)),.5);set(10,o.top==='jacket'||o.police?0x1a1a1a:0xf4f4f2,.85);set(11,o.cap??0x22305a,.75);set(12,0x101010,.25,.2);set(13,0xd8b040,.3,1);set(14,o.skirt??0x3a2a4a,.85);set(15,o.apron??0xf0ece0,.9);}
 function addCap(H,col){/* caps are part of the outfit now: rebuild with one */}
