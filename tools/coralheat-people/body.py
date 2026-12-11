@@ -14,7 +14,7 @@ def P_(sex):
     m = sex == 'm'
     return dict(
         m=m,
-        sh=0.175 if m else 0.16,        # shoulder joint x
+        sh=0.168 if m else 0.152,        # shoulder joint x
         shy=1.43 if m else 1.355,
         hipx=0.092 if m else 0.09,
         hip=0.975 if m else 0.925,
@@ -26,7 +26,7 @@ def P_(sex):
         ua=0.285 if m else 0.265,       # upper arm length
         fa=0.255 if m else 0.235,
         hs=1.0 if m else 0.9,           # hand scale
-        hd=1.055 if m else 1.0,         # head scale
+        hd=1.1 if m else 1.06,         # head scale
     )
 
 
@@ -98,9 +98,9 @@ def head_parts(p, o):
     # nose: narrow bridge, rounded tip, soft wings
     nt = 1.0 if not fem else 0.86
     parts.append((RoundCone(Q(0, 1.69, 0.079), Q(0, 1.647, 0.098), 0.0072 * s, 0.0098 * s * nt), 0.012 * s))
-    parts.append((Sphere(Q(0, 1.6405, 0.0985 if not fem else .097), 0.0118 * s * nt), 0.008 * s))
+    parts.append((Sphere(Q(0, 1.6415, 0.0975 if not fem else .096), 0.0102 * s * nt), 0.008 * s))
     for sx in (1, -1):
-        parts.append((Ellipsoid(Q(sx * 0.0128, 1.6355, 0.0885), V(0.0088, 0.0075, 0.0092) * s * nt), 0.006 * s))
+        parts.append((Ellipsoid(Q(sx * 0.0118, 1.6365, 0.0875), V(0.0076, 0.0068, 0.0085) * s * nt), 0.006 * s))
     # lips
     parts.append((Ellipsoid(Q(0, 1.6035, 0.0815), V(0.0215, 0.0068 if not fem else .0082, 0.0105 if not fem else .0115) * s), 0.006 * s))
     parts.append((Ellipsoid(Q(0, 1.5935, 0.0785), V(0.0195, 0.0078 if not fem else .0088, 0.0105) * s), 0.006 * s))
@@ -108,13 +108,13 @@ def head_parts(p, o):
     face = Union(parts)
     # eye sockets: room for the eyeball, then lids (a sphere around the eye with an almond opening)
     ec = [Q(sx * 0.031, 1.6672, 0.0655) for sx in (1, -1)]
-    er = 0.0122 * s
+    er = 0.0131 * s
     face = Sub(face, Union([Sphere(c + V(0, 0.0008, 0.0035), er + 0.0024 * s) for c in ec]), 0.004 * s)
     lids = []
     for c, sx in zip(ec, (1, -1)):
         lids.append((Sub(Sphere(c, er + 0.0017 * s), eye_wedge(c, sx, s, fem), 0.0012 * s), 0.0))
     face = Union([(face, 0)] + [(l, 0.0045 * s) for l, _ in lids])
-    cut = [(Ellipsoid(Q(0, 1.5985, 0.091), V(0.017, 0.0006, 0.006) * s), 0.0)]
+    cut = [(Ellipsoid(Q(0, 1.5985, 0.091), V(0.021, 0.0006, 0.006) * s), 0.0)]
     face = Sub(face, Union(cut), 0.001 * s)
     # ears
     ears = []
@@ -128,21 +128,21 @@ def head_parts(p, o):
 
 def eye_wedge(c, sx, s, fem=False):
     """almond shaped opening in front of an eye (negative inside the opening)"""
-    up = np.radians(20 if not fem else 23); lo = np.radians(17 if not fem else 18); side_o = np.radians(60); side_i = np.radians(50)
+    up = np.radians(16 if not fem else 19); lo = np.radians(16 if not fem else 17); side_o = np.radians(56); side_i = np.radians(56)
     nu = V(0, np.cos(up), -np.sin(up)); nl = V(0, -np.cos(lo), -np.sin(lo))
     no = V(sx * np.cos(side_o), 0, -np.sin(side_o)); ni = V(-sx * np.cos(side_i), 0, -np.sin(side_i))
 
     def fn(P):
         q = P - c
         x = q[:, 0] * sx
-        du = q @ nu - 0.03 * x - 0.0004 + 0.22 * q[:, 0] ** 2 / 0.012
+        du = q @ nu - 0.0004 + 0.22 * q[:, 0] ** 2 / 0.012
         dl = q @ nl + 0.0002 + 0.16 * q[:, 0] ** 2 / 0.012
         return np.maximum.reduce([du, dl, q @ no, q @ ni, -q[:, 2] - 0.002])
     return Func(fn, c - 0.03, c + 0.03)
 
 
 def eyeball_centres(p, Q):
-    return [Q(sx * 0.031, 1.6672, 0.0655) for sx in (1, -1)], 0.0122 * p['hd']
+    return [Q(sx * 0.031, 1.6672, 0.0655) for sx in (1, -1)], 0.0131 * p['hd']
 
 
 def torso_parts(p, fit=0.0, simple=False):
@@ -173,7 +173,7 @@ def torso_parts(p, fit=0.0, simple=False):
     L.append((Ellipsoid(V(0, Y(1.40), -0.035), V(0.14 if m else 0.12, 0.06, 0.075)), 0.04))
     for sx in (1, -1):
         S = V(sx * p['sh'], sh, -0.035)
-        L.append((RoundCone(V(sx * 0.03, sh + 0.04, -0.04), S + V(-sx * 0.035, 0.008, 0.0), 0.036 if m else .03, 0.03 if m else .026), 0.04))  # trapezius
+        L.append((RoundCone(V(sx * 0.03, sh + 0.022, -0.04), S + V(-sx * 0.04, -0.004, 0.0), 0.034 if m else .027, 0.027 if m else .023), 0.04))  # trapezius
         L.append((RoundCone(V(sx * 0.02, sh - 0.0, 0.035), S + V(-sx * 0.02, 0.015, 0.035), 0.017), 0.02 if not simple else .03))  # collar bone
         if simple:
             L.append((Ellipsoid(S + V(-sx * 0.004, -0.012, 0.004), V(0.047, 0.058, 0.054) * (1 if m else .86)), 0.045))

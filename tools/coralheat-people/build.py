@@ -120,7 +120,7 @@ def build(sex):
             d = (r - 1) * np.minimum(a, bb)
             return np.maximum(d, np.maximum(y0 - P[:, 1], P[:, 1] - y1))
         return Func(fn, V(-a0 - a1, y0, -0.3), V(a0 + a1, y1, 0.3))
-    drape = ellcyl(hip - 0.08, shy - 0.13, 0.176 if m else 0.178, 0.128 if m else 0.12, 0.17 if m else 0.152, 0.122 if m else 0.112)
+    drape = ellcyl(hip - 0.08, shy - 0.13, 0.172 if m else 0.166, 0.126 if m else 0.115, 0.165 if m else 0.145, 0.12 if m else 0.108)
     T_simple = Union([(T_simple, 0), (drape, 0.05)])
     tee = Union([(Offset(T_simple, 0.012), 0)] + [(sleeve(sx, 'short', 0.056 * kk, 0.051 * kk, 0.004), 0.04) for sx in (1, -1)])
     tee = Sub(tee, neck_cut, 0.006)
@@ -313,8 +313,8 @@ def colours(pt, v, n, p, Q, eyes_c, eye_r, solid, hair_any):
     if kind == 'skin':
         lips = Union([Ellipsoid(Q(0, 1.6035, 0.0805), V(0.023, 0.0075, 0.011) * p['hd']), Ellipsoid(Q(0, 1.5925, 0.0775), V(0.021, 0.009, 0.011) * p['hd'])])
         dl = lips.ev(v)
-        lk = np.clip(1 - (dl + 0.0015) / 0.004, 0, 1) * (v[:, 2] > Q(0, 0, 0.07)[2])
-        lipc = np.array([0.80, 0.55, 0.55] if p['m'] else [0.78, 0.45, 0.5], np.float32)
+        lk = np.clip(1 - (dl - 0.0006) / 0.0032, 0, 1) * (v[:, 2] > Q(0, 0, 0.07)[2])
+        lipc = np.array([0.78, 0.5, 0.48] if p['m'] else [0.76, 0.4, 0.44], np.float32)
         c = c * (1 - lk[:, None]) + lipc * lk[:, None]
         for ec in eyes_c:
             de = np.linalg.norm(v - ec, axis=1) - eye_r
@@ -323,7 +323,7 @@ def colours(pt, v, n, p, Q, eyes_c, eye_r, solid, hair_any):
         for sx in (1, -1):
             dn = np.linalg.norm((v - Q(sx * 0.0088, 1.631, 0.0925)) / np.array([0.0042, 0.0022, 0.004]), axis=1)
             c *= (1 - 0.75 * np.clip(1.4 - dn, 0, 1))[:, None]
-        dm = np.linalg.norm((v - Q(0, 1.5985, 0.088)) / np.array([0.019, 0.0016, 0.012]), axis=1)
+        dm = np.linalg.norm((v - Q(0, 1.5985, 0.088)) / np.array([0.023, 0.0018, 0.012]), axis=1)
         c *= (1 - 0.45 * np.clip(1.3 - dm, 0, 1))[:, None]
         # subtle darker where hair would shadow / stubble on jaw for men
         if p['m']:
@@ -380,13 +380,13 @@ def eye_mesh(centres, r, nu, nv):
                 d = np.array([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.cos(th)], np.float32)
                 verts.append(c + d * r)
                 ang = th
-                if ang < 0.25:
-                    col = (10, 8, 7)
-                elif ang < 0.6:
-                    t = (ang - 0.25) / 0.35
-                    col = (int(62 + 34 * t), int(40 + 20 * t), int(24 + 10 * t))
-                elif ang < 0.68:
-                    col = (44, 33, 26)
+                if ang < 0.3:
+                    col = (6, 5, 5)
+                elif ang < 0.66:
+                    t = (ang - 0.3) / 0.36
+                    col = (int(34 + 30 * t), int(22 + 16 * t), int(14 + 8 * t))
+                elif ang < 0.74:
+                    col = (22, 16, 13)
                 else:
                     col = (226, 220, 212) if ang < 1.6 else (205, 186, 180)
                 cols.append(col + (255,))
@@ -413,7 +413,7 @@ def brow_mesh(brows, skin, seg, m):
         base = len(V_)
         for i, q in enumerate(cur):
             tt = t[i]
-            wdt = (0.0034 if m else 0.0024) * (1.1 - 0.7 * tt ** 1.5) + 0.0006
+            wdt = (0.0029 if m else 0.002) * np.sin(np.pi * (0.12 + 0.88 * tt)) ** 0.6 * (1.15 - 0.45 * tt) + 0.0004
             tg = cur[min(i + 1, len(cur) - 1)] - cur[max(i - 1, 0)]; tg /= np.linalg.norm(tg)
             up = np.cross(nr[i], tg); up /= np.linalg.norm(up)
             if up[1] < 0:
