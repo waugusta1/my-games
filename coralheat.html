@@ -6893,7 +6893,13 @@ function missionCard(m){const d=m.def;const idx=STORY.indexOf(d)+1;openCard(d.n,
   $('msY').onclick=()=>{closeCard();startMission(d);};$('msN').onclick=()=>closeCard();}
 function startMission(d){if(MISSION)return;if(JOB)endJob('');clearWanted();const M=MISSION=new Mission(d);{const cp=CNPC[d.g];if(cp&&!cp.removed&&!PL.car){PL.ry=atan2(cp.x-PL.x,cp.z-PL.z);CAM.yaw=PL.ry+.5;}}banner(d.n,CONTACT[d.g].n,3);SFX.click();S.wp=null;
   d.run(M).then(()=>{if(M.failed||MISSION!==M)return;missionPass(M);}).catch(e=>{if(e!=='fail'){console.error(e);if(MISSION===M){M.cleanup();MISSION=null;}}});}
-function missionUpdate(dt){const M=MISSION;if(!M||M.failed)return;M.t+=dt;
+/* big floating arrow over the car you need to get into or chase, visible through buildings */
+let TARROW=null;function updateArrow(){const M=MISSION;const t=M&&!M.failed&&M.arrow&&!M.arrow.dead?M.arrow:null;
+  if(!TARROW){const g=new THREE.ConeGeometry(.55,1.1,4,1).rotateX(PI);g.translate(0,.55,0);const mat=new THREE.MeshBasicMaterial({color:0x7ad7ff,transparent:true,opacity:.92,depthTest:false,toneMapped:false});
+    TARROW=new THREE.Mesh(g,mat);const rim=new THREE.Mesh(new THREE.ConeGeometry(.66,1.3,4,1,true).rotateX(PI).translate(0,.62,0),new THREE.MeshBasicMaterial({color:0x0a2a3a,side:THREE.BackSide,depthTest:false,transparent:true,opacity:.7}));TARROW.add(rim);TARROW.renderOrder=20;rim.renderOrder=19;scene.add(TARROW);}
+  TARROW.visible=!!t&&PL.car!==t;if(!TARROW.visible)return;const d=hyp(t.x-camera.position.x,t.z-camera.position.z);const s=clamp(d/14,1,4);TARROW.material.color.setHex(M.arrowCol||0x7ad7ff);
+  TARROW.position.set(t.x,(t.y||0)+(t.T?t.T.H:1.9)+.9+s*.35+sin(GAMET*4)*.18*s,t.z);TARROW.scale.setScalar(s);TARROW.rotation.y=GAMET*1.6;}
+function missionUpdate(dt){updateArrow();const M=MISSION;if(!M||M.failed)return;M.t+=dt;
   if(M.timer!==null){M.timer-=dt;if(M.timer<=0){M.timer=0;M.fail(M.timerFail||'Out of time');return;}}
   for(const[fn,why]of M.fails)if(fn()){M.fail(why);return;}
   for(const c of M.cars)if(c.mustLive&&c.dead){M.fail(c.mustLive);return;}for(const p of M.peds)if(p.mustLive&&p.dead){M.fail(p.mustLive);return;}
@@ -6908,17 +6914,17 @@ async function talk(M,lines){await new Promise(r=>say(lines,r));if(M.failed)thro
 async function goTo(M,p,o={}){const r=o.r||(o.car?4:1.6);M.target={x:p.x,z:p.z};M.obj=o.label||'Go to the marker';M.marks=[{x:p.x,z:p.z,c:o.col||0xffd27a,r:o.car?3:1.4,h:o.car?.8:1}];M.blips=[{x:p.x,z:p.z,k:'ring',c:'#ffd27a'}].concat(o.blips||[]);if(o.time)M.timer=o.time;
   await M.until(()=>{const inCar=!!PL.car;if(o.car&&!inCar)return false;if(o.inCar&&PL.car!==o.inCar)return false;if(o.foot&&inCar)return false;const x=inCar?PL.car.x:PL.x,z=inCar?PL.car.z:PL.z;if(hyp(x-p.x,z-p.z)>r)return false;if(o.stop&&inCar&&PL.car.speed>4)return false;return true;});
   M.marks=[];M.target=null;M.obj='';if(o.time&&!o.keepTimer)M.timer=null;if(o.stop&&PL.car){PL.car.brk=1;}}
-async function getIn(M,c,label){M.obj=label||('Get in the '+c.T.n);M.target={x:c.x,z:c.z};M.blips=[{x:c.x,z:c.z,k:'car',c:'#7ad7ff'}];const upd=()=>{M.target={x:c.x,z:c.z};M.blips=[{x:c.x,z:c.z,k:'car',c:'#7ad7ff'}];};
-  await M.until(()=>{upd();return PL.car===c;});M.blips=[];M.target=null;M.obj='';}
+async function getIn(M,c,label){M.arrow=c;M.arrowCol=0x7ad7ff;M.obj=label||('Get in the '+c.T.n);M.target={x:c.x,z:c.z};M.blips=[{x:c.x,z:c.z,k:'car',c:'#7ad7ff'}];const upd=()=>{M.target={x:c.x,z:c.z};M.blips=[{x:c.x,z:c.z,k:'car',c:'#7ad7ff'}];};
+  await M.until(()=>{upd();return PL.car===c;});M.arrow=null;M.blips=[];M.target=null;M.obj='';}
 function enemyBlips(M,list){M.blips=list.filter(p=>!p.dead).map(p=>({x:p.x,z:p.z,k:'dot',c:'#ff4a3a'}));}
 async function killAll(M,list,label){M.obj=label||'Take them out';M.count=()=>`${list.filter(p=>p.dead).length} / ${list.length}`;await M.until(()=>{enemyBlips(M,list);const alive=list.filter(p=>!p.dead);if(alive.length){M.target={x:alive[0].x,z:alive[0].z};}return!alive.length;});M.count=null;M.blips=[];M.target=null;M.obj='';}
 async function loseCops(M,stars,label){if(stars){WANTED.heat=[0,.5,1.5,3,5,7.5][stars];WANTED.stars=stars;WANTED.seen=GAMET;WANTED.lastX=PL.x;WANTED.lastZ=PL.z;}M.obj=label||'Lose the cops';M.showStars=1;await M.until(()=>WANTED.stars===0);M.showStars=0;M.obj='';}
 /* AI drive behaviours */
 function wanderDrive(speed){return(c,dt)=>{if(!c.goal||hyp(c.goal.x-c.x,c.goal.z-c.z)<14){let n;for(let k=0;k<20;k++){n=NODES[irnd(0,NODES.length-1)];if(n.x<KX0-60&&hyp(n.x-c.x,n.z-c.z)>220)break;}c.goal=n;c.path=null;}if(c.stopped){c.thr=0;c.brk=1;c.steer=0;return;}followRoute(c,c.goal.x,c.goal.z,speed,dt);};}
 function routeDrive(points,speed,onEnd){return(c,dt)=>{if(c.wpi===undefined)c.wpi=0;const p=points[c.wpi];if(!p){c.thr=0;c.brk=1;c.steer=0;if(onEnd&&!c.ended){c.ended=1;onEnd(c);}return;}if(hyp(p[0]-c.x,p[1]-c.z)<9)c.wpi++;aiSteer(c,p[0],p[1],typeof speed==='function'?speed(c):speed,dt);};}
-async function chaseDown(M,c,o={}){M.obj=o.label||('Take down the '+c.T.n);M.bar=()=>({k:clamp(c.hp/1000,0,1),t:o.barLabel||'Target'});const lim=o.until??0;let far=0;
+async function chaseDown(M,c,o={}){M.arrow=c;M.arrowCol=0xff5a4a;M.obj=o.label||('Take down the '+c.T.n);M.bar=()=>({k:clamp(c.hp/1000,0,1),t:o.barLabel||'Target'});const lim=o.until??0;let far=0;
   await M.until(()=>{M.target={x:c.x,z:c.z};M.blips=[{x:c.x,z:c.z,k:'dot',c:'#ff4a3a'}];const d=hyp(c.x-PL.x,c.z-PL.z);if(d>(o.lose||260)){far+=1/60;if(far>6)M.fail(o.loseMsg||'The target got away');}else far=0;if(c.hp<=lim||c.dead){c.stopped=1;c.ai='dazed';c.daze=1e9;return true;}return false;});
-  M.bar=null;M.blips=[];M.target=null;M.obj='';}
+  M.arrow=null;M.bar=null;M.blips=[];M.target=null;M.obj='';}
 function gangAt(M,pts,o={}){return pts.map(([x,z],i)=>{const p=M.ped('gang',x,z,{armed:o.armed?(typeof o.armed==='function'?o.armed(i):o.armed):null,hp:o.hp||100,shirt:o.shirt??0x8a1a1a,pants:o.pants??0x1a1a1a,cap:o.cap,cash:irnd(20,80)});p.ry=o.face??R()*TAU;p.alert=o.alert||18;if(o.aggro)p.aggro=1;p.mission={enemy:1};p.mission=M;p.enemy=1;return p;});}
 function hostileEnemy(p){return p.enemy;}
 /* ---------- the story ---------- */
