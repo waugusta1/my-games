@@ -5348,7 +5348,7 @@ function collideCircle(p,r,y=0){queryCol(p.x,p.z,r+1,_cl);let hit=null;for(const
     if(d<r){const nx=dx/d,nz=dz/d;p.x+=nx*(r-d);p.z+=nz*(r-d);hit=HIT;HIT.nx=nx;HIT.nz=nz;HIT.d=r-d;HIT.o=o;}}
   else{const dx=p.x-o.x,dz=p.z-o.z,d=hyp(dx,dz),rr=r+o.r;if(d<rr&&d>1e-6){const nx=dx/d,nz=dz/d;p.x+=nx*(rr-d);p.z+=nz*(rr-d);hit=HIT;HIT.nx=nx;HIT.nz=nz;HIT.d=rr-d;HIT.o=o;}}}return hit;}
 /* segment vs boxes: line of sight */
-function segBlocked(x0,z0,x1,z1,y=1.5){const dx=x1-x0,dz=z1-z0,L=hyp(dx,dz),n=max(1,floor(L/6));for(let i=1;i<n;i++){const t=i/n,x=x0+dx*t,z=z0+dz*t;queryCol(x,z,.5,_cl);for(const o of _cl)if(o.t===0&&y<o.h&&!(o.y0>y)&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)return true;}return false;}
+function segBlocked(x0,z0,x1,z1,y=1.5){/* exact: walls and containers thinner than the old 6 m steps no longer let anyone see (or shoot) through them */const dx=x1-x0,dz=z1-z0,L=hyp(dx,dz);if(L<.8)return false;return rayBoxes(x0,y,z0,dx/L,0,dz/L,L)<L-.7;}
 function rayBoxes(ox,oy,oz,dx,dy,dz,maxD){/* camera/bullet ray vs building boxes, returns distance */let best=maxD;const L=maxD;const steps=max(2,floor(L/8));const seen=new Set();for(let i=0;i<=steps;i++){const t=i/steps*L;queryCol(ox+dx*t,oz+dz*t,6,_cl);for(const o of _cl){if(o.t!==0||seen.has(o))continue;seen.add(o);
     let t0=0,t1=best;const ax=[[ox,dx,o.x0,o.x1],[oy,dy,o.y0!==undefined?o.y0:-1,o.h],[oz,dz,o.z0,o.z1]];let ok=true;for(const[a,d,lo,hi]of ax){if(abs(d)<1e-8){if(a<lo||a>hi){ok=false;break;}}else{let ta=(lo-a)/d,tb=(hi-a)/d;if(ta>tb){const s=ta;ta=tb;tb=s;}t0=max(t0,ta);t1=min(t1,tb);if(t0>t1){ok=false;break;}}}if(ok&&t0<best)best=t0;}}return best;}
 
@@ -6086,7 +6086,7 @@ function carPhysics(c,dt){const T=c.T,st=carStats(c);const fx=sin(c.ry),fz=cos(c
   /* steering: smaller angle at speed */const maxSt=lerp(.62,.2,clamp(abs(vf)/45,0,1));c.wheelsYaw=lerp(c.wheelsYaw,c.steer*maxSt,min(1,dt*10));
   if(onGround){
     if(c.thr>0){if(vf<-1)vf+=st.brake*c.thr*dt;else vf+=st.acc*c.thr*max(0,1-vf/st.vmax)*(vf<8?1.25:1)*dt;}
-    if(c.brk>0){if(vf>.5)vf-=st.brake*c.brk*dt;else if(c.dead||(!c.driver&&c.ai==='parked'))vf*=.9;else vf-=st.acc*.6*c.brk*max(0,1+vf/(st.vmax*.28))*dt;}
+    if(c.brk>0){if(vf>.5)vf-=st.brake*c.brk*dt;else if(c.dead||!(c===PL.car||c.reverse>0))vf*=.9;else vf-=st.acc*.6*c.brk*max(0,1+vf/(st.vmax*.28))*dt;}
     if(c.hand>0){vf-=Math.sign(vf)*min(abs(vf),7*dt);}
     vf-=vf*abs(vf)*.0011*dt*60*.016+Math.sign(vf)*min(abs(vf),.6*dt);
     /* lateral grip: handbrake makes the rear slide */const g=(c.hand>0?1.6:st.grip)*(c.surface==='sand'?.55:1)*(RAINU.value>.3?.82:1);const nv=vr*Math.exp(-g*dt);c.slip=abs(vr)*(1-Math.exp(-g*dt))/dt;vr=nv;
@@ -6484,7 +6484,7 @@ function pedUpdate(p,dt){const d=hyp(p.x-PL.x,p.z-PL.z);const ch=p.ch;
   p.y=lerp(p.y,max(groundH(p.x,p.z),WL-1.3),min(1,dt*12));syncHuman(p);humanLOD(ch,d);if(vis&&(d<40||(FRAME&1)===(p.id&1))){ch.mixer.update(d<40?dt:dt*2);if(d<45)posture(ch);}}
 function syncHuman(p){p.ch.root.position.set(p.x,p.y,p.z);p.ch.root.rotation.y=p.ry;}
 /* fighters: cops and gang members */
-function aiFighter(p,dt){const ch=p.ch;const tgt=fighterTarget(p);const dx=tgt.x-p.x,dz=tgt.z-p.z,dist=hyp(dx,dz);const los=dist<60&&!segBlocked(p.x,p.z,tgt.x,tgt.z);
+function aiFighter(p,dt){const ch=p.ch;const tgt=fighterTarget(p);const dx=tgt.x-p.x,dz=tgt.z-p.z,dist=hyp(dx,dz);const los=dist<60&&!segBlocked(p.x,p.z,tgt.x,tgt.z);p.los=los&&tgt===PL;
   if(p.kind==='cop'&&WANTED.stars===0&&!p.mission){/* off duty: walk back to the car or wander */p.state='walk';const sp=1.4;if(!p.target||hyp(p.target[0]-p.x,p.target[1]-p.z)<1)p.target=[p.x+rnd(-15,15),p.z+rnd(-15,15)];const tx=p.target[0]-p.x,tz=p.target[1]-p.z,l=hyp(tx,tz)||1;p.ry+=angd(p.ry,atan2(tx,tz))*min(1,dt*6);moveHuman(p,sin(p.ry)*sp,cos(p.ry)*sp,dt);setAnim(ch,p.gun?'rwalk':'walk',.25);holsterPose(p);return;}
   if(p.kind==='gang'&&!p.aggro){/* idle guard pose until provoked or close */if(dist<(p.alert||16)&&los)p.aggro=1;else{setAnim(ch,p.gun?'ridle':'idle');if(p.gun)poseGun(ch,p.gun,0,_v1.set(sin(p.ry),0,cos(p.ry)));return;}}
   const arrest=p.kind==='cop'&&WANTED.stars===1&&!PL.car;
@@ -6493,14 +6493,17 @@ function aiFighter(p,dt){const ch=p.ch;const tgt=fighterTarget(p);const dx=tgt.x
   else{p.ry+=angd(p.ry,atan2(dx,dz))*min(1,dt*10);}
   setAnim(ch,anim,.2,anim==='rwalk'?1.6:1);
   p.cool-=dt;if(p.gun){const aimK=los&&dist<55?1:0;p.aimK=lerp(p.aimK||0,aimK,min(1,dt*6));const ty=(tgt===PL?PL.y:tgt.y||0)+1.2;const dir=_v1.set(dx,ty-(p.y+1.4),dz);poseGun(ch,p.gun,p.aimK,dir,{kick:p.kick||0});p.kick=max(0,(p.kick||0)-dt*4);
-    if(los&&dist<48&&p.aimK>.8&&p.cool<=0&&!arrest){p.cool=p.kind==='cop'?rnd(1,1.7)-min(.4,WANTED.stars*.06):rnd(.4,1);if(p.armed==='smg'||p.armed==='rifle')p.cool*=.45;npcShoot(p,tgt,dist);p.kick=.15;}}
+    if(los&&dist<npcRange(p)&&p.aimK>.8&&p.cool<=0&&!arrest&&(tgt!==PL||attackTokens().has(p))){p.cool=p.kind==='cop'?rnd(1,1.7)-min(.4,WANTED.stars*.06):rnd(.4,1);if(p.armed==='smg'||p.armed==='rifle')p.cool*=.45;npcShoot(p,tgt,dist);p.kick=.15;}}
   else if(dist<1.4&&p.cool<=0&&!arrest){p.cool=rnd(.8,1.3);pedPunch(p);}
   if(arrest&&dist<1.6&&PL.onFoot&&!PL.dead){WANTED.bust+=dt;if(WANTED.bust>1.4&&PL.speed<2.5)busted();}
   p.y=max(groundH(p.x,p.z),WL-1.3);}
 function holsterPose(p){if(p.gun)poseGun(p.ch,p.gun,0,_v1.set(sin(p.ry),0,cos(p.ry)));}
 function fighterTarget(p){if(p.tgt&&!p.tgt.dead&&!p.tgt.removed)return p.tgt;return PL.car?{x:PL.car.x,z:PL.car.z,y:PL.car.y}:PL;}
+const ATK={t:-9,set:new Set()};
+function attackTokens(){if(GAMET-ATK.t<.35)return ATK.set;ATK.t=GAMET;ATK.set.clear();const L=[];for(const p of PEDS)if(!p.dead&&!p.removed&&p.gun&&p.los&&hostile(p))L.push([hyp(p.x-PL.x,p.z-PL.z),p]);L.sort((a,b)=>a[0]-b[0]);const n=3+(WANTED.stars>=3?1:0)+(WANTED.stars>=5?1:0);for(let i=0;i<min(L.length,n);i++)ATK.set.add(L[i][1]);return ATK.set;}
+function npcRange(p){return min(46,(WEP[p.armed]||WEP.pistol).range*.75);}
 function npcShoot(p,tgt,dist){const G=p.gun;const m=muzzlePos(G,_v2);SFX.shot(p.armed,p.x,p.z);muzzle(m.x,m.y,m.z);heatNoise(p.x,p.z);
-  const acc=p.kind==='cop'?min(.5,.3+WANTED.stars*.04):.42;const miss=R()>acc*(1-dist/80)*(PL.car?1.15:1)*(PL.speed>5?.75:1);const tx=(tgt.x)+(miss?rnd(-2,2):0),ty=(tgt===PL?PL.y+1.2:1)+(miss?rnd(-.5,1.5):0),tz=tgt.z+(miss?rnd(-2,2):0);tracer(m.x,m.y,m.z,tx,ty,tz);
+  const acc=p.kind==='cop'?min(.5,.3+WANTED.stars*.04):.4;const fall=clamp(1-Math.pow(dist/npcRange(p),1.7),.04,1);const miss=R()>acc*fall*(PL.car?1.15:1)*(PL.speed>5?.75:1);const tx=(tgt.x)+(miss?rnd(-2,2):0),ty=(tgt===PL?PL.y+1.2:1)+(miss?rnd(-.5,1.5):0),tz=tgt.z+(miss?rnd(-2,2):0);tracer(m.x,m.y,m.z,tx,ty,tz);
   if(miss&&tgt===PL&&R()<.5&&!PL.car)SFX.whiz(PL.x+rnd(-1,1),PL.z+rnd(-1,1));if(!miss){if(tgt===PL){if(PL.car)PL.car.hp-=WEP[p.armed].dmg*.9;else damagePlayer(WEP[p.armed].dmg*(p.kind==='cop'?(WANTED.stars<=2?.36:.46):.5),p);}else if(tgt.hp!==undefined){hitPed(tgt,WEP[p.armed].dmg,p);}}else if(R()<.3)sparks(tx,ty,tz,3);}
 function pedPunch(p){const tgt=fighterTarget(p);if(tgt===PL&&!PL.car){if(hyp(PL.x-p.x,PL.z-p.z)<1.7){damagePlayer(8,p);SFX.punch(p.x,p.z);punchAnim(p.ch,tgt);}}}
 function punchAnim(H,t){H.punch=.28;H.punchT=t;}
