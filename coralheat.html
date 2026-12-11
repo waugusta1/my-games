@@ -6870,10 +6870,11 @@ function worldUpdate(dt){jumpUpdate(dt);knockUpdate(dt);payIncome();if(JOB)jobUp
     for(const p of PROPS){if(!propAvail(p))continue;const a=p.at();const d=hyp(a.x-px,a.z-pz);if(d<100)L.push({x:a.x,z:a.z,c:0x9affd8,r:1.1});if(d<1.7&&!PL.car)inside={k:'p',p};}
     for(const Rm of INT.rooms){if(!Rm.ctr)continue;const d=hyp(Rm.ctr[0]-px,Rm.ctr[1]-pz);if(d<14)L.push({x:Rm.ctr[0],z:Rm.ctr[1],c:0x9affd8,r:.5,h:.35});if(d<.8&&!PL.car)inside={k:'s',s:Rm.shop};}
     if(S.done.m7)for(const r of RACES){const d=hyp(r.cp[0][0]-px,r.cp[0][1]-pz);if(d<150)L.push({x:r.cp[0][0],z:r.cp[0][1],c:0xffe07a,r:3.4,h:.7});if(d<4&&PL.car)inside={k:'r',r};}}
+  if(MISSION&&MISSION.shopOk)for(const s of SHOPS){if(!MISSION.shopOk.includes(s.id))continue;const d=hyp(s.at.x-px,s.at.z-pz);L.push({x:s.at.x,z:s.at.z,c:new THREE.Color(s.col).getHex(),r:s.car?3.2:1.3,h:s.car?1.4:1});if(d<(s.car?3.6:1.8)&&(s.car?!!PL.car:!PL.car))inside={k:'s',s};else if(s.car&&d<2.4&&!PL.car){if(!MISSION._walkHint||GAMET-MISSION._walkHint>6){MISSION._walkHint=GAMET;toast('Drive the car into the marker');}}}
   if(MISSION&&MISSION.marks)for(const m of MISSION.marks)L.push(m);if(JOB&&JOB.marks)for(const m of JOB.marks)L.push(m);
   setMarks(L);
-  if(inside&&MISSION&&inside.k==='s'&&(subT>0||SUBQ.length))inside=null;/* never interrupt a conversation with a shop card */
-  if(inside&&!PL.dead&&$('card').hidden){const key=inside.k+(inside.m?inside.m.id:inside.s?inside.s.id:inside.p?inside.p.id:inside.r.id);if(TRIG==='init'){TRIG=key;return;}if(TRIG!==key){TRIG=key;if(PL.car&&PL.car.speed>4&&inside.k!=='s'){TRIG=null;return;}
+  const hold=inside&&MISSION&&inside.k==='s'&&(subT>0||SUBQ.length);/* never interrupt a conversation with a shop card */
+  if(inside&&!hold&&!PL.dead&&$('card').hidden){const key=inside.k+(inside.m?inside.m.id:inside.s?inside.s.id:inside.p?inside.p.id:inside.r.id);if(TRIG==='init'){TRIG=key;return;}if(TRIG!==key){TRIG=key;if(PL.car&&PL.car.speed>4&&inside.k!=='s'){TRIG=null;return;}
       if(inside.k==='m')missionCard(inside.m);else if(inside.k==='s')inside.s.open();else if(inside.k==='p')buyProp(inside.p);else raceCard(inside.r);}}else if(!inside)TRIG=null;
   tutorial();}
 function promptText(){if(PL.dead)return'';if(PL.onFoot&&PL.near&&!S.tut.car)return'Tap the door button to take this car';return'';}
@@ -6952,7 +6953,8 @@ const STORY=[
 {id:'m4',n:'Hot Plates',g:'dex',req:['m3'],at:()=>P('garage'),pay:1500,desc:'Dex "borrowed" a car the police are looking for. Take it to Fresh Coat for a new paint job, lose the cops, and bring it back.',unlock:'Fresh Coat respray',
  run:async M=>{await talk(M,[['dex','This Avenue is hotter than the sun. Every cop in town knows its plates.'],['dex','Take it to Fresh Coat. New paint, new life. Then bring it back.']]);const g=P('garage');const c=M.car('sedan',g.x+6,g.z+9,PI/2,{color:0xe0a020});c.mustLive='The car was destroyed';
   await getIn(M,c,'Get in the hot Avenue');WANTED.heat=1.5;WANTED.stars=2;WANTED.seen=GAMET;SFX.star();await talk(M,[['radio','All units, yellow Avenue sighted near the port. Approach with caution.']]);
-  M.obj='Get the car resprayed at Fresh Coat';M.target={x:P('spray').x,z:P('spray').z};M.blips=[{x:P('spray').x,z:P('spray').z,k:'ring',c:'#6aff9a'}];await M.until(()=>WANTED.stars===0&&c.color!==0xe0a020);M.target=null;M.blips=[];
+  M.obj='Drive the car into Fresh Coat';M.shopOk=['spray'];const sp=P('spray');M.target={x:sp.x,z:sp.z};M.blips=[{x:sp.x,z:sp.z,k:'ring',c:'#6aff9a'}];M.arrow={x:sp.x,z:sp.z,y:0};M.arrowCol=0x6aff9a;
+  await M.until(()=>{M.obj=PL.car!==c?'Get back in the Avenue':WANTED.stars>0&&hyp(c.x-sp.x,c.z-sp.z)<40?'Lose the cops, then drive into Fresh Coat':'Drive the car into Fresh Coat';M.arrow=PL.car!==c?c:{x:sp.x,z:sp.z,y:0};M.arrowCol=PL.car!==c?0x7ad7ff:0x6aff9a;return WANTED.stars===0&&c.color!==0xe0a020;});M.shopOk=null;M.arrow=null;M.target=null;M.blips=[];
   await goTo(M,{x:g.x,z:g.z},{inCar:c,label:'Bring the car back to Dex',stop:true});exitCar(true);await talk(M,[['dex','I barely recognise it. Perfect.']]);}},
 {id:'m5',n:'Shot Spot',g:'dex',req:['m4'],at:()=>P('garage'),pay:2500,desc:'The Tiburones keep their crates at the port. Dex wants them gone, and he knows where Nico can get a gun.',unlock:'Shot Spot gun shop · Café Rosa income',
  run:async M=>{await talk(M,[['dex','You cannot fight the Tiburones with your fists. Go to Shot Spot. Tell Manny I sent you.'],['dex','He will give you a pistol. Then the port, by the cranes. Five of them guard the crates.']]);
