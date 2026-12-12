@@ -6739,7 +6739,7 @@ function playerCombat(dt){PL.cool-=dt;const firing=IN.fire||KEY.KeyJ||MOUSEFIRE;
   const W=WEP[PL.wep];if((S.ammo[PL.wep]||0)<=0){SFX.click0();toast('Out of ammo');nextWeapon();return;}
   PL.cool=W.rate;S.ammo[PL.wep]--;PL.mag[PL.wep]=(PL.mag[PL.wep]??W.mag)-1;if(PL.mag[PL.wep]<=0&&S.ammo[PL.wep]>0){PL.mag[PL.wep]=W.mag;PL.reload=1.2;setAnim(PL.ch,'reload',.1,1.4);}
   PL.kick=.18;const G=PL.gun;const m=G?muzzlePos(G,_v2).clone():new V3(PL.x,PL.y+1.4,PL.z);SFX.shot(PL.wep);muzzle(m.x,m.y,m.z);heatNoise(PL.x,PL.z);if(!MISSION||!MISSION.quietGuns)addHeat(.25,'shots');
-  const dir=(PL.aimDir||new V3(sin(PL.ry),0,cos(PL.ry))).clone();fireRay(m,dir,W,PL);if(typeof hudWeapon==='function')hudWeapon();}
+  const t=PL.target;let dir;if(t&&!t.T){/* locked on: aim from the actual muzzle at the chest, so the shot goes where the gun points */dir=new V3(t.x-m.x,(t.y||0)+1.3-m.y,t.z-m.z).normalize();}else dir=(PL.aimDir||new V3(sin(PL.ry),0,cos(PL.ry))).clone();fireRay(m,dir,t&&!t.T?{...W,spread:W.spread*.45}:W,PL);if(typeof hudWeapon==='function')hudWeapon();}
 function fireRay(o,dir,W,src){const n=W.pel||1;for(let k=0;k<n;k++){const d=dir.clone();d.x+=rnd(-1,1)*W.spread;d.y+=rnd(-1,1)*W.spread*.5;d.z+=rnd(-1,1)*W.spread;d.normalize();
   let best=rayBoxes(o.x,o.y,o.z,d.x,d.y,d.z,W.range),hit=null,hitCar=null;
   for(const p of PEDS){if(p.dead||p===src)continue;const t=rayCapsule(o,d,p.x,p.y,p.z,.36);if(t>0&&t<best){best=t;hit=p;hitCar=null;}}
@@ -7235,7 +7235,7 @@ function routeDrive(points,speed,onEnd){return(c,dt)=>{if(c.wpi===undefined)c.wp
 async function chaseDown(M,c,o={}){M.arrow=c;M.arrowCol=0xff5a4a;M.obj=o.label||('Take down the '+c.T.n);M.bar=()=>({k:clamp(c.hp/1000,0,1),t:o.barLabel||'Target'});const lim=o.until??0;let far=0;
   await M.until(()=>{M.target={x:c.x,z:c.z};M.blips=[{x:c.x,z:c.z,k:'dot',c:'#ff4a3a'}];const d=hyp(c.x-PL.x,c.z-PL.z);if(d>(o.lose||260)){far+=1/60;if(far>6)M.fail(o.loseMsg||'The target got away');}else far=0;if(c.hp<=lim||c.dead){c.stopped=1;c.ai='dazed';c.daze=1e9;return true;}return false;});
   M.arrow=null;M.bar=null;M.blips=[];M.target=null;M.obj='';}
-function gangAt(M,pts,o={}){return pts.map(([x,z],i)=>{const p=M.ped('gang',x,z,{armed:o.armed?(typeof o.armed==='function'?o.armed(i):o.armed):null,hp:o.hp||100,shirt:o.shirt??0x8a1a1a,pants:o.pants??0x1a1a1a,cap:o.cap,cash:irnd(20,80)});p.ry=o.face??R()*TAU;p.alert=o.alert||18;if(o.aggro)p.aggro=1;p.mission={enemy:1};p.mission=M;p.enemy=1;return p;});}
+function gangAt(M,pts,o={}){return pts.map(([x,z],i)=>{const p=M.ped('gang',x,z,{armed:o.armed?(typeof o.armed==='function'?o.armed(i):o.armed):null,hp:o.hp||70,shirt:o.shirt??0x8a1a1a,pants:o.pants??0x1a1a1a,cap:o.cap,cash:irnd(20,80)});p.ry=o.face??R()*TAU;p.alert=o.alert||18;if(o.aggro)p.aggro=1;p.mission={enemy:1};p.mission=M;p.enemy=1;return p;});}
 function hostileEnemy(p){return p.enemy;}
 /* ---------- the story ---------- */
 const TIB={shirt:0x1a5a8a,pants:0x2a2a30,cap:0x1a1a1a};/* Tiburones gang colours */
@@ -7289,7 +7289,7 @@ const STORY=[
 {id:'m9',n:'Tiburones Bay',g:'rosa',req:['m8'],at:()=>P('cafe'),pay:4000,desc:'The Tiburones burned Rosa\'s delivery van. Their leader, El Tiburón, hides in a warehouse at the port. End this.',unlock:'Shotgun at Shot Spot',
  run:async M=>{await talk(M,[['rosa','They burned my van, Nico. In front of the whole street.'],['nico','Where is El Tiburón?'],['rosa','The warehouses at the port. Please... come back alive.']]);
   const pts=[[-110,560],[-96,566],[-82,558],[-68,566],[-54,560],[-40,566],[-100,575],[-60,575]];const g=gangAt(M,pts,{...TIB,armed:i=>i%3===0?'smg':'pistol',alert:34});
-  const boss=gangAt(M,[[-75,580]],{shirt:0xf0f0f0,pants:0x1a5a8a,armed:'smg',hp:450,alert:40})[0];await goTo(M,{x:-80,z:500},{label:'Go to the Tiburón warehouses',r:22});
+  const boss=gangAt(M,[[-75,580]],{shirt:0xf0f0f0,pants:0x1a5a8a,armed:'smg',hp:260,alert:40})[0];await goTo(M,{x:-80,z:500},{label:'Go to the Tiburón warehouses',r:22});
   g.forEach(p=>p.aggro=1);await killAll(M,g.concat([boss]),'Take out the Tiburones and El Tiburón');await talk(M,[['nico','It is over, Tía.'],['rosa','Then why do I feel like it is only starting?']]);}},
 {id:'m10',n:'Heatwave',g:'vince',req:['m9'],at:()=>P('club'),pay:3500,desc:'A rival club is stealing Vince\'s customers with three party vans driving around the city. Wreck all three before sunrise.',unlock:'Velvet Club for sale',
  run:async M=>{await talk(M,[['vince','Club Zenith sends party vans around town, stealing my crowd.'],['vince','Three vans. Wreck them. All three.']]);const vans=[[ -160,-240],[160,160],[320,-320]].map(([x,z])=>{const n=nearestNode(x,z);const c=M.car('van',n.x+2,n.z+2,0,{color:0xff4fd8,ai:'mission',driver:'npc'});c.drive=wanderDrive(17);return c;});
