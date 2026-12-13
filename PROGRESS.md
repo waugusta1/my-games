@@ -21,7 +21,7 @@ If work stops, pick up at the first game below that is not marked **done**.
 | 5 | rootworld | Rootworld | 2D sandbox survival: dig, build, craft, day and night, bosses | planned |
 | 6 | voltagerun | Voltage Run | One-touch rhythm runner: jump spikes to the beat across 12 levels | planned |
 | 7 | lonewolf | Lone Wolf | 3D wolf life RPG: hunt, find a mate, raise pups, hold your territory | planned |
-| 8 | canopycrash | Canopy Crash | Jungle platformer: barrel cannons, mine carts, animal buddies | planned |
+| 8 | canopycrash | Canopy Crash | Jungle platformer: barrel cannons, mine carts, animal buddies | in testing (v170, another session) |
 | 9 | thornwake | Thornwake | Top-down action adventure: overworld, dungeons, items, long story | planned |
 | 10 | beringline | Bering Line | Crab fishing boat career: pots, storms, crew, bigger boats | planned |
 | 11 | dodgecourt | Dodge Court | 3D dodgeball tournaments | planned |
@@ -50,3 +50,4 @@ If work stops, pick up at the first game below that is not marked **done**.
 - 2026-12-13: Stormdrop live (commit a9986cc, Pages deploy succeeded). The site host can't be fetched from the build machine, so "live" is checked through the Pages deploy run. Build tools are kept in the project folder at /mnt/project-files/games-build (build/ with build.js, common/, each game source, publish.py; pw/ with the test scripts, npm i playwright-core @sparticuz/chromium).
 - 2026-12-13: Redwire live (v167, commit 92d6ae5). Tested in headless Chromium: all 30 puzzles pass through the in-game test, bronze (5 solved) recorded in save and mg_stats, sandbox save, pause, every sheet's close or back button, and Go back to games. Pages deploy succeeded; the live URL itself can't be fetched from the build machine.
 - 2026-12-13: Paused before game 3 (nightshift). The usage readout shows the plan's own limits rising while this work runs (5-hour window 0% to 25%, week 46% to 50%), and no Duet credit figure is visible, so the work may be drawing on normal plan limits. Waiting for the owner's word before going on. Next game: 3, nightshift.
+- 2026-12-13: Canopy Crash (game 8) built in another chat session and published to Developer mode as v170 (in DEV). Skip it when continuing the plan.
