@@ -7145,7 +7145,7 @@ const ICONPATH={};
 function prepIconPaths(){const P=s=>{const parts=[...s.matchAll(/ d="([^"]+)"/g)].map(m=>m[1]);const circles=[...s.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)];const rects=[...s.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)];const p=new Path2D();for(const d of parts)p.addPath(new Path2D(d));for(const c of circles){const q=new Path2D();q.arc(+c[1],+c[2],+c[3],0,TAU);p.addPath(q);}for(const r of rects){const q=new Path2D();q.rect(+r[1],+r[2],+r[3],+r[4]);p.addPath(q);}return p;};
   for(const k of['home','bag','spray','shirt','cross','badge','wrench','flag','target','cash','taxi','box','dollar','car','house2','heart','pin','skull'])ICONPATH[k]=P(IC[k]);}
 function blips(){const out=[];/* mission givers */if(typeof availableMissions==='function'&&!MISSION)for(const m of availableMissions())out.push({x:m.at.x,z:m.at.z,k:m.letter,c:m.col,big:1});
-  for(const s of SHOPS)if(!s.noBlip&&(!s.hidden||s.hidden()))out.push({x:s.at.x,z:s.at.z,k:s.icon,c:s.col});
+  for(const s of SHOPS)if(!s.noBlip&&!(s.hidden&&s.hidden()))out.push({x:s.at.x,z:s.at.z,k:s.icon,c:s.col});
   if(MISSION&&MISSION.blips)for(const b of MISSION.blips)out.push(b);
   if(typeof sideBlips==='function')sideBlips(out);
   for(const c of CARS)if(c.ai==='police'&&!c.dead)out.push({x:c.x,z:c.z,k:'dot',c:(floor(GAMET*4)%2)?'#ff3a3a':'#3a7aff',sm:1});
@@ -7251,7 +7251,7 @@ function drawMap(){const c=$('mapc'),dpr=min(2,devicePixelRatio||1),W=innerWidth
   for(const b of blips()){if(b.k==='dot'){const[x,y]=W2(b.x,b.z);g.fillStyle=b.c;g.beginPath();g.arc(x,y,4,0,TAU);g.fill();continue;}const[x,y]=W2(b.x,b.z);if(b.k==='ring'){g.strokeStyle=b.c;g.lineWidth=2.5;g.beginPath();g.arc(x,y,8,0,TAU);g.stroke();continue;}drawBlipIcon(g,x,y,b.k,b.c,b.big?17:14);}
   const[px,py]=W2(PL.x,PL.z);g.save();g.translate(px,py);g.rotate(PI-PL.ry);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(0,-11);g.lineTo(8,9);g.lineTo(0,4.5);g.lineTo(-8,9);g.closePath();g.stroke();g.fill();g.restore();
   $('mapLegend').innerHTML=legendHTML();}
-function legendHTML(){const L=[['R','Tía Rosa','#ff9a8a'],['D','Dex','#7ad7ff'],['V','Vince','#d88aff'],['S','Det. Shaw','#8ab4ff']];const sh=SHOPS.filter(s=>!s.noBlip).map(s=>[s.icon,s.n,s.col]);if(S.done.m5)sh.push(['skull','Rampage','#ff4a3a']);return L.concat(sh).map(([k,n,c])=>`<span><i style="border-color:${c};color:${c}">${k.length===1?k:icon(k,14,2.2)}</i>${n}</span>`).join('');}
+function legendHTML(){const L=[['R','Tía Rosa','#ff9a8a'],['D','Dex','#7ad7ff'],['V','Vince','#d88aff'],['S','Det. Shaw','#8ab4ff']];const sh=SHOPS.filter(s=>!s.noBlip&&!(s.hidden&&s.hidden())).map(s=>[s.icon,s.n,s.col]);if(S.done.m5)sh.push(['skull','Rampage','#ff4a3a']);return L.concat(sh).map(([k,n,c])=>`<span><i style="border-color:${c};color:${c}">${k.length===1?k:icon(k,14,2.2)}</i>${n}</span>`).join('');}
 function bindMap(){const c=$('mapc');const pts=new Map();
   c.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()});c.setPointerCapture(e.pointerId);});
   c.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const sc=MAPV.zoom*min(innerWidth,innerHeight)/MAPW*1.25*(MAPW/(MAPX1-MAPX0));
