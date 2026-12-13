@@ -1,0 +1,48 @@
+# 30 New Games: plan and progress
+
+Started 2026-12-13. Built one at a time, tested in headless Chromium (1080x810, touch), then published.
+If work stops, pick up at the first game below that is not marked **done**.
+
+## Notes for whoever picks this up
+- No play report issue existed on 2026-12-13 (the `play-report` label has no issues), so the order below leans on what the player has said they like: Fortnite, Minecraft redstone, horror, robotics and sumo bots, long RPGs with lore, Donkey Kong Country, Geometry Dash, fishing, 2-player games for one iPad. Check again for a report before planning changes.
+- CC0 asset hosts (Poly Haven, Quaternius, Kenney, ambientCG) can't be reached from the build machine, so 3D games reuse CC0 models already in this repo (Kenney kits, Quaternius animals and animations, MakeHuman human, Poly Haven textures), copied into `assets/<gameid>/`.
+- Conventions copied from existing games: mg-fit viewport script + `mg_stats` (`__mgt`) on line 1, gesture blocker, `window.__BACKMODE='own'` with a `#pause` element that gets the "Back to games" button, `mg_hub` play-time tracker, localStorage save key `<gameid>-v1`.
+- Publishing: new GAMES entry first with `"new":1`, LOGO (160x90 SVG body), NEWS line first, GBT (4 badges, type `m`), GBI (save key + metric mapper), EXTRA (path + first 8 of md5), sw.js FILES, bump `mygames-vNN` in sw.js and index.html (NEWS_ID). Never touch lastlight-pc.html.
+
+## Plan (most likely favourites first)
+
+| # | id | Name | Genre | Status |
+|---|----|------|-------|--------|
+| 1 | stormdrop | Stormdrop | 3D battle royale: drop on an island, loot, build walls and ramps, last one standing as the storm closes | planned |
+| 2 | redwire | Redwire | Redstone-style contraption puzzles: wires, torches, repeaters, pistons, doors | planned |
+| 3 | nightshift | Night Shift | Security-camera horror in a closed toy factory: cameras, doors, power, 7 nights | planned |
+| 4 | sumocircuit | Sumo Circuit | Build a sumo robot from parts and push rivals out of the ring; 2 players on one iPad | planned |
+| 5 | rootworld | Rootworld | 2D sandbox survival: dig, build, craft, day and night, bosses | planned |
+| 6 | voltagerun | Voltage Run | One-touch rhythm runner: jump spikes to the beat across 12 levels | planned |
+| 7 | lonewolf | Lone Wolf | 3D wolf life RPG: hunt, find a mate, raise pups, hold your territory | planned |
+| 8 | canopycrash | Canopy Crash | Jungle platformer: barrel cannons, mine carts, animal buddies | planned |
+| 9 | thornwake | Thornwake | Top-down action adventure: overworld, dungeons, items, long story | planned |
+| 10 | beringline | Bering Line | Crab fishing boat career: pots, storms, crew, bigger boats | planned |
+| 11 | dodgecourt | Dodge Court | 3D dodgeball tournaments | planned |
+| 12 | siegesling | Siege Sling | Catapult physics: knock down castles with the fewest shots | planned |
+| 13 | dustwater | Dustwater | 3D western town: sheriff, quick-draw duels, bounties | planned |
+| 14 | slapshot | Slapshot | Ice hockey career, 3 on 3 | planned |
+| 15 | span | Span | Bridge builder with real stress physics | planned |
+| 16 | shellshock | Shellshock | Turn-based artillery tanks on destructible hills; 2 players | planned |
+| 17 | coastercrest | Coaster Crest | Theme park tycoon with a coaster builder | planned |
+| 18 | grindline | Grindline | Skateboard tricks career | planned |
+| 19 | acesquadron | Ace Squadron | 1917 biplane dogfight career | planned |
+| 20 | casefile | Casefile | Detective cases: search scenes, question suspects, name the culprit | planned |
+| 21 | ironfists | Iron Fists | 1v1 fighting game; 2 players on one iPad | planned |
+| 22 | driftkings | Drift Kings | Top-down micro racing, up to 4 players on one iPad | planned |
+| 23 | pixelloom | Pixel Loom | Picture logic puzzles (nonograms) | planned |
+| 24 | reddust | Red Dust | Mars colony management | planned |
+| 25 | longbow | Longbow | Archery tournaments with wind | planned |
+| 26 | ironfront | Ironfront | Real-time strategy: base, units, campaign | planned |
+| 27 | lockbox | Lockbox | Escape room puzzles | planned |
+| 28 | rootkit | Rootkit | Hacking puzzle career | planned |
+| 29 | shadowline | Shadowline | Stealth ninja platformer | planned |
+| 30 | sandspike | Sandspike | Beach volleyball; 2 players on one iPad | planned |
+
+## Log
+- 2026-12-13: plan written.
