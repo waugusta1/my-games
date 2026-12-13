@@ -14,7 +14,7 @@ If work stops, pick up at the first game below that is not marked **done**.
 | # | id | Name | Genre | Status |
 |---|----|------|-------|--------|
 | 1 | stormdrop | Stormdrop | 3D battle royale: drop on an island, loot, build walls and ramps, last one standing as the storm closes | live (v166) |
-| 2 | redwire | Redwire | Redstone-style contraption puzzles: wires, torches, repeaters, pistons, doors | planned |
+| 2 | redwire | Redwire | Redstone-style contraption puzzles: wires, torches, repeaters, pistons, doors | live (v167) |
 | 3 | nightshift | Night Shift | Security-camera horror in a closed toy factory: cameras, doors, power, 7 nights | planned |
 | 4 | sumocircuit | Sumo Circuit | Build a sumo robot from parts and push rivals out of the ring; 2 players on one iPad | planned |
 | 5 | rootworld | Rootworld | 2D sandbox survival: dig, build, craft, day and night, bosses | planned |
@@ -47,3 +47,4 @@ If work stops, pick up at the first game below that is not marked **done**.
 ## Log
 - 2026-12-13: plan written.
 - 2026-12-13: Stormdrop live (commit a9986cc, Pages deploy succeeded). The site host can't be fetched from the build machine, so "live" is checked through the Pages deploy run. Build tools are kept in the project folder at /mnt/project-files/games-build (build/ with build.js, common/, each game source, publish.py; pw/ with the test scripts, npm i playwright-core @sparticuz/chromium).
+- 2026-12-13: Redwire live (v167, commit 92d6ae5). Tested in headless Chromium: all 30 puzzles pass through the in-game test, bronze (5 solved) recorded in save and mg_stats, sandbox save, pause, every sheet's close or back button, and Go back to games. Pages deploy succeeded; the live URL itself can't be fetched from the build machine.
