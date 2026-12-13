@@ -13,7 +13,7 @@ If work stops, pick up at the first game below that is not marked **done**.
 
 | # | id | Name | Genre | Status |
 |---|----|------|-------|--------|
-| 1 | stormdrop | Stormdrop | 3D battle royale: drop on an island, loot, build walls and ramps, last one standing as the storm closes | planned |
+| 1 | stormdrop | Stormdrop | 3D battle royale: drop on an island, loot, build walls and ramps, last one standing as the storm closes | live (v166) |
 | 2 | redwire | Redwire | Redstone-style contraption puzzles: wires, torches, repeaters, pistons, doors | planned |
 | 3 | nightshift | Night Shift | Security-camera horror in a closed toy factory: cameras, doors, power, 7 nights | planned |
 | 4 | sumocircuit | Sumo Circuit | Build a sumo robot from parts and push rivals out of the ring; 2 players on one iPad | planned |
@@ -46,3 +46,4 @@ If work stops, pick up at the first game below that is not marked **done**.
 
 ## Log
 - 2026-12-13: plan written.
+- 2026-12-13: Stormdrop live (commit a9986cc, Pages deploy succeeded). The site host can't be fetched from the build machine, so "live" is checked through the Pages deploy run. Build tools live outside the repo (build.js, common/three.js, common/meshopt.js); publish.py edits index.html and sw.js.
