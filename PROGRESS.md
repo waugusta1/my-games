@@ -46,4 +46,4 @@ If work stops, pick up at the first game below that is not marked **done**.
 
 ## Log
 - 2026-12-13: plan written.
-- 2026-12-13: Stormdrop live (commit a9986cc, Pages deploy succeeded). The site host can't be fetched from the build machine, so "live" is checked through the Pages deploy run. Build tools live outside the repo (build.js, common/three.js, common/meshopt.js); publish.py edits index.html and sw.js.
+- 2026-12-13: Stormdrop live (commit a9986cc, Pages deploy succeeded). The site host can't be fetched from the build machine, so "live" is checked through the Pages deploy run. Build tools are kept in the project folder at /mnt/project-files/games-build (build/ with build.js, common/, each game source, publish.py; pw/ with the test scripts, npm i playwright-core @sparticuz/chromium).
