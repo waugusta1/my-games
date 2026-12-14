@@ -1,8 +1,19 @@
 # Coral Heat models (source)
 
-Everything here makes the people, cars and guns in `coralheat.html`. Nothing is borrowed.
+Everything here makes the people, cars and guns in `coralheat.html`.
 
-- `sdf.py`, `body.py`, `build.py`, `glb.py`: sculpt the man and woman from signed distance fields
+- `build_mh.py`, `mh.py`, `mhsdf.py` (current people, since v177): the bodies and faces are the
+  MakeHuman hm08 base mesh with its CC0 macro targets (sex, ethnic mix, muscle, weight, proportions),
+  MakeHuman's high-poly eyes (iris texture baked to vertex colours) and eyelashes, and MPFB2's CC0
+  Mixamo rig and skin weights (fingers folded into the hand). Arms are posed to 45 degrees and legs
+  straight so the rest pose matches the old one. Clothes, hair and hats are signed-distance shells
+  around a blurred copy of that body. Same part and bone names as before, so the game code is unchanged.
+  Data: `git clone https://github.com/makehumancommunity/makehuman` (makehuman/data) and
+  `https://github.com/makehumancommunity/mpfb2` (src/mpfb/data), point MHDATA / MPFBDATA at them, then
+  `python3 build_mh.py OUTDIR` (needs numpy, scipy, scikit-image, fast-simplification, Pillow).
+  All MakeHuman and MPFB assets used are CC0.
+
+- `sdf.py`, `body.py`, `build.py`, `glb.py`: (old people, up to v176; `sdf.py` and `glb.py` are still used) sculpt the man and woman from signed distance fields
   (body, face, hands, clothes, hair, caps), mesh them, decimate, bake ambient occlusion into vertex
   colours, compute skin weights (clothes copy the weights of the body under them) and write
   `assets/coralheat/{man,man_lo,woman,woman_lo}.glb`.
