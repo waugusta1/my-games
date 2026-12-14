@@ -1805,12 +1805,36 @@ addEventListener('resize',()=>{clearTimeout(dTray.t);dTray.t=setTimeout(()=>{if(
 /* ================= TEAM: new staff, Super Pro Ayo and the Staff Room ================= */
 if(!S.sst)S.sst={};
 UI.team='<svg viewBox="0 0 24 24" width="24" height="24"><path d="M8.5 11.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM2.5 19.5c0-3.3 2.7-5.6 6-5.6s6 2.3 6 5.6z" fill="currentColor"/><path d="M16.2 10.6a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4zM15.6 13.1c3.1-.3 6 1.7 6 4.9h-5.3c0-1.9-.3-3.4-.7-4.9z" fill="currentColor" opacity=".65"/></svg>';
-function joeTick(dt,st,say){const jo=SF('joe');if(!jo||!P||!P.T)return;st.j=(st.j||0)+dt;if(st.j<[0,1.3,.8,.45,.12][jo])return;st.j=0;const amt=[0,.22,.32,.45,.6][jo];let did=0;
+function joeTick(dt,st,say){const jo=SF('joe');if(!jo||!P||!P.T||scene!=='treat')return;st.j=(st.j||0)+dt;if(st.j<[0,1.1,.7,.4,.14][jo])return;st.j=0;const amt=[0,.25,.35,.5,.7][jo];let did=0;
+ /* Joe works through the patient's whole treatment, one step at a time, in the same order Ayo would hand you the tools */
  let n=3*jo;for(let i=P.parts.length-1;i>=0&&n>0;i--){if(P.parts[i].k!==4&&P.parts[i].rest){P.parts.splice(i,1);n--;did=1;}}
- const t=P.T.find(q=>!q.out&&(q.plaque>0||q.tartar>0||q.stain>0||q.food>0||q.gum>0||q.pocket>0));
- if(t){for(const f of['plaque','tartar','stain','gum']){if(t[f]>0){t[f]=Math.max(0,t[f]-amt);}}if(t.food>0){t.food=Math.max(0,t.food-amt);if(t.food<=0)ev('floss');}if(t.pocket>0){t.pocket=Math.max(0,t.pocket-amt);if(t.pocket<=0)ev('pocket');}addPart(4,t.x,TY(t,.5),{r:G.u*.3,c:'#ffd08a'});did=1;}
- else if(P.tongue0&&P.tongue>0){P.tongue=Math.max(0,P.tongue-amt*.5);if(P.tongue<=0){P.tongue=0;ev('tongue');}did=1;}
- if(did){baseDirty=true;sst('joe');say('j','Joe: Super Helper on it!');}}
+ const f=ayoNeed();const T=f&&f[2],u=G.u,spark=(t,c)=>{if(t)addPart(4,t.x,TY(t,.5),{r:u*.3,c:c||'#ffd08a'});};
+ const dec=(t,k,ev0)=>{t[k]=Math.max(0,t[k]-amt);if(t[k]<.035){t[k]=0;if(ev0)ev(ev0);}};
+ if(f&&f[0]!=='mess'){const k=f[0];did=1;
+  if(['plaque','tartar','stain','food','gums','pocket','grow'].includes(k)&&T){const fk=k==='gums'?'gum':k;dec(T,fk,k==='food'?'floss':k==='pocket'?'pocket':k==='grow'?'laser':null);spark(T);}
+  else if((k==='drill'||k==='pull'||k==='growN')&&T){const z=zoneOf(T);P.numb[z]=1;SFX.sting();floatText('Numb',T.x,TY(T,.2),'#cfe8ff');}
+  else if(k==='drillN'&&T){const v=T.cav;v.decay=Math.max(0,v.decay-amt);addPart(1,TX(T,v.u),TY(T,v.v),{vy:-u*2});if(v.decay<=0){v.st=1;SFX.done();floatText('Clean!',TX(T,v.u),TY(T,v.v)-u*.5,'#d9fff4');}}
+  else if(k==='canal'&&T){const v=T.cav;v.filed=Math.min(1,v.filed+amt);if(v.filed>=1){SFX.done();ev('canal');}}
+  else if(k==='fill'&&T){const v=T.cav;v.fill=Math.min(1,v.fill+amt);if(v.fill>=1){v.st=2;v.ex=0;SFX.done();ev('pfill');floatText('Perfect fill',TX(T,v.u),TY(T,v.v)-u*.4,'#d9fff4');}}
+  else if(k==='fillX'&&T){T.cav.ex=Math.max(0,T.cav.ex-amt);if(T.cav.ex<.03)T.cav.ex=0;}
+  else if(k==='cure'&&T){T.cav.cure=Math.min(1,T.cav.cure+amt);if(T.cav.cure>=1){SFX.done();spark(T,'#bfe0ff');}}
+  else if(k==='pullN'&&T){T.wig=Math.min(1,(T.wig||0)+amt);if(T.wig>=1){T.out=1;['plaque','tartar','stain','food','gum','pocket','grow','seal','ven','ali','fl'].forEach(q=>T[q]=0);T.needSeal=T.needVen=T.needAli=T.gemT=T.needBr=0;baseDirty=true;SFX.pop();ev('pull');floatText('Out!',T.x,T.y,'#d9fff4');if(P.implantNeed)T.implant=0;}}
+  else if(k==='chip'&&T){T.crown=Math.min(1,T.crown+amt);if(T.crown>=1){SFX.done();ev('crown');spark(T);}}
+  else if(k==='implant'&&T){T.implant=Math.min(1,T.implant+amt);if(T.implant>=1){SFX.done();ev('crown');spark(T);baseDirty=true;}}
+  else if(k==='whiten'&&T){T.shade=Math.max(.06,T.shade-amt*.5);if(T.shade<=.15)T.shade=.06;T.gel=1;spark(T,'#ffffff');}
+  else if(k==='braces'&&T){T.br=1;SFX.click();if(P.T.filter(q=>q.needBr).every(q=>q.br)){SFX.done();ev('brace');}}
+  else if(k==='fluoride'&&T){T.fl=Math.min(1,T.fl+amt*1.5);}
+  else if(k==='seal'&&T){T.seal=Math.min(1,T.seal+amt);if(T.seal>=1){SFX.done();ev('seal');}}
+  else if(k==='stitch'&&T){T.sti=Math.min(3,T.sti+1);SFX.click();if(T.sti>=3){SFX.done();ev('stitch');}}
+  else if(k==='veneer'&&T){T.ven=Math.min(1,T.ven+amt);if(T.ven>=1){SFX.done();ev('veneer');T.shade=.04;baseDirty=true;spark(T);}}
+  else if(k==='gem'&&T){T.gem=1;T.gemAcc=0;SFX.done();ev('gem');spark(T,'#7fe3ff');}
+  else if(k==='aligner'&&T){T.ali=Math.min(1,T.ali+amt*1.5);if(!P.aliDone&&P.T.filter(q=>q.needAli).every(q=>q.ali>=1)){P.aliDone=1;SFX.done();ev('aligner');}}
+  else if(k==='phones'){P.phones=1;P.comfort=Math.min(100,P.comfort+12);ev('phones');}
+  else if(k==='xray'){if(!(P.xrayT>0)){P.xrayT=1.2;P.scanned=1;SFX.xray();ev('xray');}}
+  else if(k==='tongue'){P.tongue=Math.max(0,P.tongue-amt*.5);if(P.tongue<.03){P.tongue=0;ev('tongue');}}
+  else did=0;
+  if(T&&did&&k!=='braces')P.T.forEach(q=>{if(q.cav&&q.cav.st>=2&&q.cav.ex>0&&q.cav.ex<.03)q.cav.ex=0;});}
+ if(did){baseDirty=true;P.idle=0;sst('joe');say('j','Joe: Super Helper on it!');}}
 function sst(k,n){S.sst[k]=(S.sst[k]||0)+(n==null?1:n);}
 STAFF.push(
  {k:'ayo',pro:1,n:'Super Pro Ayo',role:'Chairside assistant',d:'Hands you the exact tool for every step, in the right order. Works in both wings.',lv:['Hands you the next tool a moment after each step','Hands it instantly and shows you where to use it','Tools he hands you work 15% faster'],cost:[800,1600,2800],L:{n:'Ayo',j:'',a:'adult',sk:5,h:'buzz',hc:'black',sh:'#22357e',sx:['loupes','pin']}},
@@ -1819,7 +1843,7 @@ STAFF.push(
  {k:'pepe',n:'Play Helper Pepe',role:'Kids and nervous patients',d:'Kids and nervous patients start calmer. When one gets scared, he puts on a puppet show.',cost:[250,550,950],L:{n:'Pepe',j:'',a:'adult',sk:3,h:'curly',hc:'auburn',sh:'#ffc23d',sx:['nose','bowtie']}},
  {k:'rafa',n:'Lab Tech Rafa',role:'Dental lab',d:'Crowns, veneers, braces, gems and aligners go on 15% faster per level.',cost:[300,650,1100],L:{n:'Rafa',j:'',a:'adult',sk:2,h:'spiky',hc:'black',sh:'#5d6577',sx:['goggles']}},
  {k:'kofi',n:'Paramedic Kofi',role:'Family Clinic',d:'In the Family Clinic, patients lose calm 10% slower per level, even in surgery.',cost:[300,650,1100],L:{n:'Kofi',j:'',a:'adult',sk:4,h:'bald',hc:'black',sh:'#2f6f5a',bd:'beard',sx:['steth']}});
-const JOE={k:'joe',code:1,pro:1,n:'Super Helper Joe',role:'Secret super helper',d:'Cleans plaque, tartar, stains, food, gums, pockets, tongues and mess all by himself. Level 4 is top speed.',lv:['Cleans a little now and then','Cleans faster','Cleans fast and never stops','Top speed: cleans almost as fast as you can watch'],cost:[500,900,1400,2000],L:{n:'Joe',j:'',a:'adult',sk:3,h:'spiky',hc:'brown',sh:'#ff7a1a',sx:['goggles']}};
+const JOE={k:'joe',code:1,pro:1,n:'Super Helper Joe',role:'Secret super helper',d:'Does the whole treatment for you: numbing, drilling, fillings, pulling teeth, crowns, braces, cleaning and mess. Level 4 is top speed.',lv:['Works slowly through each step','Works faster','Works fast and never stops','Top speed: whole treatments in seconds'],cost:[500,900,1400,2000],L:{n:'Joe',j:'',a:'adult',sk:3,h:'spiky',hc:'brown',sh:'#ff7a1a',sx:['goggles']}};
 function addJoe(){if(!STAFF.some(x=>x.k==='joe'))STAFF.push(JOE);}if(S.joe)addJoe();
 STAFF[0].role='Chairside suction';STAFF[1].role='Hygienist';STAFF[2].role='Nurse';STAFF[3].role='Front desk';
 const SSTN={joe:n=>`Cleaned ${n} things for you`,ayo:n=>`Handed you ${n} tool${n===1?'':'s'}`,assist:n=>`Cleaned up ${n} messes`,hyg:n=>`Brushed ${n} teeth for you`,nurse:n=>`Held ${n} scared hands`,recep:n=>`Charmed ${n} patients`,steri:n=>`Prepped tools for ${n} visits`,carmen:n=>`Found you ${n} extra seconds`,pepe:n=>`Put on ${n} puppet shows`,rafa:n=>`Made ${n} lab pieces`,kofi:n=>`Steadied ${n} clinic patients`};

@@ -2772,15 +2772,15 @@ function drawIngr(g,k){const col=INGR[k][2];g.lineJoin='round';
   else if(k==='catnip'){drawPlant(g,'catnip',1,1,0,14,.62,false,3);}}
 // ---- kitchen screen ----
 let KIT=null;
-function openKitchen(){if(KIT||WK||MODE)return;closeSheet();select(null);const el=document.createElement('div');el.id='kit';el.innerHTML=`<canvas id="kcv"></canvas><div class="khud"><button class="ib" id="kBack" aria-label="Back">${icon('back',20)}</button><div class="ktitle" id="kTitle">Kitchen</div><div class="coins">${icon('coin',20)}<b id="kCoins">${S.coins}</b></div></div><div class="kpanel" id="kPanel"></div>`;
-  document.body.appendChild(el);KIT={st:'menu',t:0,r:null,stir:0,ang:null,added:[],flying:[],tray:[],needle:0,result:null,pet:pick(ACT.filter(A=>!A.away))||ACT[0],last:performance.now()};
+function openKitchen(forP){if(forP&&!forP.name)forP=null;if(KIT||WK||MODE)return;closeSheet();select(null);const el=document.createElement('div');el.id='kit';el.innerHTML=`<canvas id="kcv"></canvas><div class="khud"><button class="ib" id="kBack" aria-label="Back">${icon('back',20)}</button><div class="ktitle" id="kTitle">Kitchen</div><div class="coins">${icon('coin',20)}<b id="kCoins">${S.coins}</b></div></div><div class="kpanel" id="kPanel"></div>`;
+  document.body.appendChild(el);KIT={st:'menu',t:0,r:null,stir:0,ang:null,added:[],flying:[],tray:[],needle:0,result:null,pet:(forP&&ACT.find(A=>A.p&&A.p.name===forP.name))||pick(ACT.filter(A=>!A.away))||ACT[0],forN:forP?forP.name:null,last:performance.now()};
   $('kBack').onclick=()=>{sfx('back');if(KIT&&KIT.st!=='menu'&&KIT.st!=='done'){kitMenu();return;}closeKitchen();};
   const cv2=$('kcv');const rs=()=>{const d=Math.min(2,devicePixelRatio||1);cv2.width=innerWidth*d;cv2.height=innerHeight*d;cv2.style.width=innerWidth+'px';cv2.style.height=innerHeight+'px';KIT.d=d;};rs();KIT.rs=rs;addEventListener('resize',rs);
   cv2.onpointerdown=e=>kitDown(e.clientX,e.clientY);cv2.onpointermove=e=>kitMove(e.clientX,e.clientY,e.buttons||e.pressure);addEventListener('pointerup',kitUp);
   kitMenu();requestAnimationFrame(kitFrame);}
 function closeKitchen(){const el=$('kit');if(el)el.remove();if(KIT)removeEventListener('resize',KIT.rs);removeEventListener('pointerup',kitUp);KIT=null;refreshAll();}
 function kitCoins(){const c=$('kCoins');if(c)c.textContent=S.coins;}
-function kitMenu(){if(!KIT)return;KIT.st='menu';KIT.r=null;$('kTitle').textContent='Kitchen';const forPets=r=>RECIPES[r].for==='both'?'Cats + Bella':RECIPES[r].for==='cat'?'For the cats':'For Bella';
+function kitMenu(){if(!KIT)return;KIT.st='menu';KIT.r=null;const FP=KIT.forN&&PETS.find(q=>q.name===KIT.forN);$('kTitle').textContent=FP?'Kitchen: baking for '+FP.name:'Kitchen';const forPets=r=>RECIPES[r].for==='both'?'Cats + Bella':RECIPES[r].for==='cat'?'For the cats':'For Bella';
   const pantry=Object.entries(S.pantry).filter(([k,n])=>n>0);
   $('kPanel').innerHTML=`<div class="kmenu"><h3>Recipe book</h3><p class="sm">Pick something to bake. Homemade treats give more love and bond than store food, and show up in Feed.${pantry.length?` <b>In the cookie jar:</b> ${pantry.map(([k,n])=>`${n} ${RECIPES[k].n.toLowerCase()}`).join(', ')}.`:''}</p>
    <div class="recs">${Object.keys(RECIPES).map(r=>{const R=RECIPES[r],need=needList(r),m=missingCost(r);return`<button class="rec${S.recipes[r]?' made':''}" data-r="${r}"><img src="${treatThumb(r,72)}" alt=""><b>${R.n}</b><small>${forPets(r)} · ${R.how==='freeze'?'freezer':'oven'}</small>
@@ -2788,6 +2788,8 @@ function kitMenu(){if(!KIT)return;KIT.st='menu';KIT.r=null;$('kTitle').textConte
      <em>${m.blocked?'Needs catnip from the garden':m.c?`Buy what's missing · ${icon('coin',13)}${m.c}`:'You have everything!'}</em></button>`;}).join('')}</div></div>`;
   $('kPanel').className='kpanel menu';$('kPanel').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=b.dataset.r,m=missingCost(r);if(m.blocked){toast('Grow catnip in the garden first','');return;}if(m.c>S.coins){toast('Not enough coins','coin');return;}
     S.coins-=m.c;const need=needList(r);for(const k in need){const miss=Math.max(0,need[k]-haveIngr(k));if(k!=='catnip')S.ingr[k]=(S.ingr[k]||0)+miss;}if(m.c)sfx('coin');kitCoins();save();kitStart(r);});}
+const _kitMenu0=kitMenu;kitMenu=function(){_kitMenu0();try{const FP=KIT&&KIT.forN&&PETS.find(q=>q.name===KIT.forN);if(!FP)return;const box=$('kPanel').querySelector('.recs');
+  $('kPanel').querySelectorAll('.rec[data-r]').forEach(b=>{const f=RECIPES[b.dataset.r].for;if(f!=='both'&&f!==FP.species){b.classList.add('notfor');b.disabled=true;const em=b.querySelector('em');if(em)em.textContent='Not for '+FP.name;if(box)box.appendChild(b);}});}catch(e){}};
 function kitStart(r){const R=RECIPES[r];Object.assign(KIT,{st:'add',r,stir:0,ang:null,added:[],flying:[],tray:[],needle:0,t:0,result:null});$('kTitle').textContent=R.n;
   KIT.items=R.ing.map((k,i)=>({k,i,done:0}));kitStep('Tap each ingredient to put it in the bowl');}
 function kitStep(txt,btn){$('kPanel').className='kpanel step';$('kPanel').innerHTML=`<div class="kstep"><div class="kdots">${['Add','Stir','Shape',KIT.r&&RECIPES[KIT.r].how==='freeze'?'Freeze':'Bake'].map((s,i)=>`<i class="${['add','stir','shape','bake','done'].indexOf(KIT.st)>i?'ok':['add','stir','shape','bake'].indexOf(KIT.st)===i?'on':''}">${s}</i>`).join('')}</div><span>${txt}</span>${btn?`<button class="go" id="kBtn">${btn}</button>`:''}</div>`;}
@@ -2806,7 +2808,7 @@ function kitTake(){if(KIT.st!=='bake')return;const v=KIT.needle,fr=RECIPES[KIT.r
   S.pantry[KIT.r]=(S.pantry[KIT.r]||0)+n;const first=!S.recipes[KIT.r];S.recipes[KIT.r]=1;ev('bake');moment(`Baked ${n} ${R.n.toLowerCase()} (${q.toLowerCase()})`);if(q==='Perfect')S.coins+=10;save();kitCoins();
   KIT.st='done';KIT.result={q,n};sfx(q==='Perfect'?'chime':'coin');$('kPanel').className='kpanel step';
   $('kPanel').innerHTML=`<div class="kdone"><img src="${treatThumb(KIT.r,90)}" alt=""><div><b>${q}! ${n} ${R.n.toLowerCase()}</b><span>${first?'New recipe! ':''}${q==='Perfect'?'+10 coins for a perfect bake. ':''}They're in the cookie jar. Give them from Feed.</span></div><button id="kAgain">Bake more</button><button class="go" id="kFeed">Give one now</button></div>`;
-  $('kAgain').onclick=()=>kitMenu();$('kFeed').onclick=()=>{const want=R.for,cand=PETS.filter(p=>want==='both'||p.species===want),p=cand.find(q=>q.name===(KIT.pet&&KIT.pet.p.name))||cand[0];closeKitchen();if(p){select(p.name);openFeed(p);}};}
+  $('kAgain').onclick=()=>kitMenu();$('kFeed').onclick=()=>{const want=R.for,cand=PETS.filter(p=>want==='both'||p.species===want),p=cand.find(q=>q.name===(KIT.pet&&KIT.pet.p.name))||cand.find(q=>q.name===KIT.forN)||cand[0];closeKitchen();if(p){select(p.name);openFeed(p);}};}
 function kitFrame(now){if(!KIT)return;const dt=Math.min(.05,(now-KIT.last)/1000);KIT.last=now;KIT.t+=dt;const c=$('kcv');if(!c)return;const g=c.getContext('2d'),L=kL(),{w,h,ct}=L,R=KIT.r?RECIPES[KIT.r]:null;g.setTransform(KIT.d,0,0,KIT.d,0,0);
   // the kitchen: tile wall, window, shelves, counter
   paintWall(g,'cream',0,0,w,ct,1);paintFloor(g,'tiles',0,ct*.42,w,ct*.58,0);g.fillStyle='rgba(255,250,240,.25)';g.fillRect(0,ct*.42,w,ct*.58);
@@ -2858,7 +2860,7 @@ const _openFeed3=openFeed;openFeed=function(p){_openFeed3(p);const box=$('sheet'
   Object.entries(S.pantry).filter(([k,n])=>n>0&&(RECIPES[k].for==='both'||RECIPES[k].for===p.species)).forEach(([k,n])=>{const R=RECIPES[k],b=document.createElement('button');b.className='food home';
     b.innerHTML=`<div class="fi"><img src="${treatThumb(k,44)}" width="44" height="44" alt=""></div><b>${R.n}</b><span>Homemade! ${R.d}</span><em>In the jar: ${n}</em>`;
     b.onclick=()=>{closeSheet();S.pantry[k]--;feed(p,{id:'home_'+k,n:R.n,c:0,food:R.fx.food,fun:R.fx.fun,love:R.fx.love});setTimeout(()=>{addBond(p.name,8);ev('homemade');},3600);};box.prepend(b);});
-  const k=document.createElement('button');k.className='food kitb';k.innerHTML=`<div class="fi">${KITICON}</div><b>Bake treats</b><span>Open the kitchen</span><em>7 recipes</em>`;k.onclick=()=>{sfx('tap');openKitchen();};box.appendChild(k);};
+  const k=document.createElement('button');k.className='food kitb';k.innerHTML=`<div class="fi">${KITICON}</div><b>Bake treats</b><span>Open the kitchen</span><em>7 recipes</em>`;k.onclick=()=>{sfx('tap');openKitchen(p);};box.appendChild(k);};
 const _foodIcon3=foodIcon;foodIcon=function(id){if(/^home_/.test(id))return`<img src="${treatThumb(id.slice(5),40)}" width="40" height="40" alt="">`;return _foodIcon3(id);};
 const KITICON='<svg width="40" height="40" viewBox="0 0 32 32"><rect x="5" y="6" width="22" height="22" rx="3" fill="#3a3a42"/><rect x="5" y="6" width="22" height="5" rx="2" fill="#2a2a30"/><circle cx="9" cy="8.5" r="1.2" fill="#e8a020"/><circle cx="13" cy="8.5" r="1.2" fill="#e8a020"/><rect x="8" y="14" width="16" height="10" rx="2" fill="#f29a4a"/><path d="M11 21c1-3 3-3 4 0M17 21c1-3 3-3 4 0" stroke="#c0602a" stroke-width="1.6" fill="none"/></svg>';
 
@@ -4096,8 +4098,9 @@ const _og=openGames;openGames=function(p){_og(p);try{const sh=$('sheet'),box=sh.
   if(!html)return;const ban=document.createElement('div');ban.className='wishban';ban.innerHTML=html;box.before(ban);
   const bt=ban.querySelector('button');if(bt)bt.onclick=()=>{sfx('tap');doWish(p,w.k);};}catch(e){}};
 // keep everything in sync when a wish starts, is granted or runs out
+const _cuM=careUI;careUI=function(){_cuM();if(MODE||document.getElementById('kit')||document.getElementById('walk')){const b=$('care');if(b)b.classList.remove('on');}};
 let last='';setInterval(()=>{let k=WISH&&Date.now()<=WISH.until?WISH.name+WISH.k:'';try{for(const p of PETS){const n=needOf(p);k+='|'+n+(n==='fun'?funPick(p):'');}}catch(e){}if(k!==last){last=k;try{trayUI();if(SEL)careUI();}catch(e){}}},1000);
-const st=document.createElement('style');st.textContent=`
+const st=document.createElement('style');st.textContent=`.rec.notfor{opacity:.45;filter:grayscale(.7)}
 .food.wishb{background:linear-gradient(#fffbe8,#fff0c0)!important;box-shadow:0 0 0 3px #f2c14e,0 0 22px rgba(242,193,78,.75)!important;animation:wishg 1.6s ease-in-out infinite}
 .food.wishb em{color:#b8860b!important}
 @keyframes wishg{50%{box-shadow:0 0 0 3px #f2c14e,0 0 34px rgba(242,193,78,.95)}}

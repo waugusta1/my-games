@@ -414,7 +414,7 @@ const mgt=(r,w,sc)=>{try{window.__mgt&&window.__mgt(r,w,sc);}catch(e){}};
 // ---------------- the pets as defenders ----------------
 // Each pet keeps the fighting style it has in Pet Arena.
 const ROLE={
- Buster:{role:'guard',super:'Bulldozer Blitz',col:'#ff8a3a',cost:120,blurb:'Body-blocks pests and slams the ground around him.',sd:'Charges back down the path, flattening everything.'},
+ Buster:{role:'guard',super:'Bulldozer Blitz',col:'#ff8a3a',cost:110,blurb:'The tank: grabs a crowd of pests, slams the ground and stuns everything around him. Extra damage to bosses.',sd:'Charges back down the path, flattening everything.'},
  Galaxy:{role:'mystic',super:'Supernova',col:'#b58aff',cost:150,blurb:'Long-range star bolts. Hits flying pests.',sd:'A huge star explosion where the pests are thickest.'},
  Cloudy:{role:'storm',super:'Thunderstorm',col:'#7fd0ff',cost:160,blurb:'Lightning that jumps between pests. Wet pests take extra.',sd:'Rain soaks the whole yard while lightning strikes again and again.'},
  Man:{role:'pounce',super:"Mama's Wrath",col:'#ff5a7a',cost:170,blurb:'Huge single pounces. Goes for the biggest pest.',sd:'Pounces on the six toughest pests one after another.'},
@@ -423,8 +423,8 @@ const ROLE_FALLBACK=['mystic','storm','pounce','guard','bark'];
 function roleOf(p,i){return ROLE[p.name]||Object.assign({},ROLE[['Galaxy','Cloudy','Man','Buster','Bella'][i%5]],{super:'Super'});}
 // tier tables: index 0..3
 const TIER={
- guard:{range:[115,125,140,155],dmg:[26,40,58,85],rate:[1.15,1.0,.9,.8],hold:[2,3,4,5],air:0,up:[0,140,260,430],
-   perk:['Holds 2 pests and slams','Holds 3 pests, harder slams','Holds 4, bigger slams','Holds 5, giant slams']},
+ guard:{range:[140,155,170,190],dmg:[36,56,82,120],rate:[.95,.85,.75,.65],hold:[3,4,6,8],air:0,up:[0,130,240,400],
+   perk:['Holds 3 pests, slams and stuns','Holds 4, harder slams','Holds 6, bigger slams','Holds 8, giant slams that also hit flyers']},
  mystic:{range:[230,250,280,310],dmg:[22,32,46,70],rate:[.7,.62,.55,.48],splash:[0,0,55,70],pierce:[0,0,0,1],air:1,up:[0,160,290,470],
    perk:['Star bolts','Faster, stronger bolts','Bolts explode','Two bolts at a time']},
  storm:{range:[190,205,220,240],dmg:[18,26,36,52],rate:[1.2,1.1,1.0,.9],chain:[2,3,4,6],slow:[0,.2,.25,.3],air:1,up:[0,170,300,480],
@@ -698,12 +698,12 @@ function towerStep(t,dt){if(t.stun>0){t.stun-=dt;if(t.A){t.A.pose='sit';t.A.x=t.
     const T=TIER[t.role],M=petMods(t.p),tr=t.tier;
     if(t.role==='guard'){ // hold pests near him
       let held=G.enemies.filter(e=>e.held===t&&e.hold>0).length;
-      for(const e of G.enemies){if(held>=T.hold[tr])break;if(e.dead||e.F.fly||e.F.boss||e.hold>0||e.holdCD>0)continue;if(dist(t.x,t.y,e.x,e.y)<T.range[tr]*.62*M.range){e.hold=1.2;e.held=t;held++;}}}
+      for(const e of G.enemies){if(held>=T.hold[tr])break;if(e.dead||e.F.fly||e.F.boss||e.hold>0||e.holdCD>0)continue;if(dist(t.x,t.y,e.x,e.y)<T.range[tr]*.7*M.range){e.hold=1.8;e.held=t;held++;}}}
     if(t.cd>0||t.jump)return;
     const tg=pickTarget(t,G.enemies);if(!tg){if(A.pose!=='sit'&&!t.jump)A.pose='sit';return;}
     A.dir=tg.x>t.x?1:-1;const dmg=T.dmg[tr]*M.dmg;t.cd=T.rate[tr]*M.rate;t.anim=.35;
-    if(t.role==='guard'){A.pose='stand';const R=T.range[tr]*M.range*.8;ring(t.x,t.y,R,'#ffb36a');sfx('smash',.45);G.shake=Math.max(G.shake,.08);
-      for(const e of G.enemies)if(!e.dead&&!e.F.fly&&dist(t.x,t.y,e.x,e.y)<R){const a=damage(e,dmg,t);t.dmg+=a;if(e.dead)t.kills++;}}
+    if(t.role==='guard'){/* Buster leaps onto the pack and body-slams it */const cx=tg.x,cy=tg.y,R=T.range[tr]*M.range*.62;t.jump={x:cx,y:cy,t:0,d:.45};ring(cx,cy,R,'#ffb36a');puff(cx,cy,10,'#d8c8a8');sfx('smash',.5);G.shake=Math.max(G.shake,.1);
+      for(const e of G.enemies)if(!e.dead&&(!e.F.fly||tr>=3)&&dist(cx,cy,e.x,e.y)<R){const a=damage(e,dmg*(e.F.boss?1.5:1)*(e.F.fly?.5:1),t);t.dmg+=a;if(e.dead)t.kills++;else if(!e.F.boss&&!e.F.fly&&!(e.hold>0)&&!(e.stun>0))e.stun=.3;}}
     else if(t.role==='mystic'){A.pose='sit';const n=T.pierce[tr]?2:1;const ts=[tg];if(n>1){const o=G.enemies.filter(e=>e!==tg&&!e.dead&&canHit(t,e)&&dist(t.x,t.y,e.x,e.y)<T.range[tr]*M.range)[0];ts.push(o||tg);}
       ts.forEach((e,i)=>G.shots.push({type:'star',x:t.x+A.dir*14,y:t.y-46,tg:e,spd:720,dmg,splash:T.splash[tr],src:t,t:0,rot:Math.random()*6,delay:i*.08}));sfx('swish',.25);}
     else if(t.role==='storm'){A.pose='sit';const chain=[tg];let cur=tg;
@@ -749,7 +749,7 @@ function fireSuper(name){const t=G.towers.find(x=>x.p&&x.p.name===name);if(!t||G
     let best=null,bd=1e9,bp=null;for(const P of G.map.P){for(let d=0;d<P.L;d+=20){const q=pathPos(P,d);const dd=dist(q.x,q.y,t.x,t.y);if(dd<bd){bd=dd;best=d;bp=P;}}}
     const hit=new Set();G.fx.push({type:'blitz',P:bp,d:best,t:0,life:1.4,step:(f,dt)=>{f.d-=dt*760;const q=pathPos(f.P,f.d);f.x=q.x;f.y=q.y;f.dir=q.dx>0?-1:1;
       if(Math.random()<.6)puff(q.x+rnd(-20,20),q.y+rnd(-10,10),2,'#d8c8a8');
-      for(const e of G.enemies)if(!e.dead&&!hit.has(e)&&!e.F.fly&&dist(e.x,e.y,q.x,q.y)<60){hit.add(e);damage(e,220*pw,t);if(!e.dead&&!e.F.boss)e.d=Math.max(0,e.d-140);else if(!e.dead)e.stun=1;sfx('smash',.4);}},A:Object.assign({},t.A,{pose:'walk',scale:.55})});G.shake=.6;}
+      for(const e of G.enemies)if(!e.dead&&!hit.has(e)&&!e.F.fly&&dist(e.x,e.y,q.x,q.y)<60){hit.add(e);damage(e,(e.F.boss?520:340)*pw,t);if(!e.dead&&!e.F.boss)e.d=Math.max(0,e.d-140);else if(!e.dead)e.stun=1;sfx('smash',.4);}},A:Object.assign({},t.A,{pose:'walk',scale:.55})});G.shake=.6;}
   if(t.role==='mystic'){let best=null,bc=-1;for(const e of G.enemies){if(e.dead)continue;let c=0;for(const o of G.enemies)if(dist(e.x,e.y,o.x,o.y)<200)c+=o.F.boss?4:1;if(c>bc){bc=c;best=e;}}
     const x=best?best.x:WW/2,y=best?best.y:WH/2;sfx('supernova',.8);G.fx.push({type:'nova',x,y,t:0,life:1.1});G.shake=.5;
     setTimeout(()=>{for(const e of G.enemies)if(!e.dead&&dist(x,y,e.x,e.y)<230)damage(e,520*pw,t);for(let i=0;i<30;i++)sparkle(x+rnd(-160,160),y+rnd(-160,160),i%2?'#fff3a8':'#c9a6ff');},250/G.speed);}
