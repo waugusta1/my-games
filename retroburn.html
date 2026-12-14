@@ -149,10 +149,10 @@ const TYN={land:'Precision landing',survey:'Survey rings + landing',hop:'Three-p
 function mid(w,i){return w*8+i;}
 function makeMission(id){const w=Math.floor(id/8),i=id%8,W=WORLDS[w],r=rng(1000+id*7919),type=TYPES[i];
  const m={id,w,i,type,name:MNAMES[w][i],L:1700+i*160+w*100,fk:[1,1.7,1.05,1,1.25][w]*({hop:1.35,cargo:1.3,rescue:1.3,grand:1.45,survey:1.15}[type]||1),amp:40+i*12+w*14,pads:[],rings:[],geys:[],plumes:[],lava:[],seq:[]};
- const pw=Math.max(18,44-i*3-w*2);
+ const pw=id===0?72:id===1?52:Math.max(18,44-i*3-w*2);
  const P=(x,wd)=>{m.pads.push({x:Math.round(x),w:wd||pw});return m.pads.length-1;};
- let sx=340,sy=260+i*30+w*30,svx=10+i*2+w*2,ground=false;
- if(type==='land'){P(m.L*(.55+r()*.15));}
+ let sx=340,sy=id===0?150:260+i*30+w*30,svx=id===0?4:10+i*2+w*2,ground=false;
+ if(type==='land'){const rx=m.L*(.55+r()*.15);P(id===0?sx+260:rx);}
  else if(type==='survey'){P(m.L*.78);for(let k=0;k<3;k++)m.rings.push({x:m.L*(.25+k*.17),a:110+r()*90,r:26-w,got:0});}
  else if(type==='hop'){P(m.L*.33,pw+4);P(m.L*.58,pw+2);P(m.L*.84);}
  else if(type==='cargo'){P(m.L*.36,pw+6);P(m.L*.82);}
@@ -202,7 +202,7 @@ const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(1.5,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;cx.setTransform(DPR,0,0,DPR,0,0);skyCache=null;}
 addEventListener('resize',resize);
 let G=null,mode='title',paused=false,inp={l:0,r:0,th:0,touch:false};
-function newFlight(id){const m=M(id);m.rings.forEach(g=>g.got=0);const C=craft();C.fcap=Math.round(C.fcap*m.fk);
+function newFlight(id){const m=M(id);m.rings.forEach(g=>g.got=0);const C=craft();C.fcap=Math.round(C.fcap*m.fk);/* Moon 1 is a training flight, Moon 2 is a little gentler too */if(id===0){C.fcap=Math.round(C.fcap*1.6);C.legV=Math.max(C.legV,4.2);C.comp=Math.max(C.comp,3);C.hsMax=3.4;C.tilt=.34;}else if(id===1){C.legV=Math.max(C.legV,3.3);C.comp=Math.max(C.comp,1);C.hsMax=2.8;C.tilt=.27;}
  G={m,id,C,x:m.start.x,y:m.start.y,vx:m.start.vx,vy:m.start.ground?0:-4,a:0,w:0,fuel:C.fcap,cargo:0,rest:m.start.ground?{p:0,t:0}:null,step:0,hold:0,t:0,td:[],dead:0,done:0,deadT:0,parts:[],camX:m.start.x,camY:m.start.y,V:400,boarded:0,lastWarn:0,gust:0,ringsGot:0,crew:0,msgT:0,score:null};
  if(m.start.ground){G.rest={p:0,t:0,slope:0};}
  S.st.flights++;S.last=id;save();inp.th=0;inp.l=inp.r=0;setThr(0);mode='fly';paused=false;$('hud').hidden=false;$('scr').hidden=true;closeOv();objUI();msg(m.name.toUpperCase(),TYN[m.type]);engStart();startMusic();}
@@ -247,8 +247,8 @@ function collide(){const m=G.m;
  if(G.vy>-.3){G.y+=Math.max(pen[0],pen[1]);if(G.vy<0)G.vy=0;return;}
  const sl=Math.atan2(tH(m,feet[1][0])-tH(m,feet[0][0]),feet[1][0]-feet[0][0]);const vs=-G.vy,hs=Math.abs(G.vx);const ang=Math.abs(G.a+sl);
  if(vs>G.C.legV)return crash(`Touchdown too hard: ${vs.toFixed(1)} m/s`);
- if(hs>2.2)return crash(`Slid in sideways at ${hs.toFixed(1)} m/s`);
- if(ang>.22||Math.abs(sl)>.26)return crash('Tipped over on the slope');
+ if(hs>(G.C.hsMax||2.2))return crash(`Slid in sideways at ${hs.toFixed(1)} m/s`);
+ if(ang>(G.C.tilt||.22)||Math.abs(sl)>.26)return crash('Tipped over on the slope');
  // land
  const lift=Math.max(pen[0],pen[1]);G.y+=lift;G.a=-sl;G.vx=0;G.vy=0;G.w=0;G.td.push(vs);S.st.soft=Math.min(S.st.soft,vs);SFX.thud();
  dust(G.x,tH(m,G.x),40);
@@ -364,7 +364,7 @@ function arrowUI(SX,SY){const a=$('arrow');const st=curStep();let tx,ty,lab;if(!
 let hudN=0;
 function hud(){if(++hudN%5)return;const m=G.m,alt=Math.max(0,G.y-3.2-tH(m,G.x));const hA=$('hA'),hV=$('hV'),hH=$('hH'),hT=$('hT');hA.textContent=alt<100?alt.toFixed(1):Math.round(alt);
  hV.textContent=(G.vy>=0?'+':'')+G.vy.toFixed(1);hH.textContent=(G.vx>=0?'+':'')+G.vx.toFixed(1);const deg=Math.round(G.a*180/Math.PI);hT.textContent=(deg>0?'+':'')+deg+'°';
- const cue=G.C.comp>=3&&alt<40&&!G.rest;hV.className=(-G.vy>G.C.legV&&alt<40)?'warn':(cue&&-G.vy<G.C.legV*.6?'okc':'');hH.className=Math.abs(G.vx)>2.2&&alt<40?'warn':(cue&&Math.abs(G.vx)<1.2?'okc':'');hT.className=Math.abs(deg)>12&&alt<40?'warn':'';
+ const cue=G.C.comp>=3&&alt<40&&!G.rest;hV.className=(-G.vy>G.C.legV&&alt<40)?'warn':(cue&&-G.vy<G.C.legV*.6?'okc':'');hH.className=Math.abs(G.vx)>(G.C.hsMax||2.2)&&alt<40?'warn':(cue&&Math.abs(G.vx)<1.2?'okc':'');hT.className=Math.abs(deg)>12&&alt<40?'warn':'';
  $('hF').style.width=(G.fuel/G.C.fcap*100)+'%';}
 const SQ=f=>`<svg viewBox="0 0 20 20" style="width:1.3rem;height:1.3rem;flex:none;margin-top:.25rem"><rect x="3" y="3" width="14" height="14" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="2"/></svg>`,TRI='<svg viewBox="0 0 20 20" style="width:1.3rem;height:1.3rem;flex:none;margin-top:.25rem"><path d="M4 3L17 10L4 17Z" fill="currentColor"/></svg>';
 function objUI(){if(!G)return;const m=G.m;$('obj').innerHTML=`<h4>${WORLDS[m.w].n.toUpperCase()} · ${m.i+1}/8</h4>`+m.seq.map((q,i)=>{const t=q.k==='rings'?`Fly through ${m.rings.length} survey rings`:q.act==='pickup'?`Pick up cargo at pad ${padName(q.p)}`:q.act==='deliver'?`Deliver cargo to pad ${padName(q.p)}`:q.act==='board'?`Land by the rover at pad ${padName(q.p)}`:q.act==='home'?`Return crew to pad ${padName(q.p)}`:`Land on pad ${padName(q.p)}`;return`<div class="st ${i<G.step?'done':i===G.step?'cur':''}">${i<G.step?SQ(1):i===G.step?TRI:SQ(0)} <span>${t}</span>${q.k==='rings'&&i===G.step?` (${G.ringsGot})`:''}</div>`;}).join('');}

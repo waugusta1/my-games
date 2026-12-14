@@ -5220,6 +5220,7 @@ const SFX={
    snd('gunshot',{...at,vol,rate:rate*(1+rnd(-.03,.03)),rev:own?.35:.6});noiseBurst({...at,dur:.05,f0:5000,f1:2500,type:'highpass',vol:own?.35:.2,rev:.1});noiseBurst({...at,dur:w==='shotgun'?.35:.18,f0:180,f1:60,type:'lowpass',vol:own?(w==='shotgun'?.9:.5):.3,brown:true,rev:.5});
    if(own&&w!=='shotgun'&&R()<.5)toneP({f0:rnd(4800,6800),dur:.06,vol:.03,delay:rnd(.25,.45),rev:.05});},
  click0(){toneP({f0:3000,dur:.02,vol:.08,type:'square'});noiseBurst({dur:.03,f0:4000,type:'highpass',vol:.2});},
+ glass(x,z){for(let i=0;i<5;i++)noiseBurst({x,z,dur:rnd(.05,.14),f0:rnd(3500,7500),f1:rnd(2500,5000),type:'highpass',vol:.22-i*.03,delay:i*rnd(.02,.06)});for(let i=0;i<4;i++)toneP({x,z,f0:rnd(2600,4800),f1:rnd(2400,4400),dur:rnd(.06,.16),vol:.06,type:'sine',ref:8,delay:.03+i*rnd(.03,.09)});},
  ricochet(x,z,metal){if(metal){toneP({x,z,f0:rnd(1800,2600),f1:rnd(1400,1800),dur:.18,vol:.18,type:'triangle',ref:10});noiseBurst({x,z,dur:.04,f0:6000,type:'highpass',vol:.25});}else{snd('ground',{x,z,vol:.35,rate:rnd(1.3,1.8),ref:8,max:90});if(R()<.25)toneP({x,z,f0:rnd(2400,3800),f1:rnd(900,1400),dur:.25,vol:.05,ref:10});}},
  whiz(x,z){snd('whoosh',{x,z,vol:.25,rate:rnd(2,2.6),ref:4,max:20,rev:0});},
  step(surf){const n=R()<.5?'step1':'step2';if(surf==='sand')snd(n,{vol:.22,rate:rnd(.7,.85),lp:900,rev:.02,dur:.25});else if(surf==='water')snd('splash',{vol:.12,rate:rnd(1.3,1.6),dur:.3});else snd(n,{vol:.24,rate:rnd(.95,1.15),rev:.08,dur:.25});},
@@ -5404,14 +5405,15 @@ class BB{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.s=[];this.i=
 
 /* ---------- facade material: windows, floors, brick, stucco, metal, roof tiles, night lights — all in the shader ---------- */
 const NIGHTU={value:0},TIMEU={value:0},RAINU={value:0};
+const BRKU={value:Array.from({length:16},()=>new THREE.Vector4())},BRKN={value:0};/* shot-out windows: xyz on the facade, w seed */
 const CUTU={value:[0,1,2,3].map(()=>new THREE.Vector4())},CUTNU={value:[0,1,2,3].map(()=>new THREE.Vector4())};
 function facadeMat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,envMapIntensity:.9});
-  m.onBeforeCompile=sh=>{sh.uniforms.uNight=NIGHTU;sh.uniforms.uRain=RAINU;sh.uniforms.uBrick={value:TX.brick};sh.uniforms.uConc={value:TX.conc};sh.uniforms.uCut=CUTU;sh.uniforms.uCutN=CUTNU;
+  m.onBeforeCompile=sh=>{sh.uniforms.uNight=NIGHTU;sh.uniforms.uRain=RAINU;sh.uniforms.uBrick={value:TX.brick};sh.uniforms.uConc={value:TX.conc};sh.uniforms.uCut=CUTU;sh.uniforms.uBrk=BRKU;sh.uniforms.uBrkN=BRKN;sh.uniforms.uCutN=CUTNU;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aSty;varying vec4 vSty;varying vec2 vM;varying vec3 vWN;varying float vVD;varying vec3 vWP;')
       .replace('#include <uv_vertex>','#include <uv_vertex>\nvSty=aSty;vM=uv;vWN=normal;')
       .replace('#include <project_vertex>','#include <project_vertex>\nvVD=-mvPosition.z;vWP=(modelMatrix*vec4(transformed,1.)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uNight,uRain;uniform sampler2D uBrick,uConc;varying vec4 vSty;varying vec2 vM;varying vec3 vWN;varying float vVD;varying vec3 vWP;uniform vec4 uCut[4];uniform vec4 uCutN[4];
+uniform float uNight,uRain;uniform sampler2D uBrick,uConc;varying vec4 vSty;varying vec2 vM;varying vec3 vWN;varying float vVD;varying vec3 vWP;uniform vec4 uBrk[16];uniform float uBrkN;uniform vec4 uCut[4];uniform vec4 uCutN[4];
 float hh(vec2 p){p=mod(floor(p+.5),vec2(251.));vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float bx(float a,float lo,float hi){return step(lo,a)*step(a,hi);}`)
     .replace('#include <color_fragment>',`#include <color_fragment>
@@ -5444,6 +5446,14 @@ else if(fSt<8.5){/* plain painted / fabric */rough=.75;}
 else{/* glossy trim */rough=.35;metal=.5;}
 if(shop&&m.y<4.4&&fSt<3.5){float sb=3.2;float fu=fract(m.x/sb);win=bx(fu,.05,.95)*bx(m.y,.35,3.25);frame=(1.-win)*bx(m.y,.3,3.3)*bx(fu,.03,.97);glass=vec3(.06,.065,.07);float sh2=hh(vec2(floor(m.x/9.),sd*.1));lit=win*step(.4,sh2)*(.25+.15*sh2);rW=9.;rX=mod(m.x,9.);rY=m.y;rH=3.7;rD=7.;rS=hh(vec2(floor(m.x/9.),sd+2.));rK=3.;cur=0.;
   if(m.y>3.3){float hv=hh(vec2(floor(m.x/9.),sd));wall=mix(vec3(.12,.1,.09),vec3(.75,.2,.15),step(.5,hv))*bx(m.y,3.35,4.3)+wall*(1.-bx(m.y,3.35,4.3));}}
+if(win>.5&&uBrkN>0.){float bw=fSt<.5?1.55:fSt<1.5?3.:fSt<2.5?3.1:fSt<3.5?2.7:fSt<4.5?3.8:4.;bool sw=shop&&m.y<4.4&&fSt<3.5;if(sw)bw=3.2;
+ for(int i=0;i<16;i++){if(float(i)>=uBrkN)break;vec4 b=uBrk[i];vec3 d=b.xyz-vWP;if(abs(dot(d,vWN))>.6||dot(d,d)>30.)continue;vec2 mh=m+vec2(dot(d,vec3(vWN.z,0.,-vWN.x)),d.y);
+  if(floor(mh.x/bw)!=floor(m.x/bw))continue;if(sw){if(mh.y>4.4)continue;}else if(floor(mh.y/fh)!=fl)continue;
+  vec2 q=m-mh;float r=length(q);float a=atan(q.y,q.x);float k=fract(a*1.4324+sin(r*5.+b.w*3.1)*.07+b.w);float rc=1.-smoothstep(.005,.018,min(k,1.-k));
+  float rg=1.-smoothstep(.005,.016,abs(r-.36-.03*sin(a*5.+b.w)));rg+=(1.-smoothstep(.005,.016,abs(r-.8-.06*sin(a*3.+b.w))))*step(.35,fract(a*1.6+b.w));
+  float ck=clamp(max(rc*(1.-smoothstep(.9,2.4,r)),rg),0.,1.);glass=mix(glass,vec3(.78,.83,.86),ck*.85);glass=mix(glass,glass*1.35+vec3(.05),.5*(1.-smoothstep(0.,1.6,r)));
+  if(r<.17+.09*hh(vec2(floor(a*2.6),b.w*13.))){glass=vec3(.012,.013,.015);lit*=.2;frame=0.;}
+  else if(r<.3)glass=mix(glass,vec3(.9,.93,.95),.55);}}
 float fAA=0.;{float wa=fSt<.5?.88:fSt<1.5?.55:fSt<3.5?ww*.56:fSt<4.5?.12:fSt<5.5?.03:0.;float bayS=fSt<.5?1.55:fSt<1.5?3.:fSt<3.5?2.9:fSt<4.5?3.8:4.;
 #if __VERSION__ >= 300
 float fw=length(fwidth(m));
@@ -5589,7 +5599,7 @@ const GLASS=[0x5a7a90,0x4a7088,0x6a8a8a,0x3a5a70,0x7a8a98,0x4a6a60,0x8090a0];
 function hexC(h){return new THREE.Color(h);}
 function addBuilding(x0,z0,x1,z1,h,sty,col,o={}){const cx=(x0+x1)/2,cz=(z0+z1)/2;const ch=chunkOf(cx,cz);const seed=(R()*900)|0;const fh=o.fh||(sty===0?3.9:sty===1?3.8:sty===4?3:3.3);const ww=o.ww||(.4+R()*.2);
   const s=[sty,fh,ww,seed+(o.shop?1000:0)];ch.bb.box(x0,o.y0||0,z0,x1,h,z1,hexC(col),s,{roof:[6,3,0,seed],rcol:hexC(o.rcol||0x8c8a86)});
-  const b=addBox(x0,z0,x1,z1,h,{bld:1});b.ww=ww;b.fh=fh;b.seed=seed;BUILDINGS.push({x0,z0,x1,z1,h,sty});
+  const b=addBox(x0,z0,x1,z1,h,{bld:1});b.ww=ww;b.fh=fh;b.seed=seed;b.sty=sty;b.shop=o.shop?1:0;b.yb=o.y0||0;BUILDINGS.push({x0,z0,x1,z1,h,sty});
   if(!o.noParapet&&h>5&&sty!==4){const pc=hexC(sty===0?0x9aa4aa:col);const t=.35,ph=1.1;const rs=[sty===0?8:6,3,0,seed];ch.bb.box(x0,h,z0,x1,h+ph,z0+t,pc,rs,{yb:h});ch.bb.box(x0,h,z1-t,x1,h+ph,z1,pc,rs,{yb:h});ch.bb.box(x0,h,z0+t,x0+t,h+ph,z1-t,pc,rs,{yb:h});ch.bb.box(x1-t,h,z0+t,x1,h+ph,z1-t,pc,rs,{yb:h});
     /* rooftop clutter */const n=floor((x1-x0)*(z1-z0)/180)+1;for(let i=0;i<min(n,5);i++){const ax=rnd(x0+2,x1-4),az=rnd(z0+2,z1-4),aw=rnd(1.5,3.5),ad=rnd(1.5,3),ah=rnd(1,2.2);ch.bb.box(ax,h,az,ax+aw,h+ah,az+ad,hexC(0xa8aaa8),[9,3,0,seed],{yb:h});}
     if(R()<.25&&sty>=2&&sty<=3)inst('tank',rnd(x0+3,x1-3),h,rnd(z0+3,z1-3),R()*TAU,rnd(.9,1.2));}
@@ -6039,7 +6049,15 @@ function paintMat(T){const m=QUAL.q===2?new THREE.MeshPhysicalMaterial({vertexCo
  if(uPol>.5&&uPol<1.5){float wh=step(abs(vLP.z),uSeam.x*1.05)*step(abs(vLP.z+.1),.9)*step(vLP.y,uBelt)*side;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92),wh);if(vLP.y>uBelt+.05)diffuseColor.rgb=vec3(.92);}
  if(uPol>1.5){float ch=step(abs(vLP.y-uBelt*.62),.045)*side*step(fract(vLP.z*6.),.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05),ch);}
  diffuseColor.rgb*=1.-clamp(sm,0.,1.)*.75-hd*.5;`);};m.customProgramCacheKey=()=>'paint'+T.n+QUAL.q;return m;}
-const glassMat=()=>new THREE.MeshStandardMaterial({color:0x101418,roughness:.03,metalness:.85,envMapIntensity:1.25,transparent:true,opacity:.84,depthWrite:false});
+const glassMat=()=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.03,metalness:.85,envMapIntensity:1.25,transparent:true,opacity:.84,depthWrite:false});
+  /* shot glass: an instance colour above .3 means broken; the pane crazes into the small cubes of shattered safety glass */
+  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;varying float vBrk;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;vBrk=0.;\n#ifdef USE_INSTANCING_COLOR\nvBrk=instanceColor.r;\n#endif');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;varying float vBrk;\nvec2 h22(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}')
+     .replace('#include <color_fragment>',`#include <color_fragment>
+diffuseColor.rgb=vec3(.063,.078,.094);
+if(vBrk>.3){vec2 q=vec2(vLP.x+vLP.z*.7,vLP.y+vLP.z*.3)*15.;vec2 ip=floor(q),fp=fract(q);float f1=8.,f2=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j));vec2 o=h22(ip+g);float d=length(g+o-fp);if(d<f1){f2=f1;f1=d;}else if(d<f2)f2=d;}
+ float e=1.-smoothstep(.025,.075,f2-f1);diffuseColor.rgb=mix(vec3(.11,.12,.13),vec3(.82,.86,.88),e*.8);diffuseColor.a=max(diffuseColor.a,.94);}`)
+     .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nif(vBrk>.3)metalnessFactor=.05;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(vBrk>.3)roughnessFactor=.45;');};return m;};
 const trimMat=()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.25});
 function lightsMat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.2,metalness:.1});
   m.onBeforeCompile=sh=>{sh.uniforms.uTime=TIMEU;sh.vertexShader=sh.vertexShader.replace('#include <color_vertex>','vColor=vec3(1.);vColor*=color;').replace('#include <common>','#include <common>\nattribute float aK;varying float vK;varying vec3 vIS;').replace('#include <begin_vertex>','#include <begin_vertex>\nvK=aK;\n#ifdef USE_INSTANCING_COLOR\nvIS=instanceColor;\n#else\nvIS=vec3(0.);\n#endif');
@@ -6053,7 +6071,7 @@ const CARM={};/* type -> {paint,glass,trim,lights (InstancedMesh)} */
 let TIRE=null,RIM=null,BLOB=null;const MAXC=56;
 function buildCarMeshes(){prepCars();for(const k of CTYPES){const T0=CT[k];const g=buildCarGeo(T0);for(const key of['paint','glass','trim'])smoothNormals(g[key]);if(T0.own)ownCarGeo(T0,g);
   const cap=k==='police'?16:k==='swat'?8:k==='super'?10:22;const mk=(geo,mat,col)=>{const im=new THREE.InstancedMesh(geo,mat,cap);im.count=0;im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;if(col)im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);scene.add(im);return im;};
-  CARM[k]={cap,paint:mk(g.paint,paintMat(T0),1),glass:mk(g.glass,glassMat()),trim:mk(g.trim,trimMat()),lights:mk(g.lights,lightsMat(),1),list:[]};CARM[k].lights.castShadow=false;CARM[k].glass.castShadow=false;}
+  CARM[k]={cap,paint:mk(g.paint,paintMat(T0),1),glass:mk(g.glass,glassMat(),1),trim:mk(g.trim,trimMat()),lights:mk(g.lights,lightsMat(),1),list:[]};CARM[k].lights.castShadow=false;CARM[k].glass.castShadow=false;}
   TIRE=new THREE.InstancedMesh(geoTire(),new THREE.MeshStandardMaterial({color:0x141414,roughness:.9}),MAXC*4);RIM=new THREE.InstancedMesh(geoRim(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.85}),MAXC*4);
   for(const m of[TIRE,RIM]){m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);}
   BLOB=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:blobTex(),transparent:true,depthWrite:false,color:0x000000,opacity:.55}),MAXC+40);BLOB.count=0;BLOB.frustumCulled=false;BLOB.renderOrder=1;scene.add(BLOB);
@@ -6202,7 +6220,10 @@ function aiSteer(c,tx,tz,want,dt,o={}){const fx=sin(c.ry),fz=cos(c.ry);const dx=
   /* avoid buildings ahead */const probe=6+abs(vf)*.7;let avoid=0;for(const sd of[-1,1]){const a=c.ry+sd*.35;const d=rayBoxes(c.x,1,c.z,sin(a),0,cos(a),probe);if(d<probe)avoid-=sd*(1-d/probe);}
   const dc=rayBoxes(c.x,1,c.z,fx,0,fz,probe);if(dc<probe)avoid+=(avoid>=0?1:-1)*(1-dc/probe)*.8;
   c.steer=clamp(da*2.2+avoid*1.2,-1,1);if(c.reverse>0){c.reverse-=dt;c.steer=-c.steer;c.thr=0;c.brk=1;return;}
-  const sharp=min(1,abs(da)/1.1);let tv=want*(1-sharp*.55);if(o.stopAt&&hyp(dx,dz)<o.stopAt)tv=0;
+  const sharp=min(1,abs(da)/1.1);let tv=want*(1-sharp*.55);const dist=hyp(dx,dz);if(o.stopAt&&dist<o.stopAt)tv=0;
+  /* a target beside or behind the car and close: slow right down so the turn is tight enough to reach it, instead of orbiting */
+  if(abs(da)>.8&&dist<45)tv=min(tv,lerp(15,4,min(1,(abs(da)-.8)/1.4))*(dist<18?.7:1));
+  if(abs(da)>1.2&&dist<30&&abs(vf)>2.5){c._orb=(c._orb||0)+dt;if(c._orb>2.6){c._orb=0;c.reverse=1.3;}}else c._orb=max(0,(c._orb||0)-dt*2);
   if(vf<tv-1){c.thr=1;c.brk=0;}else if(vf>tv+3){c.thr=0;c.brk=.7;}else{c.thr=.35;c.brk=0;}c.hand=abs(da)>1.3&&vf>14?1:0;
   if(abs(vf)<1.2&&c.thr>0){c.stuck+=dt;if(c.stuck>1.6){c.stuck=0;c.reverse=1.1;}}else c.stuck=max(0,c.stuck-dt);}
 /* graph routing */
@@ -6213,8 +6234,9 @@ function route(from,to){/* A* over the road graph, returns list of nodes */if(fr
   const path=[to];let c=to;while(came.has(c.id)){c=came.get(c.id);path.unshift(c);}return path[0]===from?path:[to];}
 function followRoute(c,tx,tz,want,dt){/* steer to target via the road network; direct when close and visible */const d=hyp(tx-c.x,tz-c.z);
   if(d<55&&!segBlocked(c.x,c.z,tx,tz)){aiSteer(c,tx,tz,want,dt);return;}
-  c._rt=(c._rt||0)-dt;if(!c.path||c._rt<=0||!c.path.length){c._rt=1.5;const a=nearestNode(c.x,c.z),b=nearestNode(tx,tz);c.path=route(a,b);if(c.path.length>1&&hyp(c.path[0].x-c.x,c.path[0].z-c.z)<20)c.path.shift();}
-  let n=c.path[0];if(n&&hyp(n.x-c.x,n.z-c.z)<11){c.path.shift();n=c.path[0];}
+  c._rt=(c._rt||0)-dt;const b=nearestNode(tx,tz);if(!c.path||!c.path.length||(c._rt<=0&&b!==c._goalN)){c._rt=2.5;c._goalN=b;const a=nearestNode(c.x,c.z);c.path=route(a,b);
+    /* never start by turning back to a node behind the car */const fx=sin(c.ry),fz=cos(c.ry);while(c.path.length>1){const q=c.path[0],ax=q.x-c.x,az=q.z-c.z,dd=hyp(ax,az);if(dd<20||(ax*fx+az*fz<0&&dd<45))c.path.shift();else break;}}
+  let n=c.path[0];const reach=max(11,abs(c.vf)*.75);if(n&&hyp(n.x-c.x,n.z-c.z)<reach){c.path.shift();n=c.path[0];}
   if(!n){aiSteer(c,tx,tz,want,dt);return;}
   /* aim at the right-hand lane of the approach */aiSteer(c,n.x,n.z,want*(c.path.length>1?1:.8),dt);}
 
@@ -6226,7 +6248,7 @@ function renderCars(){for(const k in CARM){CARM[k].n=0;}let wn=0,bn=0,hb=0,dn=0;
   for(const c of CARS){const M=CARM[c.type];if(!M||M.n>=M.cap)continue;const d=camDist(c.x,c.z);if(d>330)continue;const i=M.n++;
     _re.set(c.pitch,c.ry,c.roll);_rq.setFromEuler(_re);_rp.set(c.x,c.y,c.z);_rm.compose(_rp,_rq,_rs);
     for(const part of['paint','glass','trim','lights'])M[part].setMatrixAt(i,_rm);
-    _c.setHex(c.dead&&!c.drowned?0x1a1612:c.color);if(c.dead&&!c.drowned)_c.setRGB(.06,.05,.045);M.paint.setColorAt(i,_c);
+    _c.setHex(c.dead&&!c.drowned?0x1a1612:c.color);if(c.dead&&!c.drowned)_c.setRGB(.06,.05,.045);M.paint.setColorAt(i,_c);if(c.glassBroken||c.dead)_c.setRGB(.5,.5,.5);else _c.setHex(0x101418);M.glass.setColorAt(i,_c);
     const head=(NIGHTK>.25||RAINU.value>.5)&&(c.driver||c.ai==='traffic'||c.ai==='police'||c.ai==='racer'||c.ai==='mission')&&!c.dead?1:0;c.lightsOn=head;
     _c.setRGB(head,c.dead?0:clamp(c.brk*(c.vf>.5?1:0)+(c.T.taxi&&c.taxiFree?0:0),0,1),c.siren?1:0);if(c.T.taxi)_c.r=c.taxiLight?1:0;M.lights.setColorAt(i,_c);
     /* wheels */if(d<120){const T0=c.T;const wx=T0.W/2-T0.ww*.45,wy=T0.wr;for(let w=0;w<4;w++){const front=w<2,sd=w%2?1:-1;_v2.set(sd*wx,wy,front?T0.wb/2:-T0.wb/2).applyQuaternion(_rq).add(_rp);
@@ -6541,10 +6563,10 @@ function pedUpdate(p,dt){const d=hyp(p.x-PL.x,p.z-PL.z);const ch=p.ch;
     else if(p.state==='idle'){if(p.t<=0){p.state='walk';}}
     else{if(!p.target)pedNextTarget(p);const tx=p.target[0]-p.x,tz=p.target[1]-p.z,l=hyp(tx,tz);if(l<.6){pedNextTarget(p);if(R()<.08&&!p.onRoad){p.state='idle';p.t=rnd(2,6);}}else{mvx=tx/l;mvz=tz/l;sp=p.speed;anim='walk';
       /* wait at the kerb when a car is close */if(p.onRoad){for(const c of CARS){if(c.dead)continue;const dd=hyp(c.x-p.x,c.z-p.z);if(dd<9&&c.speed>3&&groundH(p.x,p.z)>0){sp=0;anim='idle';break;}}}}}}
-  else if(p.kind==='cop'||p.kind==='gang'||p.kind==='guard'){aiFighter(p,dt);syncHuman(p);if(vis)ch.mixer.update(dt*(d>40?1:1));return;}
+  else if(p.kind==='cop'||p.kind==='gang'||p.kind==='guard'){aiFighter(p,dt);syncHuman(p);if(vis){ch.mixer.update(dt);applyPunch(ch,dt);}else if(ch.punch>0)ch.punch-=dt;return;}
   if(sp>0){p.ry+=angd(p.ry,atan2(mvx,mvz))*min(1,dt*8);const blocked=moveHuman(p,sin(p.ry)*sp,cos(p.ry)*sp,dt);if(blocked&&p.state==='walk'){p.target=null;p.ring=null;}}
   setAnim(ch,anim,.25,anim==='walk'?sp/1.4:anim==='run'?sp/4.6:1);
-  p.y=lerp(p.y,max(groundH(p.x,p.z),WL-1.3),min(1,dt*12));syncHuman(p);humanLOD(ch,d);if(vis&&(d<40||(FRAME&1)===(p.id&1))){ch.mixer.update(d<40?dt:dt*2);if(d<45)posture(ch);}}
+  p.y=lerp(p.y,max(groundH(p.x,p.z),WL-1.3),min(1,dt*12));syncHuman(p);humanLOD(ch,d);if(vis&&(d<40||(FRAME&1)===(p.id&1))){ch.mixer.update(d<40?dt:dt*2);if(d<45)posture(ch);applyPunch(ch,dt);}}
 function syncHuman(p){p.ch.root.position.set(p.x,p.y,p.z);p.ch.root.rotation.y=p.ry;}
 /* fighters: cops and gang members */
 function aiFighter(p,dt){const ch=p.ch;const tgt=fighterTarget(p);const dx=tgt.x-p.x,dz=tgt.z-p.z,dist=hyp(dx,dz);const los=dist<60&&!segBlocked(p.x,p.z,tgt.x,tgt.z);p.los=los&&tgt===PL;
@@ -6569,9 +6591,20 @@ function npcShoot(p,tgt,dist){const G=p.gun;const m=muzzlePos(G,_v2);SFX.shot(p.
   const acc=p.kind==='cop'?min(.5,.3+WANTED.stars*.04):.4;const fall=clamp(1-Math.pow(dist/npcRange(p),1.7),.04,1);const miss=R()>acc*fall*(PL.car?1.15:1)*(PL.speed>5?.75:1);const tx=(tgt.x)+(miss?rnd(-2,2):0),ty=(tgt===PL?PL.y+1.2:1)+(miss?rnd(-.5,1.5):0),tz=tgt.z+(miss?rnd(-2,2):0);tracer(m.x,m.y,m.z,tx,ty,tz);
   if(miss&&tgt===PL&&R()<.5&&!PL.car)SFX.whiz(PL.x+rnd(-1,1),PL.z+rnd(-1,1));if(!miss){if(tgt===PL){if(PL.car)PL.car.hp-=WEP[p.armed].dmg*.9;else damagePlayer(WEP[p.armed].dmg*(p.kind==='cop'?(WANTED.stars<=2?.36:.46):.5),p);}else if(tgt.hp!==undefined){hitPed(tgt,WEP[p.armed].dmg,p);}}else if(R()<.3)sparks(tx,ty,tz,3);}
 function pedPunch(p){const tgt=fighterTarget(p);if(tgt===PL&&!PL.car){if(hyp(PL.x-p.x,PL.z-p.z)<1.7){damagePlayer(8,p);SFX.punch(p.x,p.z);punchAnim(p.ch,tgt);}}}
-function punchAnim(H,t){H.punch=.28;H.punchT=t;}
-function applyPunch(H,dt){if(!H.punch||H.punch<=0)return;H.punch-=dt;const b=H.bones;if(!b.RightArm)return;const k=sin(clamp(1-H.punch/.28,0,1)*PI);H.root.updateMatrixWorld(true);const sh=b.RightArm.getWorldPosition(_v4);const f=_v5.set(sin(H.root.rotation.y),0,cos(H.root.rotation.y));
-  const tgt=sh.clone().addScaledVector(f,.62*k+.12).add(_v6.set(0,-.05,0));const pole=sh.clone().add(_v6.set(0,-1,0)).addScaledVector(f,-.3);ik2(b.RightArm,b.RightForeArm,b.RightHand,tgt,pole);}
+function punchAnim(H,t){H.punch=.34;H.punchT=t;H.pSide=H.pSide?0:1;}
+/* a real punch: guard up, hips and shoulders turn into it, the fist travels straight to the chin and snaps back; jabs alternate hands */
+function applyPunch(H,dt){if(!H.punch||H.punch<=0)return;H.punch-=dt;const b=H.bones;if(!b.RightArm||!b.LeftArm)return;
+  const ph=clamp(1-H.punch/.34,0,1);const ext=ph<.42?1-(1-ph/.42)**3:max(0,1-(ph-.42)/.58)**1.6;const guard=sin(ph*PI)*.9+.1;
+  const rgt=!!H.pSide,sg=rgt?1:-1;const ry=H.root.rotation.y;const f=_v5.set(sin(ry),0,cos(ry));const lf=new V3(cos(ry),0,-sin(ry));/* character's left */
+  if(b.Spine)b.Spine.rotateY(sg*.16*ext);if(b.Spine2)b.Spine2.rotateY(sg*.22*ext);if(b.Spine1)b.Spine1.rotateX(.08*ext);
+  H.root.updateMatrixWorld(true);
+  const A=rgt?[b.RightArm,b.RightForeArm,b.RightHand]:[b.LeftArm,b.LeftForeArm,b.LeftHand],G=rgt?[b.LeftArm,b.LeftForeArm,b.LeftHand]:[b.RightArm,b.RightForeArm,b.RightHand];
+  const inw=lf.clone().multiplyScalar(sg);/* toward the middle of the body from the punching side */
+  const sh=A[0].getWorldPosition(new V3());let tgt=sh.clone().addScaledVector(f,.14+.5*ext).addScaledVector(inw,.07+.07*ext).add(_v6.set(0,.04*ext-.03,0));
+  const t=H.punchT;if(t&&t.x!==undefined&&!t.T){const hy=(t.y||0)+1.5;tgt.y=lerp(tgt.y,clamp(hy,sh.y-.3,sh.y+.12),ext);}
+  const pole=sh.clone().addScaledVector(inw,-.55).add(_v6.set(0,-.7,0)).addScaledVector(f,-.15);ik2(A[0],A[1],A[2],tgt,pole);
+  const s2=G[0].getWorldPosition(new V3());const gt=s2.clone().addScaledVector(f,.22).addScaledVector(inw,-.1).add(_v6.set(0,.09,0));
+  const cur=G[2].getWorldPosition(new V3());gt.lerp(cur,1-guard);const gp=s2.clone().addScaledVector(inw,.5).add(_v6.set(0,-.7,0)).addScaledVector(f,-.1);ik2(G[0],G[1],G[2],gt,gp);}
 
 /* ---------- damage ---------- */
 function damagePlayer(n,src){if(PL.dead||PL.inv>0||GOD)return;if(PL.ar>0){const a=min(PL.ar,n*.7);PL.ar-=a;n-=a;}PL.hp-=n;S.hp=PL.hp;S.ar=PL.ar;if(typeof hudHurt==='function')hudHurt(src);if(PL.hp<=0)wasted();}
@@ -6684,7 +6717,7 @@ function policeManager(){const st=WANTED.stars;let nC=0,nF=0;for(const c of CARS
 function policeCarAI(c,dt){const tx=PL.car?PL.car.x:PL.x,tz=PL.car?PL.car.z:PL.z;const d=hyp(tx-c.x,tz-c.z);
   if(c.ai==='leave'){c.siren=0;c.ai='mission';c.drive=wanderDrive(13);return;}
   if(!PL.car&&d<26&&c.cops>0&&c.speed<9){c.thr=0;c.brk=1;c.hand=0;if(c.speed<2){/* bail out */const T=c.T;for(let k=0;k<c.cops;k++){const sd=k%2?1:-1;const lx=sd*(T.W/2+.7),lz=k<2?.4:-.8;const x=c.x+lx*cos(c.ry)+lz*sin(c.ry),z=c.z-lx*sin(c.ry)+lz*cos(c.ry);const armed=c.T.swat?'smg':WANTED.stars>=3&&R()<.4?'smg':'pistol';const p=new Ped('cop',x,z,{armed,hp:c.T.swat?160:100});p.ry=c.ry;p.aggro=1;p.fromCar=c;p.cool=rnd(1.8,3)+k*.5;}if(WANTED.stars>=2)toast('Police! Drop it!');c.cops=0;c.ai='parked';c.siren=1;c.driver=null;SFX.door(c.x,c.z);}return;}
-  /* chase: ram when close */const ram=PL.car&&d<25;const want=ram?carStats(c).vmax:min(carStats(c).vmax,d>60?28+WANTED.stars*3:20);followRoute(c,tx+(PL.car?PL.car.vx*.5:0),tz+(PL.car?PL.car.vz*.5:0),want,dt);}
+  /* chase: ram when close; on foot, roll up and stop next to the player */const ram=PL.car&&d<25;let want=ram?carStats(c).vmax:min(carStats(c).vmax,d>60?28+WANTED.stars*3:20);if(!PL.car&&d<50)want=min(want,max(0,(d-12)*.6));followRoute(c,tx+(PL.car?PL.car.vx*.5:0),tz+(PL.car?PL.car.vz*.5:0),want,dt);}
 
 /* ---------- city life: people on benches and beach loungers, chatting groups, phone calls, friends walking
    together, beach strollers, street vendors you can buy from, dogs on leads, pigeons and seagulls ---------- */
@@ -6951,8 +6984,24 @@ function fireRay(o,dir,W,src){const n=W.pel||1;for(let k=0;k<n;k++){const d=dir.
   for(const c of CARS){if(c===PL.car)continue;const t=raySphere(o,d,c.x,c.y+.8,c.z,c.T.W*.62);if(t>0&&t<best){best=t;hitCar=c;hit=null;}}
   const ex=o.x+d.x*best,ey=o.y+d.y*best,ez=o.z+d.z*best;tracer(o.x,o.y,o.z,ex,ey,ez);
   if(hit){const crit=ey>hit.y+1.5;hitPed(hit,W.dmg*(crit?1.8:1),PL);if(hit.kind==='cop')addHeat(.6,'shootcop');else if(hit.kind==='civ'&&!hit.mission)addHeat(.3,'assault');}
-  else if(hitCar){hitCar.hp-=W.dmg*1.4;sparks(ex,ey,ez,4);if(k===0)SFX.ricochet(ex,ez,true);if(hitCar.ai==='police')addHeat(.3,'shootcop');if(hitCar.ai==='traffic'){wake(hitCar);}}
-  else if(best<W.range){sparks(ex,ey,ez,3);dust(ex,ey,ez,2);if(k===0&&R()<.6)SFX.ricochet(ex,ez,false);}}}
+  else if(hitCar){hitCar.hp-=W.dmg*1.4;sparks(ex,ey,ez,4);if(!hitCar.glassBroken&&ey>hitCar.y+hitCar.T.H*.55&&!hitCar.T.boat){hitCar.glassBroken=1;glassShards(ex,ey,ez,sin(hitCar.ry+PI/2)*(R()<.5?1:-1),cos(hitCar.ry+PI/2),14);SFX.glass(ex,ez);}if(k===0)SFX.ricochet(ex,ez,true);if(hitCar.ai==='police')addHeat(.3,'shootcop');if(hitCar.ai==='traffic'){wake(hitCar);}}
+  else if(best<W.range){if(!shootWindow(ex,ey,ez)){sparks(ex,ey,ez,3);dust(ex,ey,ez,2);if(k===0&&R()<.6)SFX.ricochet(ex,ez,false);}}}}
+/* ---------- glass: shot windows crack and break (buildings in the facade shader, cars by tinting their glass) ---------- */
+function hhJ(x,y){const fr=v=>v-Math.floor(v);x=((Math.floor(x+.5)%251)+251)%251;y=((Math.floor(y+.5)%251)+251)%251;let a=fr(x*.1031),b=fr(y*.1031),c=fr(x*.1031);const d=a*(b+33.33)+b*(c+33.33)+c*(a+33.33);a+=d;b+=d;c+=d;return fr((a+b)*c);}
+function winAt(b,u,v){const fr=t=>t-Math.floor(t),sty=b.sty,fh=b.fh||3.3;if(b.shop&&v<4.4&&sty<=3){const fu=fr(u/3.2);return fu>.05&&fu<.95&&v>.35&&v<3.25;}
+  const fl=Math.floor(v/fh),fv=fr(v/fh);
+  if(sty===0){const fu=fr(u/1.55);return fu>.035&&fu<.965&&fv>.07;}
+  if(sty===1){const fu=fr(u/3);return fv>.36&&fv<.93&&fu>.02&&fu<.98;}
+  if(sty===2||sty===3){const bay=sty===2?3.1:2.7,fu=fr(u/bay),hw=(b.ww||.5)*.5;return fu>.5-hw&&fu<.5+hw&&fv>.27&&fv<.83;}
+  if(sty===4){const bay=3.8,fu=fr(u/bay),bi=Math.floor(u/bay);return fu>.3&&fu<.7&&fv>.3&&fv<.8&&hhJ(bi+b.seed,fl+b.seed)>=.25;}
+  if(sty===5){const fu=fr(u/4);return fv>.78&&fv<.9&&fl>=2&&fu>.1&&fu<.9;}return false;}
+const BRK=[];let BRKI=0;
+function glassShards(x,y,z,nx,nz,n){if(!SPARK)return;for(let i=0;i<n;i++)SPARK.add(x,y,z,nx*rnd(1,4.5)+rnd(-1.6,1.6),rnd(-.5,2.4),nz*rnd(1,4.5)+rnd(-1.6,1.6),rnd(.06,.13),rnd(.7,1.5),R()<.5?0xcfeeff:0x9fd2ee,.85,9.8,1);}
+function shootWindow(x,y,z){queryCol(x,z,1.2,_cl);for(const o of _cl){if(o.t!==0||!o.bld||y>o.h)continue;const dx0=abs(x-o.x0),dx1=abs(x-o.x1),dz0=abs(z-o.z0),dz1=abs(z-o.z1);const m=min(dx0,dx1,dz0,dz1);if(m>.35)continue;
+    let nx=0,nz=0,u=0;if(m===dz1){nz=1;u=x-o.x0;}else if(m===dx1){nx=1;u=o.z1-z;}else if(m===dz0){nz=-1;u=o.x1-x;}else{nx=-1;u=z-o.z0;}
+    if(!winAt(o,u,y-(o.yb||0)))return false;
+    const old=BRK.find(b=>hyp(b.x-x,b.z-z)<.9&&abs(b.y-y)<.9);if(!old){const v=BRKU.value[BRKI];v.set(x,y,z,1+R()*40);BRK[BRKI]={x,y,z};BRKI=(BRKI+1)%16;BRKN.value=min(16,BRKN.value+1);}
+    glassShards(x+nx*.1,y,z+nz*.1,nx,nz,old?6:16);SFX.glass(x,z);if(!old&&!(MISSION&&MISSION.quietGuns))addHeat(.05,'shots');return true;}return false;}
 function rayCapsule(o,d,x,y,z,r){/* vertical capsule from y+.1 to y+1.8 */let best=-1;for(const yy of[y+.4,y+.95,y+1.5]){const t=raySphere(o,d,x,yy,z,r);if(t>0&&(best<0||t<best))best=t;}return best;}
 function raySphere(o,d,x,y,z,r){const ox=o.x-x,oy=o.y-y,oz=o.z-z;const b=ox*d.x+oy*d.y+oz*d.z,c=ox*ox+oy*oy+oz*oz-r*r;const h=b*b-c;if(h<0)return-1;const t=-b-sqrt(h);return t>0?t:-1;}
 
@@ -7437,7 +7486,7 @@ async function killAll(M,list,label){M.obj=label||'Take them out';M.count=()=>`$
 async function loseCops(M,stars,label){if(stars){WANTED.heat=[0,.5,1.5,3,5,7.5][stars];WANTED.stars=stars;WANTED.seen=GAMET;WANTED.lastX=PL.x;WANTED.lastZ=PL.z;}M.obj=label||'Lose the cops';M.showStars=1;await M.until(()=>WANTED.stars===0);M.showStars=0;M.obj='';}
 /* AI drive behaviours */
 function wanderDrive(speed){return(c,dt)=>{if(!c.goal||hyp(c.goal.x-c.x,c.goal.z-c.z)<14){let n;for(let k=0;k<20;k++){n=NODES[irnd(0,NODES.length-1)];if(n.x<KX0-60&&hyp(n.x-c.x,n.z-c.z)>220)break;}c.goal=n;c.path=null;}if(c.stopped){c.thr=0;c.brk=1;c.steer=0;return;}followRoute(c,c.goal.x,c.goal.z,speed,dt);};}
-function routeDrive(points,speed,onEnd){return(c,dt)=>{if(c.wpi===undefined)c.wpi=0;const p=points[c.wpi];if(!p){c.thr=0;c.brk=1;c.steer=0;if(onEnd&&!c.ended){c.ended=1;onEnd(c);}return;}if(hyp(p[0]-c.x,p[1]-c.z)<9)c.wpi++;aiSteer(c,p[0],p[1],typeof speed==='function'?speed(c):speed,dt);};}
+function routeDrive(points,speed,onEnd){return(c,dt)=>{if(c.wpi===undefined)c.wpi=0;const p=points[c.wpi];if(!p){c.thr=0;c.brk=1;c.steer=0;if(onEnd&&!c.ended){c.ended=1;onEnd(c);}return;}if(hyp(p[0]-c.x,p[1]-c.z)<max(9,abs(c.vf)*.6))c.wpi++;aiSteer(c,p[0],p[1],typeof speed==='function'?speed(c):speed,dt);};}
 async function chaseDown(M,c,o={}){M.arrow=c;M.arrowCol=0xff5a4a;M.obj=o.label||('Take down the '+c.T.n);M.bar=()=>({k:clamp(c.hp/1000,0,1),t:o.barLabel||'Target'});const lim=o.until??0;let far=0;
   await M.until(()=>{M.target={x:c.x,z:c.z};M.blips=[{x:c.x,z:c.z,k:'dot',c:'#ff4a3a'}];const d=hyp(c.x-PL.x,c.z-PL.z);if(d>(o.lose||260)){far+=1/60;if(far>6)M.fail(o.loseMsg||'The target got away');}else far=0;if(c.hp<=lim||c.dead){c.stopped=1;c.ai='dazed';c.daze=1e9;return true;}return false;});
   M.arrow=null;M.bar=null;M.blips=[];M.target=null;M.obj='';}

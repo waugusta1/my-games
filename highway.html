@@ -578,6 +578,9 @@ let traffic=[];
 function spawnCar(zAhead){const two=save.mode==='two';const lane=(R()*NL)|0;const onc=two&&lane<2;const kind=R()<.15?'van':R()<.35?'suv':'sedan';const m=makeCar(TRAFFIC_COL[(R()*TRAFFIC_COL.length)|0],kind);if(onc)m.rotation.y=Math.PI;
   const x=-RW/2+LW*(lane+.5);const spd=onc?-rnd(70,110)/3.6:rnd(75,125)/3.6*(lane>=2?.92+lane*.03:1);for(const t of traffic)if(t.lane===lane&&Math.abs(t.z-zAhead)<14){m.traverse(o=>{if(o.geometry)o.geometry.dispose();});return;}
   m.position.set(x,0,zAhead);scene.add(m);traffic.push({m,lane,x,z:zAhead,v:spd,onc,len:m.userData.len,W:m.userData.W,chg:0,tx:x,blinkT:0,passed:false,near:false});}
+/* broken-down cars with hazard lights block the shoulder, so hugging the wall is not a free ride */
+function spawnShoulder(z,side){for(const t of traffic)if(t.shoulder&&Math.sign(t.x)===side&&Math.abs(t.z-z)<40)return;const kind=R()<.3?'van':R()<.5?'suv':'sedan';const m=makeCar(TRAFFIC_COL[(R()*TRAFFIC_COL.length)|0],kind);const x=side*(RW/2+SH/2+.15);
+  m.position.set(x,0,z);m.rotation.y=side*.05;scene.add(m);traffic.push({m,lane:side<0?-1:NL,x,z,v:0,onc:false,len:m.userData.len,W:m.userData.W,chg:0,tx:x,blinkT:0,passed:false,near:false,haz:1,shoulder:1});}
 /* ---------- audio ---------- */
 let engine=null,wind=null,rainS=null;
 /* ---------- state ---------- */
@@ -603,15 +606,17 @@ function update(dt){T+=dt;
   if(state==='count'){countT-=dt;const n=Math.ceil(countT);const tx=n>0?String(n):'GO!';if($('count').textContent!==tx){$('count').textContent=tx;SND.play('countdown',n<=0);}if(countT<=-.5){$('count').hidden=true;state='play';}}
   const c=P.car||CARS[0];const play=state==='play';
   if(play){const gas=ctl.g||keys.ArrowUp||keys.KeyW,brk=ctl.b||keys.ArrowDown||keys.KeyS,top=c.top/3.6;const tgt=gas?top:brk?0:Math.max(70/3.6,P.v*.995);P.v+=clamp(tgt-P.v,-(brk?18:3),c.acc*(1-P.v/top*.6))*dt;P.v=clamp(P.v,0,top);
-    const st=(ctl.r||keys.ArrowRight||keys.KeyD?1:0)-(ctl.l||keys.ArrowLeft||keys.KeyA?1:0);P.steer=lerp(P.steer,st,Math.min(1,dt*7));P.x+=P.steer*c.steer*dt*clamp(P.v/20,.3,1.2);const lim=RW/2+SH-1.1;if(Math.abs(P.x)>lim){P.x=Math.sign(P.x)*lim;P.v*=1-dt*1.5;P.shake=Math.max(P.shake,.15);if(R()<.3)sparks.push({x:P.x+Math.sign(P.x)*.9,y:.4,z:P.z,vx:Math.sign(P.x)*2,vy:2,vz:2,l:.4});}
-    P.z-=P.v*dt;P.dist+=P.v*dt;const kmh=P.v*3.6;P.top=Math.max(P.top,kmh);const onc=save.mode==='two'&&P.x<0;P.score+=P.v*dt*(1+P.combo*.1)*(kmh>150?1.5:1)*(onc?2:1)*.5;
+    const st=(ctl.r||keys.ArrowRight||keys.KeyD?1:0)-(ctl.l||keys.ArrowLeft||keys.KeyA?1:0);P.steer=lerp(P.steer,st,Math.min(1,dt*7));P.x+=P.steer*c.steer*dt*clamp(P.v/20,.3,1.2);const lim=RW/2+SH-1.1;if(Math.abs(P.x)>lim){P.x=Math.sign(P.x)*lim;P.v*=1-dt*1.5;P.shake=Math.max(P.shake,.15);if(R()<.3)sparks.push({x:P.x+Math.sign(P.x)*.9,y:.4,z:P.z,vx:Math.sign(P.x)*2,vy:2,vz:2,l:.4});P.scr=(P.scr||0)+dt;if(P.scr>1.1&&P.v>12){P.scr=0;crash(null);toast('Scraped the barrier!',1.2,'#ff9a6a');}}else P.scr=Math.max(0,(P.scr||0)-dt);
+    const onSh=Math.abs(P.x)>RW/2+.35;P.shT=onSh?(P.shT||0)+dt:Math.max(0,(P.shT||0)-dt*2);if(onSh&&!P.shTold){P.shTold=1;toast('Shoulder: hardly any points',1,'#ffd36a');}if(!onSh)P.shTold=0;
+    if(P.shT>2.2&&!traffic.some(t=>t.shoulder&&Math.sign(t.x)===Math.sign(P.x)&&t.z<P.z-60&&t.z>P.z-420))spawnShoulder(P.z-rnd(170,240),Math.sign(P.x));if(R()<dt*.05&&P.dist>400)spawnShoulder(P.z-rnd(360,440),R()<.5?-1:1);
+    P.z-=P.v*dt;P.dist+=P.v*dt;const kmh=P.v*3.6;P.top=Math.max(P.top,kmh);const onc=save.mode==='two'&&P.x<0;P.score+=P.v*dt*(1+P.combo*.1)*(kmh>150?1.5:1)*(onc?2:1)*.5*(Math.abs(P.x)>RW/2+.35?.2:1);
     P.comboT-=dt;if(P.comboT<=0&&P.combo>0){P.combo=0;$('combo').hidden=true;}P.inv=Math.max(0,P.inv-dt);}
   else if(state==='count'){P.v=0;}else if(state==='dead'){P.v*=1-dt*1.5;P.z-=P.v*dt;}
   // traffic
-  for(const t of traffic){if(!t.onc&&R()<dt*.05&&!t.chg&&P.z-t.z>-300){const dir=t.lane===0?1:t.lane===NL-1?-1:(R()<.5?1:-1);const nl=t.lane+dir;if(!(save.mode==='two'&&((t.lane>=2)!==(nl>=2)))){t.chg=1;t.blinkT=1.2;t.nl=nl;t.bdir=dir;}}
+  for(const t of traffic){if(!t.onc&&!t.shoulder&&R()<dt*.05&&!t.chg&&P.z-t.z>-300){const dir=t.lane===0?1:t.lane===NL-1?-1:(R()<.5?1:-1);const nl=t.lane+dir;if(!(save.mode==='two'&&((t.lane>=2)!==(nl>=2)))){t.chg=1;t.blinkT=1.2;t.nl=nl;t.bdir=dir;}}
     if(t.chg){t.blinkT-=dt;if(t.blinkT<=0){t.tx=-RW/2+LW*(t.nl+.5);t.lane=t.nl;t.chg=0;}}
-    t.x=lerp(t.x,t.tx,Math.min(1,dt*1.3));t.z-=t.v*dt;for(const o of traffic){if(o!==t&&o.lane===t.lane&&!t.onc&&o.z<t.z&&t.z-o.z<12)t.v=Math.min(t.v,o.v);}
-    t.m.position.set(t.x,0,t.z);t.m.rotation.y=(t.onc?Math.PI:0)+(t.tx-t.x)*-.04;const bl=t.m.userData.blink;const on=t.chg&&Math.floor(T*3)%2;bl[0].material.opacity=on&&t.bdir<0?1:0;bl[1].material.opacity=on&&t.bdir>0?1:0;
+    t.x=lerp(t.x,t.tx,Math.min(1,dt*1.3));t.z-=t.v*dt;if(!t.shoulder)for(const o of traffic){if(o!==t&&o.lane===t.lane&&!t.onc&&o.z<t.z&&t.z-o.z<12)t.v=Math.min(t.v,o.v);}
+    t.m.position.set(t.x,0,t.z);t.m.rotation.y=(t.onc?Math.PI:0)+(t.tx-t.x)*-.04;const bl=t.m.userData.blink;const on=t.chg&&Math.floor(T*3)%2;const hz=t.haz&&Math.floor(T*2.4)%2;bl[0].material.opacity=(on&&t.bdir<0)||hz?1:0;bl[1].material.opacity=(on&&t.bdir>0)||hz?1:0;
     // collision & near miss
     if(play||state==='dead'){const dz=Math.abs(t.z-P.z),dx=Math.abs(t.x-P.x);if(dz<(t.len+4.6)/2-.2&&dx<(t.W+1.86)/2-.05){if(play)crash(t);P.x+=Math.sign(P.x-t.x||1)*.4;}
       if(play&&!t.passed&&t.z>P.z+(t.onc?0:2.5)){t.passed=true;if(dx<(t.W+1.86)/2+1.15&&P.v*3.6>100){P.combo++;P.comboT=3.2;P.nears++;P.best=Math.max(P.best,P.combo);const bon=Math.round((100+P.combo*40)*(t.onc?2:1));P.score+=bon;$('combo').hidden=false;$('combo').textContent='Near miss x'+P.combo+'  +'+bon;SND.play('whoosh');if(P.combo%5===0)SND.play('levelup');}}}}

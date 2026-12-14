@@ -71,7 +71,7 @@ def build(sex):
     o = V(0, p['head'] - 1.565 * s, -0.015 * (1 - s))
     head, Q = head_parts(p, o)
     eyes_c, eye_r = eyeball_centres(p, Q)
-    neck = RoundCone(V(0, p['neck'] - 0.06, -0.03), V(0, p['head'] + 0.04, -0.012), 0.058 if m else 0.047, 0.05 if m else 0.042)
+    neck = RoundCone(V(0, p['neck'] - 0.06, -0.03), V(0, p['head'] + 0.04, -0.012), 0.066 if m else 0.05, 0.057 if m else 0.044)
     torso = torso_parts(p)
     arms = [arm_parts(p, sx) for sx in (1, -1)]
     hands = [hand(p, sx) for sx in (1, -1)]
@@ -110,7 +110,7 @@ def build(sex):
             sl = Inter(Offset(sl, fit), Plane(W - d * 0.012, d), 0.003)
         return sl
 
-    kk = 1.0 if m else 0.88
+    kk = 1.1 if m else 0.95
 
     def ellcyl(y0, y1, a0, b0, a1, b1, zc=-0.004):
         def fn(P):
@@ -120,7 +120,7 @@ def build(sex):
             d = (r - 1) * np.minimum(a, bb)
             return np.maximum(d, np.maximum(y0 - P[:, 1], P[:, 1] - y1))
         return Func(fn, V(-a0 - a1, y0, -0.3), V(a0 + a1, y1, 0.3))
-    drape = ellcyl(hip - 0.08, shy - 0.13, 0.172 if m else 0.166, 0.126 if m else 0.115, 0.165 if m else 0.145, 0.12 if m else 0.108)
+    drape = ellcyl(hip - 0.08, shy - 0.13, 0.164 if m else 0.158, 0.116 if m else 0.108, 0.17 if m else 0.145, 0.124 if m else 0.106)
     T_simple = Union([(T_simple, 0), (drape, 0.05)])
     tee = Union([(Offset(T_simple, 0.012), 0)] + [(sleeve(sx, 'short', 0.056 * kk, 0.051 * kk, 0.004), 0.04) for sx in (1, -1)])
     tee = Sub(tee, neck_cut, 0.006)

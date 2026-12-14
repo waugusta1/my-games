@@ -159,16 +159,16 @@ def torso_parts(p, fit=0.0, simple=False):
     for sx in (1, -1):
         L.append((Ellipsoid(V(sx * 0.066 * (1 if m else 1.08), Y(0.928), -0.052), V(0.078, 0.088, 0.06 if m else .07)), 0.04))
     L.append((Ellipsoid(V(0, Y(1.04), 0.01), V(0.13, 0.07, 0.078)), 0.04))
-    L.append((Ellipsoid(V(0, Y(1.10), -0.004), V(0.138 * w if m else 0.12, 0.10, 0.09 if m else 0.082)), 0.05))
+    L.append((Ellipsoid(V(0, Y(1.10), -0.008 if m else -0.004), V(0.128 if m else 0.12, 0.10, 0.082 if m else 0.082)), 0.05))
     L.append((Ellipsoid(V(0, Y(1.235), -0.004), V(0.15 * w, 0.15, 0.106 if m else 0.096)), 0.05))
-    L.append((Ellipsoid(V(0, Y(1.33), -0.004), V(0.162 if m else 0.145, 0.1, 0.106 if m else 0.096)), 0.04))
+    L.append((Ellipsoid(V(0, Y(1.33), 0.0 if m else -0.004), V(0.166 if m else 0.145, 0.105, 0.112 if m else 0.096)), 0.04))
     if m:
         for sx in (1, -1):
-            L.append((Ellipsoid(V(sx * 0.068, Y(1.322), 0.058), V(0.08, 0.055, 0.05)), 0.03 if not simple else .06))
+            L.append((Ellipsoid(V(sx * 0.072, Y(1.318), 0.044), V(0.088, 0.058, 0.04)), 0.05 if not simple else 0.07))
             L.append((Ellipsoid(V(sx * 0.11, Y(1.27), -0.03), V(0.07, 0.12, 0.07)), 0.04))
     else:
         for sx in (1, -1):
-            L.append((Ellipsoid(V(sx * 0.056, Y(1.285), 0.064), V(0.062, 0.062, 0.058)), 0.035 if not simple else .05))
+            L.append((Ellipsoid(V(sx * 0.058, Y(1.29), 0.054), V(0.06, 0.056, 0.048)), 0.04 if not simple else .07))
             L.append((Ellipsoid(V(sx * 0.098, Y(1.27), -0.025), V(0.06, 0.11, 0.06)), 0.04))
     L.append((Ellipsoid(V(0, Y(1.40), -0.035), V(0.14 if m else 0.12, 0.06, 0.075)), 0.04))
     for sx in (1, -1):
@@ -186,7 +186,7 @@ def arm_parts(p, sx, upto='hand', fit=0.0, sleeve=None):
     S = V(sx * p['sh'], p['shy'], -0.035)
     E = S + d * p['ua']; W = E + d * p['fa']
     m = p['m']
-    k = 1.0 if m else 0.86
+    k = 1.12 if m else 0.95
     R = frame_from(d)
     L = []
     L.append((Ellipsoid(S + V(sx * 0.006, -0.012, 0.004), V(0.052, 0.062, 0.058) * k), 0.0))  # deltoid
