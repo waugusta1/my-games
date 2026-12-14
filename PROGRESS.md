@@ -17,7 +17,7 @@ If work stops, pick up at the first game below that is not marked **done**.
 | 1 | stormdrop | Stormdrop | 3D battle royale: drop on an island, loot, build walls and ramps, last one standing as the storm closes | live (v166) |
 | 2 | redwire | Redwire | Redstone-style contraption puzzles: wires, torches, repeaters, pistons, doors | live (v167) |
 | 3 | nightshift | Night Shift | Security-camera horror in a closed toy factory: cameras, doors, power, 7 nights | planned |
-| 4 | sumocircuit | Sumo Circuit | Build a sumo robot from parts and push rivals out of the ring; 2 players on one iPad | planned |
+| 4 | sumocircuit | Sumo Circuit | Build a sumo robot from parts and push rivals out of the ring; 2 players on one iPad | in testing (v176, chat session) |
 | 5 | rootworld | Rootworld | 2D sandbox survival: dig, build, craft, day and night, bosses | planned |
 | 6 | voltagerun | Voltage Run | One-touch rhythm runner: jump spikes to the beat across 12 levels | planned |
 | 7 | lonewolf | Lone Wolf | 3D wolf life RPG: hunt, find a mate, raise pups, hold your territory | planned |
@@ -51,3 +51,4 @@ If work stops, pick up at the first game below that is not marked **done**.
 - 2026-12-13: Redwire live (v167, commit 92d6ae5). Tested in headless Chromium: all 30 puzzles pass through the in-game test, bronze (5 solved) recorded in save and mg_stats, sandbox save, pause, every sheet's close or back button, and Go back to games. Pages deploy succeeded; the live URL itself can't be fetched from the build machine.
 - 2026-12-13: Paused before game 3 (nightshift). The usage readout shows the plan's own limits rising while this work runs (5-hour window 0% to 25%, week 46% to 50%), and no Duet credit figure is visible, so the work may be drawing on normal plan limits. Waiting for the owner's word before going on. Next game: 3, nightshift.
 - 2026-12-13: Canopy Crash (game 8) built in another chat session and published to Developer mode as v170 (in DEV). Skip it when continuing the plan.
+- 2026-12-14: Sumo Circuit (game 4) built in a chat session and published to Developer mode as v176 (in DEV). Skip it when continuing the plan. Source modules and build.py were in /home/claude/sumo (cloud workspace only); sumocircuit.html is not minified, edit it directly.
