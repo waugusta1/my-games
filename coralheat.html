@@ -7713,12 +7713,27 @@ async function raceRun(M,r,pc){const cps=r.cp;M.noWanted=1;M.noTraffic=true;for(
   place(pc,0);const rivals=r.rivals.map((t,i)=>{const c=M.car(t,0,0,0,{ai:'racer',driver:'npc',color:pick(PAINTS_SPORT)});place(c,i+1);c.cpi=1;c.raceK=1;return c;});
   const prog=(c,ci)=>ci*1000-hyp(cps[min(ci,cps.length-1)][0]-c.x,cps[min(ci,cps.length-1)][1]-c.z);let pci=1;
   for(const c of rivals){c.drive=(c,dt)=>{if(!c.go){c.thr=0;c.brk=1;return;}const t=cps[c.cpi];if(!t){c.thr=0;c.brk=1;c.steer=0;return;}if(hyp(t[0]-c.x,t[1]-c.z)<14)c.cpi++;const lead=prog(c,c.cpi)-prog(PL.car||c,pci);c.raceK=clamp(1.02-lead*.00045,.86,1.14);const nx=cps[c.cpi]||t;aiSteer(c,t[0],t[1],carStats(c).vmax*.9,dt);};}
-  M.obj='Get ready';PL.car.thr=0;for(const k of[3,2,1]){flashBig(String(k),'#ffe07a',.9);SFX.beep();await M.wait(1);}flashBig('GO!','#7aff9a',1);SFX.cp();rivals.forEach(c=>c.go=1);
+  M.obj='Get ready';PL.car.thr=0;const sx0=pc.x,sz0=pc.z;let jumped=false;const jumpChk=()=>!jumped&&(hyp(pc.x-sx0,pc.z-sz0)>3.5||abs(pc.vf||0)>4)&&(jumped=true);
+  for(const k of[3,2,1]){if(jumped)break;flashBig(String(k),'#ffe07a',.9);SFX.beep();const t0=M.t;await M.until(()=>jumpChk()||M.t-t0>=1);}
+  if(jumped){flashBig('JUMP START!','#ff5a4a',1.6);SFX.horn&&SFX.horn();rivals.forEach(c=>{c.go=1;c.angry=1;c.rpgT=rnd(1.6,3);});
+    say([['racer','Hey! He started before the light!'],['racer','Get him! Pull out the rockets!'],['vince','Nico, you idiot. Drive!']],()=>{});
+    for(const c of rivals)c.drive=(c,dt)=>{const T=PL.car||PL;aiSteer(c,T.x,T.z,carStats(c).vmax*1.05,dt);c.raceK=1.12;};}
+  else{flashBig('GO!','#7aff9a',1);SFX.cp();rivals.forEach(c=>c.go=1);}
+  const RK=[];let rkLast=M.t;const rkGeo=jumped?new THREE.CylinderGeometry(.09,.09,.9,8).rotateX(PI/2):null,rkMat=jumped?new THREE.MeshStandardMaterial({color:0x4a5a3a,roughness:.6}):null;
+  const rkBoom=k=>{const r=RK[k];explosion(r.x,r.y,r.z,.8);scene.remove(r.m);RK.splice(k,1);};
+  const rockets=()=>{const dt=min(.1,M.t-rkLast);rkLast=M.t;if(!jumped||dt<=0)return;const T=PL.car||PL,ty=(T.y||0)+1;
+    for(const c of rivals){if(c.dead)continue;c.rpgT-=dt;const d=hyp(T.x-c.x,T.z-c.z);if(c.rpgT<=0&&d<110&&d>8){c.rpgT=rnd(4.5,6.5);const sp=55,tt=d/sp,ex=T.x+(T.vx||0)*tt+rnd(-5,5),ez=T.z+(T.vz||0)*tt+rnd(-5,5);
+      const x=c.x+cos(c.ry)*1.1,z=c.z-sin(c.ry)*1.1,y=(c.y||0)+1.5,L=hyp(ex-x,ez-z)||1;const m=new THREE.Mesh(rkGeo,rkMat);m.position.set(x,y,z);m.lookAt(ex,ty,ez);scene.add(m);
+      RK.push({m,x,y,z,vx:(ex-x)/L*sp,vy:(ty-y)/L*sp,vz:(ez-z)/L*sp,t:0});SFX.shot&&SFX.shot(x,z);sparks(x,y,z,6);}}
+    for(let k=RK.length-1;k>=0;k--){const r=RK[k];r.t+=dt;r.x+=r.vx*dt;r.y+=r.vy*dt;r.z+=r.vz*dt;r.m.position.set(r.x,r.y,r.z);
+      FIRE.add(r.x,r.y,r.z,-r.vx*.05,0,-r.vz*.05,rnd(.4,.7),rnd(.08,.16),pick([0xffc03a,0xff8a2a]),1,4,.5);SMOKE.add(r.x,r.y,r.z,rnd(-.3,.3),rnd(.2,.6),rnd(-.3,.3),rnd(.6,1),rnd(.8,1.4),0x8a8a8a,.5,-.2,1.2);
+      if(hyp(r.x-T.x,r.z-T.z)<2.8&&abs(r.y-ty)<2.5||r.y<groundH(r.x,r.z)+.2||r.t>2.6)rkBoom(k);}};
+  M.failIf(()=>jumped&&pc.dead,'The other racers blew you up for jumping the start');
   M.obj=r.n;M.count=()=>`Checkpoint ${pci} / ${cps.length-1} · Position ${1+rivals.filter(c=>prog(c,c.cpi)>prog(PL.car||c,pci)).length} / 4`;
   M.failIf(()=>!PL.car||PL.car!==pc&&PL.car.dead,'You left your car');
-  await M.until(()=>{const t=cps[pci];M.target={x:t[0],z:t[1]};M.marks=[{x:t[0],z:t[1],c:pci===cps.length-1?0x7aff9a:0xffe07a,r:6,h:.7}];const nx=cps[pci+1];M.blips=[{x:t[0],z:t[1],k:'ring',c:'#ffe07a'}].concat(nx?[{x:nx[0],z:nx[1],k:'ring',c:'#8a7a40'}]:[]);
+  await M.until(()=>{rockets();const t=cps[pci];M.target={x:t[0],z:t[1]};M.marks=[{x:t[0],z:t[1],c:pci===cps.length-1?0x7aff9a:0xffe07a,r:6,h:.7}];const nx=cps[pci+1];M.blips=[{x:t[0],z:t[1],k:'ring',c:'#ffe07a'}].concat(nx?[{x:nx[0],z:nx[1],k:'ring',c:'#8a7a40'}]:[]);
     if(PL.car&&hyp(PL.car.x-t[0],PL.car.z-t[1])<14){pci++;SFX.cp();}if(pci>=cps.length)return true;if(rivals.some(c=>c.cpi>=cps.length)){M.fail('A rival won the race');}return false;});
-  M.count=null;M.marks=[];M.blips=[];M.target=null;rivals.forEach(c=>{c.drive=null;c.ai='dazed';c.daze=1e9;});}
+  M.count=null;M.marks=[];M.blips=[];M.target=null;for(let k=RK.length-1;k>=0;k--){scene.remove(RK[k].m);}RK.length=0;rivals.forEach(c=>{c.drive=null;c.ai='dazed';c.daze=1e9;});}
 
 /* ---------- jobs: taxi, vigilante, courier ---------- */
 let JOB=null;

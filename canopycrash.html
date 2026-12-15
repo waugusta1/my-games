@@ -1717,12 +1717,12 @@ function showMap(){G.mode='map';uiScreen='map';G.attW=mapW;setPlayUI(false);show
       ${boss?`<path d="M-16 6l4-16 8 9 4-13 4 13 8-9 4 16z" fill="${s.done?'#c0392b':'#e8b830'}" stroke="#2a1406" stroke-width="2.5" stroke-linejoin="round"/>`:`<text y="9" text-anchor="middle" font-family="Trebuchet MS,sans-serif" font-weight="900" font-size="24" fill="${s.done?'#5a2a06':'#fff3dc'}">${l.id.split('-')[1]}</text>`}
       ${full?`<circle cx="24" cy="-24" r="12" fill="#2aa36a" stroke="#06321e" stroke-width="3"/><path d="M18 -24l4 4 8-8" stroke="#fff" stroke-width="3" fill="none"/>`:''}
       ${open?'':`<g transform="translate(0 -2)"><rect x="-11" y="-6" width="22" height="18" rx="4" fill="#2a1406"/><path d="M-6 -6v-5a6 6 0 0 1 12 0v5" stroke="#2a1406" stroke-width="4" fill="none"/></g>`}</g>`;});
-  // Tía Rosa's stand on every map
+  // Doña Chela's stand on every map
   const sx=W*.66,sy=H*.86;
   M.innerHTML=`<svg id="mapsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${mapArt(mapW,W,H)}<path d="${path}" stroke="#2a1406" stroke-width="18" fill="none" stroke-linecap="round" opacity=".55"/><path d="${path}" stroke="#f3dcb8" stroke-width="7" fill="none" stroke-dasharray="2 18" stroke-linecap="round"/>${nodes}
     <g class="node" data-shop="1" transform="translate(${sx} ${sy})" filter="url(#sh)"><rect x="-56" y="-46" width="112" height="70" rx="8" fill="#8f5524" stroke="#2a1406" stroke-width="4"/><path d="M-66 -40l66-34 66 34z" fill="#c0392b" stroke="#2a1406" stroke-width="4" stroke-linejoin="round"/><path d="M-44 -40l11-17M-10 -40l5-20M24 -40l-4-18M50 -40l-12-14" stroke="#fff3dc" stroke-width="5"/><rect x="-44" y="-20" width="88" height="22" rx="4" fill="#fff0b0"/><text y="-3" text-anchor="middle" font-family="Trebuchet MS,sans-serif" font-weight="900" font-size="15" fill="#5a2a06">TÍA ROSA</text></g></svg>
     <div id="maptop"><button class="wb small noleaf" id="mBack" aria-label="Back">${BACKI}Back</button><button class="arrow" id="mPrev" aria-label="Previous world">${BACKI}</button><div id="wname"><span><b>World ${mapW+1}: ${WORLDS[mapW].n}</b><small>${worldStats(mapW)}</small></span></div><button class="arrow" id="mNext" aria-label="Next world">${RIGHTI}</button><div id="wallet"></div></div>
-    <div id="mapbot"><button class="wb small" id="mShop">Tía Rosa's stand</button><button class="wb small" id="mRec">Records</button><button class="wb small noleaf" id="mHub">${HUBI}Go back to games</button></div>`;
+    <div id="mapbot"><button class="wb small" id="mShop">Doña Chela's stand</button><button class="wb small" id="mRec">Records</button><button class="wb small noleaf" id="mHub">${HUBI}Go back to games</button></div>`;
   $('wallet').append(cacaoIcon(28),document.createTextNode(SV.wallet));
   $('mPrev').disabled=mapW===0;$('mNext').disabled=mapW===3||!worldOpen(mapW+1);
   $('mPrev').onclick=()=>{mapW=Math.max(0,mapW-1);showMap();};$('mNext').onclick=()=>{if(worldOpen(mapW+1)){mapW++;showMap();}};
@@ -1740,7 +1740,7 @@ function showCard(id){cardLv=id;const l=LEVELS[LVI[id]],s=SV.lv[id]||{},inf=leve
 function playLevel(id){show('map',false);show('title',false);show('ov',false);releaseAll();setPlayUI(true);startLevel(id);}
 function pctDone(){let tot=0,got=0;for(const l of LEVELS){const s=SV.lv[l.id]||{};tot++;if(s.done)got++;if(l.boss)continue;const inf=levelInfo(l.id);tot+=5+inf.hasJade+inf.nBonus;for(let i=0;i<5;i++)if((s.letters||0)&(1<<i))got++;if(s.jade)got++;got+=Math.min(inf.nBonus,(s.bonus||[]).length);}return Math.floor(got/tot*100);}
 
-/* ---------- Tía Rosa's stand ---------- */
+/* ---------- Doña Chela's stand ---------- */
 const SHOP=[
   {k:'heart',n:'Extra heart',d:'Start every level with one more heart.',cost:[150,400],max:2},
   {k:'magnet',n:'Cacao magnet',d:'Cacao floats to you from close by.',cost:[250],max:1},
@@ -1760,7 +1760,7 @@ function itemIcon(it){const c=mkCanvas(148,148),g=c.getContext('2d');g.scale(2,2
   return c;}
 function owned(it){if(it.hat)return SV.shop.hats.includes(it.hat);return (SV.shop[it.k]||0)>=it.max;}
 function priceOf(it){if(it.hat)return it.cost[0];return it.cost[Math.min(it.cost.length-1,SV.shop[it.k]||0)];}
-function showShop(from){const O=$('ov');O.innerHTML=`<div class="panel"><button class="xb" id="shX" aria-label="Close">${XI}</button><canvas id="rosa" width="300" height="300"></canvas><h2>Tía Rosa's stand</h2><p class="sub">"Cacao for cacao, mijo. What will it be?"</p><div class="row" style="margin-bottom:14px"><span class="chip on" id="shW"></span></div><div class="items" id="shI"></div><div class="row" style="margin-top:18px"><button class="wb small noleaf" id="shB">${BACKI}Back to the map</button></div></div>`;
+function showShop(from){const O=$('ov');O.innerHTML=`<div class="panel"><button class="xb" id="shX" aria-label="Close">${XI}</button><canvas id="rosa" width="300" height="300"></canvas><h2>Doña Chela's stand</h2><p class="sub">"Cacao for cacao, mijo. What will it be?"</p><div class="row" style="margin-bottom:14px"><span class="chip on" id="shW"></span></div><div class="items" id="shI"></div><div class="row" style="margin-top:18px"><button class="wb small noleaf" id="shB">${BACKI}Back to the map</button></div></div>`;
   $('shW').append(cacaoIcon(22),document.createTextNode(' '+SV.wallet+' cacao'));drawRosa($('rosa'));
   const I=$('shI');for(const it of SHOP){const own=owned(it),pr=priceOf(it),locked=it.need&&!SV.boss[it.need],wear=it.hat&&SV.hat===it.hat;
     const d=document.createElement('div');d.className='it'+(own?' own':'');d.append(itemIcon(it));const t=document.createElement('div');
