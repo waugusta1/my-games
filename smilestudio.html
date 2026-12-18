@@ -1119,7 +1119,29 @@ function endDay(){scene='lobby';P=null;hideHUD();const d=D.day;const avg=D.res.r
   <div class="row" style="justify-content:center;margin-top:12px">${ok&&d<LASTDAY?`<button class="b p" id="eN">${UI.play} ${d+1>60?'Season 3 day '+(d-59):d+1>MAXDAY?'Season 2 day '+(d+1-MAXDAY):'Day '+(d+1)}</button>`:''}<button class="b${ok?'':' p'}" id="eR">${ok?'Replay day':'Try again'}</button><button class="b" id="eU">${UI.shop} Upgrades</button></div><div class="row" style="justify-content:center;margin-top:10px"><button class="b t" id="eT">${UI.back} Title</button><button class="b t" id="eG">${UI.home} Go back to games</button></div></div>`);
  animStars('dst',st);if(!ok)SFX.fail();
  on('eN',()=>startDay(d+1));on('eR',()=>startDay(d));on('eU',()=>shopMenu(endDayAgain));on('eT',title);on('eG',goHub);
- const sv={d,avg,ok,st,newStars};endDay.last=sv;}
+ const sv={d,avg,ok,st,newStars};endDay.last=sv;if(ok&&d<LASTDAY&&SF('joe'))joeAutoNext(d);}
+/* Super Helper Joe: once the day is done, count down and open the next day on its own. Any tap on the card stops it. */
+function joeAutoNext(d){clearInterval(joeAutoNext.t);const bN=$('eN');if(!bN)return;const lab=bN.innerHTML;let n=5;
+ const row=bN.parentNode;const stay=document.createElement('button');stay.className='b t';stay.id='eStay';stay.textContent='Stay here';row.appendChild(stay);
+ const note=document.createElement('p');note.id='eJoe';note.style.cssText='margin:10px 0 0;font-size:14px;opacity:.85';row.parentNode.insertBefore(note,row);
+ const paint=()=>{note.innerHTML='<b>Super Helper Joe</b> is heading to the next day in <b>'+n+'</b>...';};paint();
+ const stop=()=>{clearInterval(joeAutoNext.t);joeAutoNext.t=0;const e=$('eJoe');if(e)e.remove();const b=$('eStay');if(b)b.remove();};
+ $('ov').querySelectorAll('button').forEach(b=>{if(b.id!=='eStay')b.addEventListener('click',stop,{capture:true});});
+ stay.onclick=()=>{try{SFX.tap();}catch(e){}stop();};
+ joeAutoNext.t=setInterval(()=>{if(!$('eJoe')||scene!=='lobby'||paused){stop();return;}n--;if(n>0){paint();return;}stop();closeOv();startDay(d+1);},1000);}
+/* Super Helper Joe autopilot: when Joe has finished a patient he taps Finish, moves on to the next patient, and runs the whole day.
+   Short pauses let you see each result. Pause or open the shop and he waits. */
+const JAP={k:null,t:0};
+setInterval(()=>{try{
+ if(!SF('joe')||paused||rush||!D||typeof MODE!=='undefined'&&MODE!=='dent'||!$('pm').classList.contains('hid')){JAP.k=null;return;}
+ const vis=id=>{const e=$(id);return e&&e.offsetParent?e:null;},ovOpen=!$('ov').classList.contains('hid'),at=D.day+':'+D.idx;let k=null,w=0,id=null;
+ if(ovOpen){if(vis('okN')){k='okN'+D.day;w=3500;id='okN';}else if(vis('bStart')&&scene==='treat'){k='st'+at;w=1300;id='bStart';}else if(vis('rN')&&scene==='result'){k='rN'+at;w=2600;id='rN';}}
+ else if(scene==='treat'&&P&&P.T&&vis('finB')&&tasksOf(P).every(x=>x[1]>=1)){k='fin'+at;w=900;id='finB';}
+ else if(scene==='lobby'){if(vis('lGo')){k='lGo'+D.day;w=1800;id='lGo';}else if(vis('bGo')){k='bGo'+at;w=1400;id='bGo';}}
+ if(!k){JAP.k=null;return;}
+ if(JAP.k!==k){JAP.k=k;JAP.t=performance.now();return;}
+ if(performance.now()-JAP.t>=w){JAP.k=null;const e=vis(id);if(e)e.click();}
+}catch(e){}},250);
 function endDayAgain(){/* reopen summary after shop */const d=endDay.last;if(!d){title();return;}const dd=d.d;ov(`<div class="card" style="text-align:center;width:min(92vw,500px)"><span class="tag">Day ${dd}</span><h2 style="margin-top:8px">Ready for more?</h2><p class="stat coin" style="justify-content:center">${UI.coin} ${S.coins}</p><div class="row" style="justify-content:center;margin-top:12px">${d.ok&&dd<LASTDAY?`<button class="b p" id="eN">${UI.play} Day ${dd+1}</button>`:''}<button class="b" id="eR">${d.ok?'Replay day':'Try again'}</button><button class="b t" id="eT">${UI.back} Title</button><button class="b t" id="eG">${UI.home} Go back to games</button></div></div>`);on('eN',()=>startDay(dd+1));on('eR',()=>startDay(dd));on('eT',title);on('eG',goHub);}
 /* ----- walk-in rush ----- */
 function startRush(){closeOv();rush={hearts:3,score:0,combo:0,n:0};D=null;S.rushes++;persist();nextRush();}
