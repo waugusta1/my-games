@@ -27,6 +27,9 @@ function csApply(k,v){try{
   if(k==='mg_stats'){const cur=localStorage.getItem(k);if(cur){try{v=JSON.stringify(csDeepMax(JSON.parse(cur),JSON.parse(v)));}catch(e){}}}
   localStorage.setItem(k,v);}catch(e){}}
 
+/* play report: a signed-in device reports to its account's own file */
+function csReport(){try{const a=csGet();let u;if(a&&a.tok&&a.rid)u=SYNC_URL+'?who='+a.rid;else{const w=mgWho();u=w==='main'?SYNC_URL:SYNC_SPLIT?SYNC_URL+'?who='+w:'';}
+  const old=localStorage.getItem('mg_sync')||'';if(u)localStorage.setItem('mg_sync',u);else localStorage.removeItem('mg_sync');if(old!==u)localStorage.removeItem('mg_sync_s3');}catch(e){}}
 let csBusy=null,csNote='';
 async function csPost(body,{keep,ms}={}){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms||25000);
   try{const r=await fetch(CS_URL,{method:'POST',credentials:'omit',redirect:'follow',keepalive:!!keep,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ctl.signal});
@@ -52,7 +55,7 @@ async function csSync(o={}){const a=csGet();if(!a||!a.tok||csBusy)return{ok:0,er
     if(mode!=='device'&&mode!=='cloud')for(const k in H)if(!seen[k]&&!CS_SKIP.test(k)&&H[k]!=='x'){ch[k]={v:null,t:now};}
     const since=mode?0:(a.r||0);
     const res=await csPost({a:'sync',tok:a.tok,since,ch},{keep:o.keep&&size<50000,ms:o.keep?8000:45000});
-    if(!res.ok){if(res.err==='signin'){a.tok='';a.lost=1;csSet(a);}a.err=res.err;a.errT=now;csSet(a);return res;}
+    if(!res.ok){if(res.err==='signin'){a.tok='';a.lost=1;csSet(a);csReport();}a.err=res.err;a.errT=now;csSet(a);return res;}
     const got=res.k||{},undo=mode==='cloud'?{}:null;let applied=0,games=0;
     for(const k in got){if(CS_SKIP.test(k))continue;const cur=csVal(k);if(cur===got[k].v){H[k]=csHash(cur);continue;}
       if(undo&&!(k in undo))undo[k]=(()=>{try{return localStorage.getItem(k);}catch(e){return null;}})();
@@ -61,14 +64,14 @@ async function csSync(o={}){const a=csGet();if(!a||!a.tok||csBusy)return{ok:0,er
     for(const k in H)if(H[k]==='x')delete H[k];
     csSetHashes(H);
     if(undo&&Object.keys(undo).length)await csUndoPut({t:now,email:a.email,k:undo});
-    const b=csGet()||a;b.r=res.r;b.last=Date.now();b.n=res.n;delete b.err;delete b.errT;delete b.lost;delete b.fresh;csSet(b);
-    return{ok:1,applied,games};}
+    const b=csGet()||a;b.r=res.r;b.last=Date.now();b.n=res.n;if(res.rid)b.rid=res.rid;delete b.err;delete b.errT;delete b.lost;delete b.fresh;csSet(b);
+    csReport();return{ok:1,applied,games};}
   finally{csBusy=null;}}
 
 let csTimer=null;
 async function csAuto(){const a=csGet();if(!a||!a.tok||a.fresh||document.hidden)return;const r=await csSync();
   if(r.ok&&r.applied){try{render();}catch(e){}if($('sheet')&&$('sheet').open&&$('csAcc'))openAccount();if(r.games)csToast('Saves updated from your account');}}
-function csStart(){if(csTimer)return;setTimeout(csAuto,1200);csTimer=setInterval(csAuto,90000);
+function csStart(){if(csTimer)return;csReport();setTimeout(csAuto,1200);csTimer=setInterval(csAuto,90000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){const a=csGet();if(a&&a.tok&&!a.fresh)csSync({keep:1});}else csAuto();});
   addEventListener('pagehide',()=>{const a=csGet();if(a&&a.tok&&!a.fresh)csSync({keep:1});});
   addEventListener('online',csAuto);
@@ -123,7 +126,7 @@ async function csVerify(){const i=$('csCode'),c=(i&&i.value||'').replace(/\D/g,'
   openAccount('busy','Signing in...');const r=await csPost({a:'verify',email:csEmail,code:c});
   if(!r.ok){openAccount(r.err==='expired'?'code':'code',[csErr(r.err),1]);return;}
   csWait=0;const own=csKeys().filter(k=>k!=='mg_hub'&&k!=='mg_stats').length;
-  csSet({email:r.email,tok:r.tok,r:0,n:r.n,fresh:1});csSetHashes({});
+  csSet({email:r.email,tok:r.tok,r:0,n:r.n,rid:r.rid,fresh:1});csSetHashes({});csReport();
   if(r.n&&own){blip('up');openAccount('choose');return;}
   await csFirst(r.n?'cloud':'device');}
 async function csFirst(mode){openAccount('busy',mode==='cloud'?'Getting your saves...':'Uploading your saves...');
@@ -131,7 +134,7 @@ async function csFirst(mode){openAccount('busy',mode==='cloud'?'Getting your sav
   const r=await csSync({mode});if(!r.ok){const b=csGet();if(!b||!b.tok){openAccount('out',[csErr(r.err),1]);return;}b.fresh=1;csSet(b);openAccount('retry',[csErr(r.err),1],mode);return;}
   blip('up');if(r.applied){try{sessionStorage.setItem('mg_acct_note',String(Date.now()));}catch(e){}openAccount('busy','Done! Loading your saves...');setTimeout(()=>location.reload(),700);return;}
   openAccount('in',['Signed in. Your saves now sync automatically.']);}
-async function csOut(){const a=csGet();if(a&&a.tok)csPost({a:'out',tok:a.tok},{ms:6000});csSet(null);csSetHashes({});csEmail='';csWait=0;render();openAccount('out',['Signed out. Your saves are still on this device.']);}
+async function csOut(){const a=csGet();if(a&&a.tok)csPost({a:'out',tok:a.tok},{ms:6000});csSet(null);csSetHashes({});csReport();csEmail='';csWait=0;render();openAccount('out',['Signed out. Your saves are still on this device.']);}
 async function csUndo(){const u=await csUndoGet();if(!u)return openAccount('in');for(const k in u.k)csApply(k,u.k[k]);const H=csHashes();for(const k in u.k)delete H[k];csSetHashes(H);await csUndoPut(null);
   openAccount('busy','Putting your old saves back...');await csSync();try{sessionStorage.setItem('mg_acct_note',String(Date.now()));}catch(e){}location.reload();}
 document.addEventListener('click',e=>{const t=e.target,c=s=>t.closest(s);let b;

@@ -6,6 +6,8 @@
  *   POST {a:'verify', email, code}    -> {ok, tok, email}
  *   POST {a:'sync', tok, since, ch}   -> merges ch into the account, returns keys changed since `since`
  *   POST {a:'out', tok}               -> signs this device out
+ * Play reports from a signed-in device use ?who=<account report id> and go to the
+ *   account's own file (the script owner's email keeps "My Games play report.txt").
  * Saves live in the Drive folder "My Games Accounts", one file per account.
  */
 var MAX_ACCOUNTS = 15;
@@ -44,6 +46,13 @@ function report_(e, body) {
   if (body.length > 200000) return ContentService.createTextOutput('no');
   var who = String((e.parameter && e.parameter.who) || '').replace(/[^a-z0-9-]/gi, '').slice(0, 20);
   var name = 'My Games play report' + (who ? ' - ' + who : '') + '.txt';
+  if (/^a-[a-f0-9]{10}$/.test(who)) {
+    /* a signed-in account: the owner's own email keeps the main report, everyone else gets one named after their email */
+    var em = props_().getProperty('rid:' + who);
+    if (!em) return ContentService.createTextOutput('no');
+    var owner = String(Session.getEffectiveUser().getEmail() || '').toLowerCase();
+    name = em === owner ? 'My Games play report.txt' : 'My Games play report - ' + em + '.txt';
+  }
   var files = DriveApp.getFilesByName(name);
   if (files.hasNext()) files.next().setContent(body);
   else DriveApp.createFile(name, body, MimeType.PLAIN_TEXT);
@@ -140,7 +149,18 @@ function verify_(j) {
     props_().setProperty('t:' + tok, email);
   } finally { lock.releaseLock(); }
   var d = load_(email).data;
-  return { ok: 1, tok: tok, email: email, n: Object.keys(d.k).length };
+  return { ok: 1, tok: tok, email: email, n: Object.keys(d.k).length, rid: rid_(email) };
+}
+
+/* public id used only to pick the play report file */
+function rid_(email) {
+  var p = props_(), r = p.getProperty('ridOf:' + email);
+  if (!r) {
+    r = 'a-' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toLowerCase();
+    p.setProperty('ridOf:' + email, r);
+    p.setProperty('rid:' + r, email);
+  }
+  return r;
 }
 
 function signOut_(j) {
@@ -200,6 +220,6 @@ function sync_(j) {
       if (e2.r > since && !(k2 in ch && !back[k2])) res[k2] = { v: e2.v, t: e2.t };
       else if (back[k2]) res[k2] = { v: e2.v, t: e2.t };
     }
-    return { ok: 1, r: d.r, k: res, email: email, n: Object.keys(d.k).length };
+    return { ok: 1, r: d.r, k: res, email: email, n: Object.keys(d.k).length, rid: rid_(email) };
   } finally { lock.releaseLock(); }
 }
