@@ -1,0 +1,2 @@
+mgKeys({extra:'.vMark,[data-go]',help:[['\u2191 \u2190 \u2193 \u2192 W A S D','Move the cursor on the board'],['Space','Pick up a piece, then Space again on the square to move it'],['Mouse','Tap or drag pieces too']]});
+mgKeys.grid({cx:4,cy:6,grid:function(){if(!G||typeof CELL==='undefined')return null;var r=cv.getBoundingClientRect();if(r.width<50)return null;return{x:r.left+FR,y:r.top+FR,cw:CELL,ch:CELL,cols:8,rows:8};}});

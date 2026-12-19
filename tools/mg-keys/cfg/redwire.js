@@ -1,0 +1,2 @@
+mgKeys({items:'.tl[data-t]',help:[['\u2191 \u2190 \u2193 \u2192 W A S D','Move the yellow cursor on the board'],['Space','Use the tool there (hold Space and move to draw wire)'],['1 - 0','Pick a part or tool']]});
+mgKeys.grid({drag:true,grid:function(){if(MODE!=='play'||!B||TESTING||PAUSED)return null;var r=cv.getBoundingClientRect();return{x:r.left+B.ox,y:r.top+B.oy,cw:B.T,ch:B.T,cols:B.C.w,rows:B.C.h};}});
