@@ -905,7 +905,7 @@ function setBack(){if(!BACKC){BACKC=genClient(14,1,false);BACKC.L.bg=THEMES[S.th
 function showTitle(){SCENE='title';hideHUD();setBack();
  const nd=Math.min(60,S.done+1);const e=show(`<div class="screen"><button class="disc back" id="tBack" aria-label="Back to games">${BK}</button>
  <div class="logo"><div>${stk('Skin Deep','g')}</div><div class="s2">${stk('Spa')}</div><p>pop · pull · peel · glow</p></div>
- <div class="menu"><button class="btn" id="tPlay">${S.done?'Play · Day '+nd:'Start'}</button><button class="btn b" id="tFull">Full Facial</button><button class="btn b" id="tZen">Zen Room</button><button class="btn y" id="tShop">Shop</button><button class="btn y" id="tJar">Pore Jar</button><button class="btn w" id="tHelp">How to play</button><button class="btn w" id="tSet">Settings</button></div>
+ <div class="menu"><button class="btn" id="tPlay">${S.done?'Play · Day '+nd:'Start'}</button><button class="btn b" id="tFull">Close-ups</button><button class="btn b" id="tZen">Zen Room</button><button class="btn y" id="tShop">Shop</button><button class="btn y" id="tJar">Pore Jar</button><button class="btn w" id="tHelp">How to play</button><button class="btn w" id="tSet">Settings</button></div>
  <div class="cardR panel"><div class="sub">${LOCS[Math.min(2,Math.floor(S.done/20))].n}</div><div style="margin:6px 0 12px">${stk(S.done+' / 60 days','g',30)}</div>
  <div class="statg"><div class="stat"><b>${Object.values(S.stars).reduce((a,b)=>a+b,0)}</b><small>Stars</small></div><div class="stat"><b>${S.clients}</b><small>Clients</small></div><div class="stat"><b>${jarTotal()>9999?Math.round(jarTotal()/1000)+'k':jarTotal()}</b><small>Pulled</small></div></div>
  <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">${coinsHTML()}<span class="sub">${Object.keys(S.tro).length}/${TRO.length} trophies</span></div></div></div>`);
@@ -917,12 +917,12 @@ function showMap(loc){SCENE='map';hideHUD();setBack();let h='';for(let i=1;i<=20
  bind(e,{'#mBack':showTitle});e.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{AU.click();showMap(+b.dataset.l);});e.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{AU.click();startDay(+b.dataset.d);});}
 
 function startDay(d){DAYN=d;const n=LEG[d]?1:d<=4?1:d<=25?2:3;DAY={d,idx:0,n,res:[]};nextClient();}
-function nextClient(){const C=genClient(DAY.d,DAY.idx,false);C.L.bg=THEMES[S.theme].bg;if(!DAY.free)C.mac=macPlan(C);CL=C;R=C.R;showIntro();}
+function nextClient(){const C=genClient(DAY.d,DAY.idx,false);C.L.bg=THEMES[S.theme].bg;if(DAY.mac)C.mac=macPlan(C);CL=C;R=C.R;showIntro();}
 function concernsOf(C){const c={};for(const o of C.R.items)c[o.t]=(c[o.t]||0)+1;const nm={bh:['Blackheads','#2a1a10'],wh:['Whiteheads','#fbf4e0'],fil:['Clogged pores','#c8b070'],pim:['Pimples','#e0604a'],hair:['Ingrown hairs','#2a2020'],flake:['Dry flakes','#f6efe4']};
  let h='';for(const k in nm)if(c[k])h+=`<span>${IC.dot(nm[k][1])}${nm[k][0]} · ${c[k]}</span>`;if(C.R.gt==='dirtM')h+=`<span>${IC.dot('#d49a84')}Makeup</span>`;if(C.R.gt==='dirtG')h+=`<span>${IC.dot('#c08ae0')}Glitter</span>`;if(C.wantMask)h+=`<span>${IC.dot('#7fa596')}Wants a peel mask</span>`;return h;}
 function showIntro(){SCENE='intro';hideHUD();clearScr();
  const o=ovOpen(`<div style="display:flex;gap:20px;align-items:center"><canvas id="iPort" style="width:190px;height:190px;border-radius:18px;flex:none;border:3px solid #2a170c;background:#e6d6c4"></canvas>
- <div><div class="sub">${DAY.free?'Full Facial':CL.legend?'Legend client · '+CL.legend:'Day '+DAY.d+' · client '+(DAY.idx+1)+' of '+DAY.n}</div><div style="margin:6px 0">${stk(CL.name,CL.legend?'g':'',40)}</div><p style="font-style:italic;margin:4px 0 12px">“${CL.q}”</p><div class="conc">${CL.mac?macConcerns(CL):concernsOf(CL)}</div></div></div>
+ <div><div class="sub">${DAY.free?'Close-ups':CL.legend?'Legend client · '+CL.legend:'Day '+DAY.d+' · client '+(DAY.idx+1)+' of '+DAY.n}</div><div style="margin:6px 0">${stk(CL.name,CL.legend?'g':'',40)}</div><p style="font-style:italic;margin:4px 0 12px">“${CL.q}”</p><div class="conc">${CL.mac?macConcerns(CL):concernsOf(CL)}</div></div></div>
  <div class="row"><button class="btn w" id="iBack">Back</button><button class="btn" id="iGo">Start</button></div>`,()=>DAY.free?showTitle():showMap(Math.floor((DAY.d-1)/20)));
  const c=o.querySelector('#iPort'),d=2;c.width=190*d;c.height=190*d;const g=c.getContext('2d');g.scale(d,d);const bg=CL.L.bg;const q=g.createLinearGradient(0,0,0,190);q.addColorStop(0,bg[0]);q.addColorStop(1,bg[1]);g.fillStyle=q;g.fillRect(0,0,190,190);drawPortrait(g,CL.L,95,104,84,{});
  setTimeout(()=>{if(SCENE==='intro')prepFace(CL);},60);
@@ -1007,7 +1007,7 @@ $('zIn').onclick=()=>{AU.click();zoomAt(CAM.z*1.4,W/2,H/2);};$('zOut').onclick=(
 function openSettings(){const o=ovOpen(`<div>${stk('Settings','g',40)}</div><div class="tog">Sound effects<button class="sw${S.snd?' on':''}" id="sS" aria-label="Sound"></button></div><div class="tog">Music<button class="sw${S.mus?' on':''}" id="sM" aria-label="Music"></button></div><div class="row"><button class="btn" id="sX">Done</button></div>`);
  bind(o,{'#sS':e=>{S.snd=S.snd?0:1;e.currentTarget.classList.toggle('on',!!S.snd);AU.setSnd();save();},'#sM':e=>{S.mus=S.mus?0:1;e.currentTarget.classList.toggle('on',!!S.mus);AU.init();AU.music();save();},'#sX':()=>o.remove()});}
 function openHelp(){let h='';for(const id of TOOL_ORDER){const on=S.done+1>=UNL[id];h+=`<div style="display:flex;gap:12px;align-items:center;padding:6px 0;border-bottom:2px solid rgba(240,192,96,.25);${on?'':'opacity:.5'}"><canvas data-i="${id}" style="width:52px;height:52px;border-radius:50%;flex:none;background:radial-gradient(circle at 40% 32%,#fffaf2,#ead9c4 65%,#c9ab88);border:3px solid #2a170c"></canvas><p style="font-size:15px">${on?TIPS[id]:'<b>'+TOOLDEF[id].n+'</b> unlocks on day '+UNL[id]+'.'}</p></div>`;}
- const o=ovOpen(`<div>${stk('How to play','g',40)}</div><p><b style="color:#ffd84a">Career:</b> every client gets close-up treatments. Hook ingrown hairs and nose filaments with the loop and pull them out slowly (watch the pull speed bar or they snap), vacuum blackheads off the nose, scrape out clogged pores, and peel pore strips. Hurt them too much and the comfort bar runs out: they walk out!</p><p><b style="color:#ffd84a">Full Facial:</b> clean a whole face: wash, steam, pull blackheads, pop pimples, pluck hairs, peel a mask, moisturize. Two fingers zoom in.</p><div class="scroll" style="max-height:44vh">${h}</div><div class="row"><button class="btn" id="hX">Got it</button></div>`);
+ const o=ovOpen(`<div>${stk('How to play','g',40)}</div><p>Each client lies back while you clean their whole face. Follow the plan: wash, steam, pull every blackhead, pop pimples, pluck hairs, peel a mask if they asked for one, then moisturize. <b style="color:#ffd84a">Two fingers zoom in</b> and move around. Press too hard or squeeze a closed pimple and they flinch. If the green comfort bar runs out, they walk out!</p><p><b style="color:#ffd84a">Close-ups</b> (extra mode): hook ingrown hairs and nose filaments with the loop, vacuum blackheads, scrape pores and peel pore strips. It does not change your career.</p><div class="scroll" style="max-height:44vh">${h}</div><div class="row"><button class="btn" id="hX">Got it</button></div>`);
  o.querySelectorAll('[data-i]').forEach(c=>{toolIcon(c.dataset.i,c);c.style.width='52px';c.style.height='52px';});bind(o,{'#hX':()=>o.remove()});}
 
 /* ---------- shop ---------- */
@@ -1353,7 +1353,7 @@ toolIcon=function(id,cvs){if(!['loop','vac','scraper','strip'].includes(id))retu
   for(let i=0;i<4;i++)worm(g,-14+i*9,15,1.6,6,2.6,'#e2c886','#3a2618',i,.2,false);g.restore();}
  else{g.save();g.translate(5,10);g.scale(.86,.86);stripShape(g,4,6,60,46,0,{press:new Float32Array(960)},0);g.restore();g.strokeStyle='#2a170c';g.lineWidth=0;}};
 
-function startFull(){DAY={d:Math.max(1,Math.min(60,S.done+1)),idx:0,n:1,res:[],free:1};DAYN=DAY.d;nextClient();}
+function startFull(){DAY={d:Math.max(1,Math.min(60,S.done+1)),idx:0,n:1,res:[],free:1,mac:1};DAYN=DAY.d;nextClient();}
 {const od=window.onDown,ou=window.onUp,orz=window.onResized;
  window.onDown=p=>{if(SCENE==='macro'){macDown(p);return;}od(p);};
  window.onUp=p=>{if(SCENE==='macro'){macUp(p);return;}ou(p);};
