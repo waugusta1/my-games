@@ -522,7 +522,7 @@ let G=null;/* current day state */
 function newDay(day,endless){const si=endless?Math.max(0,Math.min(2,spotOf(S.day))):spotOf(day);const sp=SPOTS[si];
  const dur=endless?99999:100+si*14+Math.min(14,day%15);const dishes=DISHES.filter(d=>d.d<=(endless?Math.max(1,S.day-1):day));
  const avg=dishes.filter(d=>!d.drink).reduce((a,d)=>a+d.p,0)/Math.max(1,dishes.filter(d=>!d.drink).length);
- const interval=Math.max(4.3,8.2-day*.09-si*.4);const est=(dur*.8/interval+dur*.2/(interval*.62));const dav=dishes.filter(d=>d.drink).reduce((a,d)=>a+d.p,0)/Math.max(1,dishes.filter(d=>d.drink).length);const goal=Math.max(100,Math.round(est*(avg+dav*.38)*sp.mult*(si===0?(day===1?.7:.85):si===1?(day>=22?.64:.75):.55)/10)*10);
+ const interval=Math.max(5.6,10.6-day*.1-si*.45);const est=(dur*.8/interval+dur*.2/(interval*.62));const dav=dishes.filter(d=>d.drink).reduce((a,d)=>a+d.p,0)/Math.max(1,dishes.filter(d=>d.drink).length);const goal=Math.max(100,Math.round(est*(avg+dav*.38)*sp.mult*(si===0?(day===1?.7:.85):si===1?(day>=22?.64:.75):.55)/10)*10);
  G={day,endless:!!endless,si,sp,dur,t:0,interval,next:1.2,cust:[],dishes,goal,earn:0,tips:0,served:0,walk:0,perfect:0,
   fry:[],press:null,grill:[],tray:[],plates:[],sel:0,pots:{pinto:{n:6,ref:0},yuca:{n:6,ref:0}},cold:{ensalada:{n:8,ref:0},chicharron:{n:8,ref:0}},pour:null,partial:{},ques:{st:0,lock:0},
   fx:[],float:[],drag:null,done:false,closing:false,vipDone:day%5!==0,rushK:0,mess:0,ended:false,combo:0};
@@ -557,7 +557,7 @@ function makeOrder(){const ds=G.dishes.filter(d=>!d.drink),dr=G.dishes.filter(d=
  if(G.day===1&&!dish&&!drink)dish=ds[0];
  const comps=[];if(dish)comps.push(...dish.c);if(drink)comps.push(...drink.c);return{dish,drink,comps};}
 function spawnCustomer(vip){const free=[0,1,2,3].filter(s=>!G.cust.some(c=>c.slot===s&&c.state!=='leave'));if(!free.length)return false;
- const slot=pick(free),o=makeOrder();let pm=(G.endless?Math.max(22,40-G.t/30):Math.max(24,42-G.day*.3-G.si*2))*patMult();if(o.comps.length>3)pm+=8;if(vip){pm*=.85;}
+ const slot=pick(free),o=makeOrder();let pm=(G.endless?Math.max(30,58-G.t/30):Math.max(34,62-G.day*.36-G.si*3))*patMult();if(o.comps.length>3)pm+=8;if(vip){pm*=.85;}
  const c={p:makePerson(ri(1,99999)),slot,x:1280+X0+120,state:'in',o,pat:pm,pm,vip:vip?pick(VIPS):null,bob:Math.random()*6,blink:0,happy:0,ref:0};
  if(vip){/* VIPs want a big combo */const big=G.dishes.filter(d=>!d.drink).sort((a,b)=>b.c.length-a.c.length)[0];const dr=G.dishes.filter(d=>d.drink);c.o={dish:big,drink:dr.length?pick(dr):null,comps:[...big.c,...(dr.length?[]:[])]};if(c.o.drink)c.o.comps.push(...c.o.drink.c);}
  G.cust.push(c);return true;}
@@ -566,7 +566,7 @@ function addFloat(x,y,txt,col,sz){G.float.push({x,y,txt,col:col||'#fff',t:0,sz:s
 function puff(x,y,n,col,kind){for(let i=0;i<n;i++)G.fx.push({x,y,vx:rnd(-30,30),vy:rnd(-80,-30),l:1,r:rnd(4,9),col:col||'rgba(255,255,255,.5)',k:kind||'steam'});}
 function updateGame(dt){const g=G;if(!g||g.done)return;g.t+=dt;
  /* spawns */
- if(!g.closing){g.next-=dt;const rush=!g.endless&&g.t>g.dur*.42&&g.t<g.dur*.62;if(g.next<=0){if(spawnCustomer(false)){g.next=g.interval*rnd(.75,1.2)*(rush?.62:1)*(g.endless?Math.max(.45,1-g.t/400):1);}else g.next=.8;}
+ if(!g.closing){g.next-=dt;const rush=!g.endless&&g.t>g.dur*.42&&g.t<g.dur*.62;if(g.next<=0){if(spawnCustomer(false)){g.next=g.interval*rnd(.75,1.2)*(rush?.78:1)*(g.endless?Math.max(.45,1-g.t/400):1);}else g.next=.8;}
   if(!g.vipDone&&g.t>g.dur*.5){if(spawnCustomer(true))g.vipDone=true;}
   if(!g.endless&&g.t>=g.dur){g.closing=true;AU.bell();addFloat(640,200,'Closing time!','#ffe58a',44);}}
  if(g.closing&&!g.cust.length&&!g.ended){g.ended=true;setTimeout(endDay,900);}
@@ -578,10 +578,10 @@ function updateGame(dt){const g=G;if(!g||g.done)return;g.t+=dt;
   else if(c.state==='leave'){c.x-=dt*300;}}
  g.cust=g.cust.filter(c=>!(c.state==='leave'&&c.x<-X0-140));
  /* fryer */const fm=fryMult();let hot=0;
- for(let i=0;i<g.fry.length;i++){const f=g.fry[i];if(!f)continue;hot++;f.t+=dt*fm/FRY[f.k];if(f.t>1.6&&!f.burnt){f.burnt=true;AU.bad();puff(basketPos(i,g.fry.length).x,basketPos(i,g.fry.length).y,6,'rgba(60,60,60,.6)','smoke');}
+ for(let i=0;i<g.fry.length;i++){const f=g.fry[i];if(!f)continue;hot++;f.t+=dt*fm/FRY[f.k];if(f.t>2.1&&!f.burnt){f.burnt=true;AU.bad();puff(basketPos(i,g.fry.length).x,basketPos(i,g.fry.length).y,6,'rgba(60,60,60,.6)','smoke');}
   if(lv('chavalo')>=2&&f.t>=.92&&!f.burnt&&f.k!=='plantain1')fryTap(i,true);if(lv('chavalo')>=2&&f.t>=.92&&!f.burnt&&f.k==='plantain1'&&!g.press)fryTap(i,true);}
  if(g.press){if(g.press.anim>0)g.press.anim-=dt;if(lv('press')&&!g.press.smashed){g.press.auto=(g.press.auto||0)+dt;if(g.press.auto>.6)pressTap();}if(g.press&&g.press.smashed&&g.press.anim<=0){const fi=g.fry.indexOf(null);if(fi>=0){g.fry[fi]={k:'plantain2',t:0};g.press=null;AU.fry();}}}
- /* grill */const gm=grillMult();for(let i=0;i<g.grill.length;i++){const m=g.grill[i];if(!m)continue;hot++;const sd=m.up?'b':'a';m[sd]+=dt*gm/GRL[m.k];if(m[sd]>1.75&&!m.burnt){m.burnt=true;AU.bad();const p=grillPos(i);puff(p.x,p.y,7,'rgba(50,50,50,.6)','smoke');}if(Math.random()<dt*3){const p=grillPos(i);puff(p.x+rnd(-20,20),p.y,1,'rgba(255,255,255,.35)');}}
+ /* grill */const gm=grillMult();for(let i=0;i<g.grill.length;i++){const m=g.grill[i];if(!m)continue;hot++;const sd=m.up?'b':'a';m[sd]+=dt*gm/GRL[m.k];if(m[sd]>2.3&&!m.burnt){m.burnt=true;AU.bad();const p=grillPos(i);puff(p.x,p.y,7,'rgba(50,50,50,.6)','smoke');}if(Math.random()<dt*3){const p=grillPos(i);puff(p.x+rnd(-20,20),p.y,1,'rgba(255,255,255,.35)');}}
  AU.sizzle(Math.min(1,hot/5));
  /* pots and cold bar refills */const rs=1+lv('pots')*.5;
  for(const k in g.pots){const p=g.pots[k];if(p.ref>0){p.ref-=dt*rs;if(p.ref<=0){p.ref=0;p.n=6+lv('pots')*3;AU.bell();}}else if(p.n<=0&&lv('chavalo')&&unl(k))p.ref=5;}
@@ -732,8 +732,8 @@ function drawStations(c,t){const g=G;
   if(f){const st=f.burnt?'burnt':f.t<.75?'raw':'gold';const nm=f.k==='plantain1'?'plantain':f.k==='plantain2'?'tostones':f.k;
    if(f.k==='plantain1'){/* chunks of green plantain */for(let k=0;k<3;k++){c.fillStyle=f.burnt?'#3d1f0b':f.t<.75?mix('#d9d58a','#e6b54a',f.t/.75):'#e6a63a';ell(c,b.x-16+k*16,b.y+(k%2?-6:6),11,9);c.fill();c.strokeStyle='rgba(90,60,20,.6)';c.lineWidth=1.5;c.stroke();}}
    else blitFood(c,nm,b.x,b.y,22,f.k==='queso'&&f.t<.75?'raw':st==='burnt'?'burnt':st==='raw'&&nm==='tostones'?'raw':undefined);
-   /* cook ring */const fr=Math.min(1,f.t/1.6);c.lineWidth=6;c.strokeStyle='rgba(0,0,0,.35)';c.beginPath();c.arc(b.x,b.y-38,11,0,7);c.stroke();c.strokeStyle=f.burnt?'#333':f.t<.75?'#f0b32f':f.t<1.35?'#3fb56a':'#e8433a';c.beginPath();c.arc(b.x,b.y-38,11,-Math.PI/2,-Math.PI/2+fr*6.283);c.stroke();
-   if(f.t>=.75&&f.t<1.35&&!f.burnt){c.fillStyle='rgba(120,255,160,'+(.25+.2*Math.sin(t*8))+')';ell(c,b.x,b.y,44,34);c.fill();}
+   /* cook ring */const fr=Math.min(1,f.t/2.1);c.lineWidth=6;c.strokeStyle='rgba(0,0,0,.35)';c.beginPath();c.arc(b.x,b.y-38,11,0,7);c.stroke();c.strokeStyle=f.burnt?'#333':f.t<.75?'#f0b32f':f.t<1.8?'#3fb56a':'#e8433a';c.beginPath();c.arc(b.x,b.y-38,11,-Math.PI/2,-Math.PI/2+fr*6.283);c.stroke();
+   if(f.t>=.75&&f.t<1.8&&!f.burnt){c.fillStyle='rgba(120,255,160,'+(.25+.2*Math.sin(t*8))+')';ell(c,b.x,b.y,44,34);c.fill();}
    if(Math.random()<.3)G.fx.push({x:b.x+rnd(-25,25),y:b.y+rnd(-15,15),vx:0,vy:-30,l:.35,r:2,col:'rgba(255,255,230,.7)',k:'spark'});}}
  /* fryer bins */
  for(const bn of FBIN){const lk=!unl(bn.k==='plantain1'?'tostones':bn.k);c.fillStyle='#6b4423';rr(c,bn.x-32,BINY-28,64,56,8);c.fill();c.strokeStyle='#3d2410';c.lineWidth=2;c.stroke();c.strokeStyle='rgba(0,0,0,.25)';for(let k=1;k<3;k++){c.beginPath();c.moveTo(bn.x-32,BINY-28+k*18);c.lineTo(bn.x+32,BINY-28+k*18);c.stroke();}
