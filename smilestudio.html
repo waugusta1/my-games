@@ -186,7 +186,7 @@ body.doc .tool.glow{animation:dglow 1s ease-in-out infinite}@keyframes dglow{50%
 const SK='smilestudio-v1',MAXDAY=30,LASTDAY=90;
 const DEF={v:1,day:1,cleared:0,stars:{},coins:0,upg:{},book:{},treated:0,best:0,opt:{snd:1,mus:1},seen:{},earned:0,rushes:0,cnt:{},tro:{},daily:null,dailyAll:0,theme:'mint',themes:{mint:1},chillBest:0,staff:{},bud:{},packs:0,lpacks:0,boss:{},zoo:{},sst:{}};
 function clone(o){return JSON.parse(JSON.stringify(o));}
-function load(){try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s&&s.v===1){const o=Object.assign(clone(DEF),s);o.opt=Object.assign({snd:1,mus:1},s.opt||{});o.cnt=o.cnt||{};o.tro=o.tro||{};o.themes=Object.assign({mint:1},o.themes||{});o.staff=o.staff||{};o.bud=o.bud||{};o.boss=o.boss||{};o.zoo=o.zoo||{};o.packs=o.packs||0;o.lpacks=o.lpacks||0;return o;}}catch(e){}return clone(DEF);}
+function load(){try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s&&s.v===1){const o=Object.assign(clone(DEF),s);o.opt=Object.assign({snd:1,mus:1},s.opt||{});o.cnt=o.cnt||{};o.tro=o.tro||{};o.themes=Object.assign({mint:1},o.themes||{});o.staff=o.staff||{};o.bud=o.bud||{};o.boss=o.boss||{};o.zoo=o.zoo||{};o.packs=o.packs||0;o.lpacks=o.lpacks||0;delete o.joe;delete o.smilewide;delete o.staff.joe;if(o.sst)delete o.sst.joe;return o;}}catch(e){}return clone(DEF);}
 let S=load();
 function persist(){try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}}
 addEventListener('pagehide',persist);document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(scene==='treat'&&!paused)pauseMenu();}});
@@ -1040,11 +1040,8 @@ function title(){scene='title';paused=false;P=null;rush=null;D=null;hideHUD();cl
  <div class="row" style="justify-content:center;margin-top:6px"><button class="b" id="tTeam">${UI.team} Staff Room${SF('ayo')?'':' <span class="tag" style="background:#22357e;color:#ffe58a">Super Pro</span>'}</button><button class="b t" id="tHome">${UI.home} Go back to games</button></div></div>`);
  on('tPlay',()=>{if(S.day>LASTDAY)daysMenu();else startDay(S.day);});on('tDays',()=>daysMenu());on('tRush',()=>{if(rd)startRush();});on('tChill',()=>{if(cd)startChill();});on('tDaily',dailyMenu);on('tTro',trophyMenu);on('tBud',budMenu);on('tShop',shopMenu);on('tBook',bookMenu);on('tHelp',()=>helpMenu());on('tSnd',sndMenu);on('tHome',goHub);on('tDoc',docHome);on('tTeam',()=>staffRoom());}
 function goHub(){persist();music('');location.href='index.html';}
-function sndMenu(back,msg){ov(`<div class="card" style="width:min(92vw,460px)"><button class="xb" id="xS">${UI.close}</button><h2>Settings</h2><h3 style="margin:12px 0 0;font-size:17px;color:#12625b">Sound</h3><div class="row" style="margin-top:8px"><button class="b${S.opt.snd?' t':''}" id="sS">${UI.snd(S.opt.snd)} Effects ${S.opt.snd?'on':'off'}</button><button class="b${S.opt.mus?' t':''}" id="sM">${UI.mus(S.opt.mus)} Music ${S.opt.mus?'on':'off'}</button></div>
- <h3 style="margin:16px 0 0;font-size:17px;color:#12625b">Secret code</h3><p style="margin:4px 0 8px">Got a code? Type it here.</p><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="sCode" type="text" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter code" style="flex:1;min-width:0;font:800 18px -apple-system,system-ui,sans-serif;padding:12px 14px;border-radius:14px;border:3px solid #9fd8cd;background:#fff;color:#12625b;letter-spacing:2px;text-transform:uppercase"><button class="b p" id="sGo">Enter</button></div><p id="sMsg" style="min-height:22px;margin:8px 0 0;font-weight:800;color:${msg&&msg[1]?'#12625b':'#c0473a'}">${msg?msg[0]:''}</p></div>`);
- on('xS',()=>{closeOv();if(back)back();});on('sS',()=>{S.opt.snd=S.opt.snd?0:1;persist();sndMenu(back);});on('sM',()=>{S.opt.mus=S.opt.mus?0:1;persist();music(S.opt.mus?musicFor():'');sndMenu(back);});
- const go=()=>{const v=($('sCode').value||'').trim().toUpperCase();if(!v)return;if(v==='JOE'){if(S.joe){sndMenu(back,['Super Helper Joe is already on your team.',1]);return;}S.joe=1;addJoe();persist();try{SFX.done();}catch(e){}checkTrophies();sndMenu(back,['Super Helper Joe unlocked! Hire him in Shop > Team.',1]);}else if(v==='SMILEWIDE'){if(S.smilewide){sndMenu(back,['You already used SMILEWIDE.',1]);return;}S.smilewide=1;S.coins+=15000;persist();try{SFX.coin();SFX.done();}catch(e){}checkTrophies();sndMenu(back,['SMILEWIDE! +15,000 coins.',1]);}else{try{SFX.fail();}catch(e){}sndMenu(back,['That code does not work.',0]);}};
- on('sGo',go);$('sCode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')go();});}
+function sndMenu(back){ov(`<div class="card" style="width:min(92vw,460px)"><button class="xb" id="xS">${UI.close}</button><h2>Settings</h2><h3 style="margin:12px 0 0;font-size:17px;color:#12625b">Sound</h3><div class="row" style="margin-top:8px"><button class="b${S.opt.snd?' t':''}" id="sS">${UI.snd(S.opt.snd)} Effects ${S.opt.snd?'on':'off'}</button><button class="b${S.opt.mus?' t':''}" id="sM">${UI.mus(S.opt.mus)} Music ${S.opt.mus?'on':'off'}</button></div></div>`);
+ on('xS',()=>{closeOv();if(back)back();});on('sS',()=>{S.opt.snd=S.opt.snd?0:1;persist();sndMenu(back);});on('sM',()=>{S.opt.mus=S.opt.mus?0:1;persist();music(S.opt.mus?musicFor():'');sndMenu(back);});}
 function daysMenu(se){se=se||(S.day<=LASTDAY?seasonOf(S.day):3);const s2open=S.cleared>=MAXDAY,s3open=S.cleared>=60;let g='';const a=se===3?61:se===2?MAXDAY+1:1,bnd=se===3?90:se===2?60:MAXDAY;for(let d=a;d<=bnd;d++){const lk=d>Math.min(S.day,LASTDAY);g+=`<button class="dt${lk?' lk':''}${d===S.day?' cur':''}" data-d="${d}" ${lk?'disabled':''}>${lk?UI.lock.replace('<svg','<svg style="width:22px;height:22px"'):(d-a+1)}<span class="st">${lk?'':stars(S.stars[d]||0)}</span></button>`;}
  ov(`<div class="card" style="width:min(94vw,680px)"><button class="xb" id="xD">${UI.close}</button><h2>Clinic days</h2><div class="tabs"><button class="b${se===1?' t':''}" id="se1">Season 1</button><button class="b${se===2?' t':''}" id="se2" ${s2open?'':'disabled'}>${s2open?'':UI.lock} Season 2</button><button class="b${se===3?' t':''}" id="se3" ${s3open?'':'disabled'}>${s3open?'':UI.lock} Season 3</button></div><p>${se===1?`Replay any open day to earn more stars. ${totStars()} of 90 stars.`:se===2?`Harder days with new procedures every few days and emergencies. ${totStars2()} of 90 stars.`:`The master season: aligners, VIP patients and the hardest mixes. ${totStars3()} of 90 stars.`}${s2open?'':' Season 2 opens after day 30.'}${s2open&&!s3open?' Season 3 opens after season 2.':''}</p><div class="dgrid">${g}</div></div>`);on('xD',closeOv);on('se1',()=>daysMenu(1));on('se2',()=>{if(s2open)daysMenu(2);});on('se3',()=>{if(s3open)daysMenu(3);});$('ov').querySelectorAll('.dt[data-d]').forEach(b=>{if(!b.disabled)b.onclick=()=>{SFX.tap();closeOv();startDay(+b.dataset.d);};});}
 function shopMenu(back,tab){tab=tab||shopMenu.tab||'up';shopMenu.tab=tab;const card=x=>{const lv=U(x.k),mx=lv>=x.max,cost=mx?0:x.cost[lv];return`<div class="up"><div class="ic">${x.i()}</div><div class="tx"><b>${x.n}</b><small>${x.d}</small><div class="pips">${Array.from({length:x.max},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div></div><button class="b${!mx&&S.coins>=cost?' p':''}" data-k="${x.k}" ${mx||S.coins<cost?'disabled':''}>${mx?'Max':UI.coin+' '+cost}</button></div>`;};
@@ -1119,29 +1116,7 @@ function endDay(){scene='lobby';P=null;hideHUD();const d=D.day;const avg=D.res.r
   <div class="row" style="justify-content:center;margin-top:12px">${ok&&d<LASTDAY?`<button class="b p" id="eN">${UI.play} ${d+1>60?'Season 3 day '+(d-59):d+1>MAXDAY?'Season 2 day '+(d+1-MAXDAY):'Day '+(d+1)}</button>`:''}<button class="b${ok?'':' p'}" id="eR">${ok?'Replay day':'Try again'}</button><button class="b" id="eU">${UI.shop} Upgrades</button></div><div class="row" style="justify-content:center;margin-top:10px"><button class="b t" id="eT">${UI.back} Title</button><button class="b t" id="eG">${UI.home} Go back to games</button></div></div>`);
  animStars('dst',st);if(!ok)SFX.fail();
  on('eN',()=>startDay(d+1));on('eR',()=>startDay(d));on('eU',()=>shopMenu(endDayAgain));on('eT',title);on('eG',goHub);
- const sv={d,avg,ok,st,newStars};endDay.last=sv;if(ok&&d<LASTDAY&&SF('joe'))joeAutoNext(d);}
-/* Super Helper Joe: once the day is done, count down and open the next day on its own. Any tap on the card stops it. */
-function joeAutoNext(d){clearInterval(joeAutoNext.t);const bN=$('eN');if(!bN)return;const lab=bN.innerHTML;let n=5;
- const row=bN.parentNode;const stay=document.createElement('button');stay.className='b t';stay.id='eStay';stay.textContent='Stay here';row.appendChild(stay);
- const note=document.createElement('p');note.id='eJoe';note.style.cssText='margin:10px 0 0;font-size:14px;opacity:.85';row.parentNode.insertBefore(note,row);
- const paint=()=>{note.innerHTML='<b>Super Helper Joe</b> is heading to the next day in <b>'+n+'</b>...';};paint();
- const stop=()=>{clearInterval(joeAutoNext.t);joeAutoNext.t=0;const e=$('eJoe');if(e)e.remove();const b=$('eStay');if(b)b.remove();};
- $('ov').querySelectorAll('button').forEach(b=>{if(b.id!=='eStay')b.addEventListener('click',stop,{capture:true});});
- stay.onclick=()=>{try{SFX.tap();}catch(e){}stop();};
- joeAutoNext.t=setInterval(()=>{if(!$('eJoe')||scene!=='lobby'||paused){stop();return;}n--;if(n>0){paint();return;}stop();closeOv();startDay(d+1);},1000);}
-/* Super Helper Joe autopilot: when Joe has finished a patient he taps Finish, moves on to the next patient, and runs the whole day.
-   Short pauses let you see each result. Pause or open the shop and he waits. */
-const JAP={k:null,t:0};
-setInterval(()=>{try{
- if(!SF('joe')||paused||rush||!D||typeof MODE!=='undefined'&&MODE!=='dent'||!$('pm').classList.contains('hid')){JAP.k=null;return;}
- const vis=id=>{const e=$(id);return e&&e.offsetParent?e:null;},ovOpen=!$('ov').classList.contains('hid'),at=D.day+':'+D.idx;let k=null,w=0,id=null;
- if(ovOpen){if(vis('okN')){k='okN'+D.day;w=3500;id='okN';}else if(vis('bStart')&&scene==='treat'){k='st'+at;w=1300;id='bStart';}else if(vis('rN')&&scene==='result'){k='rN'+at;w=2600;id='rN';}}
- else if(scene==='treat'&&P&&P.T&&vis('finB')&&tasksOf(P).every(x=>x[1]>=1)){k='fin'+at;w=900;id='finB';}
- else if(scene==='lobby'){if(vis('lGo')){k='lGo'+D.day;w=1800;id='lGo';}else if(vis('bGo')){k='bGo'+at;w=1400;id='bGo';}}
- if(!k){JAP.k=null;return;}
- if(JAP.k!==k){JAP.k=k;JAP.t=performance.now();return;}
- if(performance.now()-JAP.t>=w){JAP.k=null;const e=vis(id);if(e)e.click();}
-}catch(e){}},250);
+ const sv={d,avg,ok,st,newStars};endDay.last=sv;}
 function endDayAgain(){/* reopen summary after shop */const d=endDay.last;if(!d){title();return;}const dd=d.d;ov(`<div class="card" style="text-align:center;width:min(92vw,500px)"><span class="tag">Day ${dd}</span><h2 style="margin-top:8px">Ready for more?</h2><p class="stat coin" style="justify-content:center">${UI.coin} ${S.coins}</p><div class="row" style="justify-content:center;margin-top:12px">${d.ok&&dd<LASTDAY?`<button class="b p" id="eN">${UI.play} Day ${dd+1}</button>`:''}<button class="b" id="eR">${d.ok?'Replay day':'Try again'}</button><button class="b t" id="eT">${UI.back} Title</button><button class="b t" id="eG">${UI.home} Go back to games</button></div></div>`);on('eN',()=>startDay(dd+1));on('eR',()=>startDay(dd));on('eT',title);on('eG',goHub);}
 /* ----- walk-in rush ----- */
 function startRush(){closeOv();rush={hearts:3,score:0,combo:0,n:0};D=null;S.rushes++;persist();nextRush();}
@@ -1827,36 +1802,6 @@ addEventListener('resize',()=>{clearTimeout(dTray.t);dTray.t=setTimeout(()=>{if(
 /* ================= TEAM: new staff, Super Pro Ayo and the Staff Room ================= */
 if(!S.sst)S.sst={};
 UI.team='<svg viewBox="0 0 24 24" width="24" height="24"><path d="M8.5 11.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM2.5 19.5c0-3.3 2.7-5.6 6-5.6s6 2.3 6 5.6z" fill="currentColor"/><path d="M16.2 10.6a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4zM15.6 13.1c3.1-.3 6 1.7 6 4.9h-5.3c0-1.9-.3-3.4-.7-4.9z" fill="currentColor" opacity=".65"/></svg>';
-function joeTick(dt,st,say){const jo=SF('joe');if(!jo||!P||!P.T||scene!=='treat')return;st.j=(st.j||0)+dt;if(st.j<[0,1.1,.7,.4,.14][jo])return;st.j=0;const amt=[0,.25,.35,.5,.7][jo];let did=0;
- /* Joe works through the patient's whole treatment, one step at a time, in the same order Ayo would hand you the tools */
- let n=3*jo;for(let i=P.parts.length-1;i>=0&&n>0;i--){if(P.parts[i].k!==4&&P.parts[i].rest){P.parts.splice(i,1);n--;did=1;}}
- const f=ayoNeed();const T=f&&f[2],u=G.u,spark=(t,c)=>{if(t)addPart(4,t.x,TY(t,.5),{r:u*.3,c:c||'#ffd08a'});};
- const dec=(t,k,ev0)=>{t[k]=Math.max(0,t[k]-amt);if(t[k]<.035){t[k]=0;if(ev0)ev(ev0);}};
- if(f&&f[0]!=='mess'){const k=f[0];did=1;
-  if(['plaque','tartar','stain','food','gums','pocket','grow'].includes(k)&&T){const fk=k==='gums'?'gum':k;dec(T,fk,k==='food'?'floss':k==='pocket'?'pocket':k==='grow'?'laser':null);spark(T);}
-  else if((k==='drill'||k==='pull'||k==='growN')&&T){const z=zoneOf(T);P.numb[z]=1;SFX.sting();floatText('Numb',T.x,TY(T,.2),'#cfe8ff');}
-  else if(k==='drillN'&&T){const v=T.cav;v.decay=Math.max(0,v.decay-amt);addPart(1,TX(T,v.u),TY(T,v.v),{vy:-u*2});if(v.decay<=0){v.st=1;SFX.done();floatText('Clean!',TX(T,v.u),TY(T,v.v)-u*.5,'#d9fff4');}}
-  else if(k==='canal'&&T){const v=T.cav;v.filed=Math.min(1,v.filed+amt);if(v.filed>=1){SFX.done();ev('canal');}}
-  else if(k==='fill'&&T){const v=T.cav;v.fill=Math.min(1,v.fill+amt);if(v.fill>=1){v.st=2;v.ex=0;SFX.done();ev('pfill');floatText('Perfect fill',TX(T,v.u),TY(T,v.v)-u*.4,'#d9fff4');}}
-  else if(k==='fillX'&&T){T.cav.ex=Math.max(0,T.cav.ex-amt);if(T.cav.ex<.03)T.cav.ex=0;}
-  else if(k==='cure'&&T){T.cav.cure=Math.min(1,T.cav.cure+amt);if(T.cav.cure>=1){SFX.done();spark(T,'#bfe0ff');}}
-  else if(k==='pullN'&&T){T.wig=Math.min(1,(T.wig||0)+amt);if(T.wig>=1){T.out=1;['plaque','tartar','stain','food','gum','pocket','grow','seal','ven','ali','fl'].forEach(q=>T[q]=0);T.needSeal=T.needVen=T.needAli=T.gemT=T.needBr=0;baseDirty=true;SFX.pop();ev('pull');floatText('Out!',T.x,T.y,'#d9fff4');if(P.implantNeed)T.implant=0;}}
-  else if(k==='chip'&&T){T.crown=Math.min(1,T.crown+amt);if(T.crown>=1){SFX.done();ev('crown');spark(T);}}
-  else if(k==='implant'&&T){T.implant=Math.min(1,T.implant+amt);if(T.implant>=1){SFX.done();ev('crown');spark(T);baseDirty=true;}}
-  else if(k==='whiten'&&T){T.shade=Math.max(.06,T.shade-amt*.5);if(T.shade<=.15)T.shade=.06;T.gel=1;spark(T,'#ffffff');}
-  else if(k==='braces'&&T){T.br=1;SFX.click();if(P.T.filter(q=>q.needBr).every(q=>q.br)){SFX.done();ev('brace');}}
-  else if(k==='fluoride'&&T){T.fl=Math.min(1,T.fl+amt*1.5);}
-  else if(k==='seal'&&T){T.seal=Math.min(1,T.seal+amt);if(T.seal>=1){SFX.done();ev('seal');}}
-  else if(k==='stitch'&&T){T.sti=Math.min(3,T.sti+1);SFX.click();if(T.sti>=3){SFX.done();ev('stitch');}}
-  else if(k==='veneer'&&T){T.ven=Math.min(1,T.ven+amt);if(T.ven>=1){SFX.done();ev('veneer');T.shade=.04;baseDirty=true;spark(T);}}
-  else if(k==='gem'&&T){T.gem=1;T.gemAcc=0;SFX.done();ev('gem');spark(T,'#7fe3ff');}
-  else if(k==='aligner'&&T){T.ali=Math.min(1,T.ali+amt*1.5);if(!P.aliDone&&P.T.filter(q=>q.needAli).every(q=>q.ali>=1)){P.aliDone=1;SFX.done();ev('aligner');}}
-  else if(k==='phones'){P.phones=1;P.comfort=Math.min(100,P.comfort+12);ev('phones');}
-  else if(k==='xray'){if(!(P.xrayT>0)){P.xrayT=1.2;P.scanned=1;SFX.xray();ev('xray');}}
-  else if(k==='tongue'){P.tongue=Math.max(0,P.tongue-amt*.5);if(P.tongue<.03){P.tongue=0;ev('tongue');}}
-  else did=0;
-  if(T&&did&&k!=='braces')P.T.forEach(q=>{if(q.cav&&q.cav.st>=2&&q.cav.ex>0&&q.cav.ex<.03)q.cav.ex=0;});}
- if(did){baseDirty=true;P.idle=0;sst('joe');say('j','Joe: Super Helper on it!');}}
 function sst(k,n){S.sst[k]=(S.sst[k]||0)+(n==null?1:n);}
 STAFF.push(
  {k:'ayo',pro:1,n:'Super Pro Ayo',role:'Chairside assistant',d:'Hands you the exact tool for every step, in the right order. Works in both wings.',lv:['Hands you the next tool a moment after each step','Hands it instantly and shows you where to use it','Tools he hands you work 15% faster'],cost:[800,1600,2800],L:{n:'Ayo',j:'',a:'adult',sk:5,h:'buzz',hc:'black',sh:'#22357e',sx:['loupes','pin']}},
@@ -1865,10 +1810,8 @@ STAFF.push(
  {k:'pepe',n:'Play Helper Pepe',role:'Kids and nervous patients',d:'Kids and nervous patients start calmer. When one gets scared, he puts on a puppet show.',cost:[250,550,950],L:{n:'Pepe',j:'',a:'adult',sk:3,h:'curly',hc:'auburn',sh:'#ffc23d',sx:['nose','bowtie']}},
  {k:'rafa',n:'Lab Tech Rafa',role:'Dental lab',d:'Crowns, veneers, braces, gems and aligners go on 15% faster per level.',cost:[300,650,1100],L:{n:'Rafa',j:'',a:'adult',sk:2,h:'spiky',hc:'black',sh:'#5d6577',sx:['goggles']}},
  {k:'kofi',n:'Paramedic Kofi',role:'Family Clinic',d:'In the Family Clinic, patients lose calm 10% slower per level, even in surgery.',cost:[300,650,1100],L:{n:'Kofi',j:'',a:'adult',sk:4,h:'bald',hc:'black',sh:'#2f6f5a',bd:'beard',sx:['steth']}});
-const JOE={k:'joe',code:1,pro:1,n:'Super Helper Joe',role:'Secret super helper',d:'Does the whole treatment for you: numbing, drilling, fillings, pulling teeth, crowns, braces, cleaning and mess. Level 4 is top speed.',lv:['Works slowly through each step','Works faster','Works fast and never stops','Top speed: whole treatments in seconds'],cost:[500,900,1400,2000],L:{n:'Joe',j:'',a:'adult',sk:3,h:'spiky',hc:'brown',sh:'#ff7a1a',sx:['goggles']}};
-function addJoe(){if(!STAFF.some(x=>x.k==='joe'))STAFF.push(JOE);}if(S.joe)addJoe();
 STAFF[0].role='Chairside suction';STAFF[1].role='Hygienist';STAFF[2].role='Nurse';STAFF[3].role='Front desk';
-const SSTN={joe:n=>`Cleaned ${n} things for you`,ayo:n=>`Handed you ${n} tool${n===1?'':'s'}`,assist:n=>`Cleaned up ${n} messes`,hyg:n=>`Brushed ${n} teeth for you`,nurse:n=>`Held ${n} scared hands`,recep:n=>`Charmed ${n} patients`,steri:n=>`Prepped tools for ${n} visits`,carmen:n=>`Found you ${n} extra seconds`,pepe:n=>`Put on ${n} puppet shows`,rafa:n=>`Made ${n} lab pieces`,kofi:n=>`Steadied ${n} clinic patients`};
+const SSTN={ayo:n=>`Handed you ${n} tool${n===1?'':'s'}`,assist:n=>`Cleaned up ${n} messes`,hyg:n=>`Brushed ${n} teeth for you`,nurse:n=>`Held ${n} scared hands`,recep:n=>`Charmed ${n} patients`,steri:n=>`Prepped tools for ${n} visits`,carmen:n=>`Found you ${n} extra seconds`,pepe:n=>`Put on ${n} puppet shows`,rafa:n=>`Made ${n} lab pieces`,kofi:n=>`Steadied ${n} clinic patients`};
 const DESKP={recep:9,carmen:8,ayo:7,assist:6,nurse:5};
 
 /* ----- drawn extras for staff (loupes, caps, headsets...) ----- */
@@ -1918,7 +1861,6 @@ function staffSpeed(k,handed){return 1+SF('steri')*.05+(LABT.has(k)?SF('rafa')*.
 {const _gd=genDocPatient;genDocPatient=function(day,rid,ck,o){const p=_gd(day,rid,ck,o);const c=SF('carmen');if(c){p.cx=Math.round(p.tmax*c*.08);p.tmax+=p.cx;p.time=p.tmax;}const pp=SF('pepe');if(pp)p.comfort=Math.min(100,p.comfort+(p.L.a==='kid'?6:2)*pp);return p;};}
 staffTick=function(dt){const st=P.st||(P.st={a:0,h:0,n:0,p:4,said:{}});const say=(k,msg)=>{if(!st.said[k]){st.said[k]=1;floatText(msg,G.cx+G.w*.3,G.cy-G.h*.6,'#fff2c9');}};
  const a=SF('assist');if(a){st.a+=dt;if(st.a>=[0,.3,.15,0][a]){st.a=0;let did=0;for(let i=P.parts.length-1;i>=0;i--){const q=P.parts[i];if(q.k!==4&&(q.rest||q.life>.12)){P.parts.splice(i,1);did=1;}}if(did){if(!st.ac||st.ac<=0){sst('assist');st.ac=1.5;}say('a','Lina: suction on!');}}if(st.ac>0)st.ac-=dt;}
- joeTick(dt,st,say);
  const h=SF('hyg');if(h){st.h+=dt;if(st.h>3.2-h*.6){st.h=0;const t=P.T.find(q=>!q.out&&(q.plaque>0||q.stain>0));if(t){t.plaque=Math.max(0,t.plaque-.14*h);t.stain=Math.max(0,t.stain-.08*h);addPart(4,t.x,TY(t,.5),{r:G.u*.25,c:'#fff7c4'});sst('hyg');say('h','Marco: brushing for you!');}}}
  const nu=SF('nurse');st.n-=dt;if(nu&&P.comfort<40&&st.n<=0){st.n=13-nu*2.5;P.comfort=Math.min(100,P.comfort+8+nu*5);sst('nurse');floatText('Elena holds their hand',G.cx-G.w*.3,G.cy-G.h*.6,'#ffe0ea');}
  const pp=SF('pepe');st.p-=dt;if(pp&&(P.L.a==='kid'||P.nerv||P.rid>=200)&&P.comfort<45&&st.p<=0){st.p=15-pp*2.5;P.comfort=Math.min(100,P.comfort+10+pp*3);sst('pepe');floatText('Pepe puts on a puppet show',G.cx,G.cy-G.h*.75,'#fff0b3');try{SFX.done();}catch(e){}}
@@ -1995,7 +1937,7 @@ function drawStaffRoom(c,w,h,t){const th=TH();const g=c.createLinearGradient(0,0
 function staffRoom(back){back=back||(()=>title());cancelAnimationFrame(roomRAF);const hired=STAFF.filter(x=>SF(x.k)).length;
  const card=x=>{const lv=SF(x.k);const n=S.sst[x.k]||0;const tog=x.k==='ayo'&&lv?`<div class="row" style="margin-top:6px;gap:6px"><button class="b sm${ayoOn()?' t':''}" id="srA">${ayoOn()?'On duty':'Off duty'}</button><button class="b sm${S.opt.ayoV!==0?' t':''}" id="srV">${UI.snd(S.opt.ayoV!==0)} Voice ${S.opt.ayoV!==0?'on':'off'}</button></div>`:'';
   const lvl=x.lv?`<div class="lvl">${x.lv.map((q,i)=>`<span class="${i<lv?'on':''}">${i+1}. ${q}</span>`).join('')}</div>`:'';
-  return`<div class="up sr${x.pro?' pro':''}${lv?'':' nh'}"><div class="ic" style="overflow:hidden"><canvas data-sr="${x.k}" width="116" height="116" style="width:58px;height:58px"></canvas></div><div class="tx"><b>${x.L.n}${x.pro?' <span class="tag" style="background:'+(x.code?'#ff7a1a;color:#fff':'#22357e;color:#ffe58a')+';font-size:11px">'+(x.code?'Super Helper':'Super Pro')+'</span>':''} <small class="rl">${x.role||''}</small></b><small>${x.d}</small>${lvl}<div class="pips">${x.cost.map((_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div><small class="sst">${lv?(SSTN[x.k]?SSTN[x.k](n):''):'Hire in the shop: '+UI.coin.replace('<svg','<svg style="width:15px;height:15px;vertical-align:-3px"')+' '+x.cost[0]}</small>${tog}</div></div>`;};
+  return`<div class="up sr${x.pro?' pro':''}${lv?'':' nh'}"><div class="ic" style="overflow:hidden"><canvas data-sr="${x.k}" width="116" height="116" style="width:58px;height:58px"></canvas></div><div class="tx"><b>${x.L.n}${x.pro?' <span class="tag" style="background:#22357e;color:#ffe58a;font-size:11px">Super Pro</span>':''} <small class="rl">${x.role||''}</small></b><small>${x.d}</small>${lvl}<div class="pips">${x.cost.map((_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div><small class="sst">${lv?(SSTN[x.k]?SSTN[x.k](n):''):'Hire in the shop: '+UI.coin.replace('<svg','<svg style="width:15px;height:15px;vertical-align:-3px"')+' '+x.cost[0]}</small>${tog}</div></div>`;};
  ov(`<div class="card" style="width:min(96vw,820px)"><button class="xb" id="xR">${UI.close}</button><h2>Staff Room</h2><p>${hired} of ${STAFF.length} hired. Your team helps in every treatment, and Super Pro Ayo hands you the right tool for each step.</p><canvas id="roomC" style="width:100%;aspect-ratio:820/300;display:block;border-radius:18px;margin-top:8px"></canvas><div class="row" style="justify-content:center;margin-top:10px"><button class="b p" id="srShop">${UI.shop} Hire and train</button></div><div class="sgrid">${STAFF.map(card).join('')}</div></div>`);
  const cn=$('roomC');const r=cn.getBoundingClientRect();const dpr=Math.min(2,devicePixelRatio||1);cn.width=Math.round(r.width*dpr);cn.height=Math.round(r.height*dpr);const c=cn.getContext('2d');
  const frame=()=>{if(!document.body.contains(cn))return;c.setTransform(dpr,0,0,dpr,0,0);drawStaffRoom(c,r.width,r.height,performance.now()/1000);roomRAF=requestAnimationFrame(frame);};frame();
@@ -2003,7 +1945,7 @@ function staffRoom(back){back=back||(()=>title());cancelAnimationFrame(roomRAF);
  const close=()=>{cancelAnimationFrame(roomRAF);closeOv();back();};
  on('xR',close);on('srShop',()=>{cancelAnimationFrame(roomRAF);shopMenu(()=>staffRoom(back),'team');});
  on('srA',()=>{S.opt.ayo=ayoOn()?0:1;persist();staffRoom(back);});on('srV',()=>{S.opt.ayoV=S.opt.ayoV===0?1:0;persist();if(S.opt.ayoV!==0)ayoSay('Voice on. I got you.');else ayoHush();staffRoom(back);});}
-TRO.push(['Super Pro','Hire Super Pro Ayo',()=>SF('ayo')>0,150],['Perfect Handoff','Ayo hands you 300 tools',()=>(S.sst.ayo||0)>=300,300],['Puppet Master','Pepe puts on 25 puppet shows',()=>(S.sst.pepe||0)>=25,150],['Full Staff','Hire all 10 staff',()=>STAFF.every(x=>x.code||SF(x.k)),400],['Legendary Team','Train all 10 staff to the top level',()=>STAFF.every(x=>x.code||SF(x.k)>=3),1500]);
+TRO.push(['Super Pro','Hire Super Pro Ayo',()=>SF('ayo')>0,150],['Perfect Handoff','Ayo hands you 300 tools',()=>(S.sst.ayo||0)>=300,300],['Puppet Master','Pepe puts on 25 puppet shows',()=>(S.sst.pepe||0)>=25,150],['Full Staff','Hire all 10 staff',()=>STAFF.every(x=>SF(x.k)),400],['Legendary Team','Train all 10 staff to the top level',()=>STAFF.every(x=>SF(x.k)>=3),1500]);
 
 /* ================= boot ================= */
 resize();title();requestAnimationFrame(loop);
