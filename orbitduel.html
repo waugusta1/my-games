@@ -253,12 +253,12 @@ h2{font-family:var(--disp);font-weight:400;font-size:44px;margin:0}
   <h1>Orbit<br>Duel</h1>
   <p class="sub">Two comets, one galaxy. Tap <b>your half</b> of the screen to fly off your planet. Grab the stars. Land on your rival's planet to knock them off!</p>
   <span class="lbl">Who's playing?</span>
-  <div class="row"><button class="btn on" data-p="2">👥 2 Players</button><button class="btn ghost" data-p="1">🤖 vs Computer</button></div>
+  <div class="row"><button class="btn on" data-p="2">2 Players</button><button class="btn ghost" data-p="1">vs Computer</button></div>
   <span class="lbl">First to</span>
   <div class="row"><button class="btn ghost" data-g="5">5 stars</button><button class="btn on" data-g="10">10 stars</button><button class="btn ghost" data-g="15">15 stars</button></div>
   <span class="lbl">Power-ups</span>
   <div class="row"><button class="btn on" data-u="1">On</button><button class="btn ghost" data-u="0">Off</button></div>
-  <div class="row"><button class="btn" id="go">Start!</button></div>
+  <div class="row"><button class="btn" id="go">Start!</button><button class="btn ghost" id="mgMus">Music on</button></div>
   <p class="sub" id="wins" style="font-size:14px"></p>
 </div>
 <div id="over" class="ov" hidden>
@@ -426,4 +426,9 @@ window.__od={get s(){return{state,scores:players.map(p=>p.score),flying:players.
 
 });</script>
 
+<script>/*mg-theme*/(function(){var a=null,go=0,K='mg_mus_off_orbitduel';window.MG_MUS=function(v){try{if(v===undefined)return localStorage.getItem(K)!=='1';localStorage.setItem(K,v?'0':'1');}catch(e){return true;}return v;};
+function on(){try{return !!(MG_MUS());}catch(e){return true;}}
+function tick(){if(!go)return;var w=on()&&!document.hidden;if(w){if(!a){a=new Audio('music/g/orbitduel-1.mp3');a.loop=true;a.volume=.2;}if(a.paused){var p=a.play();if(p&&p.catch)p.catch(function(){});}}else if(a&&!a.paused)a.pause();}
+['pointerdown','keydown'].forEach(function(e){addEventListener(e,function(){go=1;tick();},{capture:true,passive:true});});document.addEventListener('visibilitychange',tick);addEventListener('pagehide',function(){if(a)a.pause();});setInterval(tick,500);
+var b=document.getElementById('mgMus');if(b){var d=function(){b.textContent=MG_MUS()?'Music on':'Music off';};d();b.addEventListener('click',function(){MG_MUS(!MG_MUS());d();tick();});}})();</script>
 </body></html>

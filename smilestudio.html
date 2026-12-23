@@ -534,7 +534,7 @@ const SFX={
 /* music: tracks from the site's music folder */
 const MUS={el:null,cur:''};
 function music(name){const want=S.opt.mus&&name?name:'';if(MUS.cur===want&&MUS.el&&(!want||!MUS.el.paused))return;MUS.cur=want;try{if(MUS.el){MUS.el.pause();MUS.el=null;}if(!want)return;const a=new Audio('music/'+want+'.mp3');a.loop=true;a.volume=.32;MUS.el=a;const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
-function musicFor(){return scene==='treat'||scene==='result'?(rush?(rush.chill?'river_meditation':'rush'):'study_and_relax'):'kalimba_relaxation_music';}
+function musicFor(){return scene==='treat'||scene==='result'?(rush?(rush.chill?'river_meditation':'g/smilestudio-2'):'g/smilestudio-1'):'slice_of_life';}
 /* ================= canvas ================= */
 const cv=$('cv'),ctx=cv.getContext('2d');
 let W=0,H=0,DPR=1,scene='title',paused=false,rush=null,D=null,P=null;
@@ -1852,7 +1852,7 @@ function dERAfter(R,coins){const pts=R.st?Math.round(R.st*100*(1+DR.combo*.25)+R
 {const _u=update;update=function(dt){if(scene==='doc'||scene==='docres'){docUpdate(dt);return;}_u(dt);};
  const _d=draw;draw=function(){if((scene==='doc'||scene==='docres')&&DP){docDraw();return;}_d();};
  const _t=title;title=function(){dSetMode('dent');DP=null;DD=null;DR=null;_t();};
- const _m=musicFor;musicFor=function(){if(MODE==='doc'){if(scene==='doc'||scene==='docres')return DP&&DP.view==='s'?'deep_tones':DR?'rush':'peaceful_days';return'slice_of_life';}return _m();};
+ const _m=musicFor;musicFor=function(){if(MODE==='doc'){if(scene==='doc'||scene==='docres')return DP&&DP.view==='s'?'river_meditation':DR?'g/smilestudio-2':'g/smilestudio-1';return'slice_of_life';}return _m();};
  const _lp=lobbyPeople;lobbyPeople=function(){if(MODE==='doc'&&DD)return DD.list.slice(DD.idx).map(p=>p.rid);return _lp();};
  const _ph=pmHelp;pmHelp=function(){if(MODE!=='doc'){_ph();return;}const r=dReach();$('pm').innerHTML=`<div class="card" style="width:min(94vw,760px)"><button class="xb" id="pX">${UI.back.replace('currentColor','#1f4f99')}</button><h2>How to be the doctor</h2><p>Follow the visit plan. Examine, tap <b>Diagnose</b>, then treat. Pick the tool in the hint, then hold, rub, tap or pull on the glowing spots. Pull things out slowly. In surgery, clamp bleeding fast and use <b>Oxygen</b> if the vital signs drop.</p><div class="hgrid">${DT.map(t=>{const lk=t.day>r;return`<div class="ht${lk?' lk':''}">${ico(t.k)}<div><b>${t.n}</b><small>${lk?'Opens on day '+t.day+'.':t.d}</small></div></div>`;}).join('')}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="b t" id="pB">${UI.back} Back to pause</button></div></div>`;$('pX').onclick=pmMain;$('pB').onclick=pmMain;};}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scene==='doc'&&!paused)pauseMenu();});

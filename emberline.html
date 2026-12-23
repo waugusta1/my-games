@@ -649,7 +649,7 @@ function healFlame(v){B.flame=Math.min(B.flameMax,B.flame+v);FX.push({x:380,y:12
 function startBattle(kind){const m=tideMul();
  B={fl:[{u:[],e:[]},{u:[],e:[]},{u:[],e:[]}],flame:RUN.flame,flameMax:RUN.flameMax,ember:0,emax:3+(has('heart')?1:0),nextE:0,draw:shuf(RUN.deck.map(c=>({id:c.id,up:c.up}))),disc:[],hand:[],sel:-1,busy:false,hold:{},turn:0,kind,waves:mkWaves(kind),wi:0,over:0,first:1};
  scr='battle';$('panel').hidden=false;$('pauseB').hidden=false;$('map').hidden=true;$('title').hidden=true;
- AU.play(kind==='boss'?['epic_boss_battle','strength_of_the_titans']:['night_vigil','land_of_pirates','windy_old_weather','honor_bound']);
+ AU.play(kind==='boss'?['g/emberline-3','g/emberline-3']:['g/emberline-1','g/emberline-2','windy_old_weather','windy_old_weather']);
  spawnWave();if(has('fog'))B.fl[0].e.forEach(e=>e.frost=1);
  startTurn();if(!S.tut){S.tut=1;S.save();help();}}
 function mkWaves(kind){const bi=RUN.bi,pool=['sailor','sailor','crabe','lamprey','witch'];if(bi>=2)pool.push('siren','spawnE');if(bi>=3)pool.push('bknight','priest');if(bi>=6)pool.push('kraken','bknight');
@@ -827,7 +827,7 @@ function help(back){sheet(XB()+`<h2>How to hold the Emberline</h2>
 <p><b>A run</b> is 9 battles. The Bell Hag waits at battle 5 and the Drowned Admiral at battle 9. Between battles you pick new cards and choose your path: shops, the forge, shrines and rest.</p>
 <p><b>Keep going:</b> win to raise the Tide (up to 10), unlock the Saltblood, and level up each house to add its rare cards.</p><div class="row cen"><button class="br" id="hOk">Got it</button></div>`);const f=()=>{if(back)back();else closeSheet();};bind('xC',f);bind('hOk',f);}
 /* ---------- title & run ---------- */
-function title(){scr='title';B=null;$('panel').hidden=true;$('pauseB').hidden=true;$('hand').innerHTML='';$('map').hidden=true;$('title').hidden=false;AU.play(['night_vigil','windy_old_weather','lonely_mountain']);
+function title(){scr='title';B=null;$('panel').hidden=true;$('pauseB').hidden=true;$('hand').innerHTML='';$('map').hidden=true;$('title').hidden=false;AU.play(['g/emberline-1','windy_old_weather','g/emberline-1']);
  const cont=S.run&&S.run.bi;
  $('title').innerHTML=`<div class="logo">Emberline<small>KEEP THE FLAME BURNING</small></div>
  <div style="position:absolute;left:70px;bottom:60px;width:420px" class="plate"><div class="lbl">Lighthouse log</div><p style="margin:6px 0;font-size:16px;color:#e2d8c0">Runs ${S.runs} · Admirals sunk ${S.wins} · Battles won ${S.bw}<br>Highest Tide open: ${S.maxTide}</p>${Object.keys(HOUSES).map(h=>`<div style="font-size:14px;color:#cfc5ac;margin-top:4px">${HOUSES[h].n}: ${S.unl[h]?'level '+hLvl(h):'locked'}</div><div class="prog"><i style="width:${S.unl[h]?Math.min(100,((S.hx[h]||0)%120)/1.2):0}%"></i></div>`).join('')}</div>
@@ -850,7 +850,7 @@ function reward(g){const pl=pool();const ch=[];const w=k=>CARDS[k].r===2?1:CARDS
  $('sh').querySelectorAll('.grid .card').forEach(b=>b.onclick=e=>{e.stopPropagation();RUN.deck.push({id:b.dataset.id,up:0});AU.tone(660,.2,'triangle',.1);after();});bind('skip',after);
  function after(){closeSheet();if(RUN.relicDue){RUN.relicDue=0;relicChoice(()=>mapScreen());}else mapScreen();}}
 function nodeKind(bi){return bi===5||bi===9?'boss':(bi===3||bi===7)?'elite':'fight';}
-function mapScreen(){scr='map';$('panel').hidden=true;$('hand').innerHTML='';$('title').hidden=true;$('pauseB').hidden=false;const M=$('map');M.hidden=false;AU.play(['windy_old_weather','travelers_notebook','night_vigil']);
+function mapScreen(){scr='map';$('panel').hidden=true;$('hand').innerHTML='';$('title').hidden=true;$('pauseB').hidden=false;const M=$('map');M.hidden=false;AU.play(['windy_old_weather','g/emberline-1','g/emberline-1']);
  if(!RUN.opts)RUN.opts=shuf(['shop','forge','rest','shrine','shop','forge']).slice(0,2);if(RUN.bi===1&&!RUN.cleared)RUN.opts=[];
  saveAll();
  const steps=[];for(let i=1;i<=9;i++)steps.push(i);

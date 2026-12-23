@@ -276,10 +276,10 @@ const CLS={
  r:{n:'Rogue',t:'Picks locks, and pockets',hp:26,atk:5,def:1,col:'#3a6a4a',sk:'dash',d:'Strikes first and hits hard from the shadows. Shadow Step jumps past danger and stabs.',unl:'Reach floor 5.'},
  m:{n:'Mage',t:'Reads the dark like a book',hp:22,atk:3,def:0,col:'#6a3a8a',sk:'bolt',d:'Fragile, but Firebolt burns anything in a line from across the room.',unl:'Beat the Bone Warden on floor 5.'}};
 const SKILL={bash:{n:'Shield Bash',cd:6,d:'Hit an adjacent foe for double damage, push it back and stun it for 2 turns.'},dash:{n:'Shadow Step',cd:5,d:'Leap up to 3 tiles toward a foe you can see and strike for triple damage.'},bolt:{n:'Firebolt',cd:4,d:'Burn every foe in a straight line for 8 + level damage.'}};
-const BIOMES=[{n:'The Crypt',fl:['#3a3430','#2e2924'],wa:['#5a5048','#3a332c','#211c18'],fog:'rgba(20,14,10,',lt:'255,170,80',mus:'black_knight'},
- {n:'Fungal Caves',fl:['#283428','#202a20'],wa:['#3e4a34','#2a3424','#141c12'],fog:'rgba(8,16,10,',lt:'140,255,170',mus:'forest_night'},
- {n:'Frozen Halls',fl:['#2c3644','#242c38'],wa:['#5a6a80','#3a4658','#1a2230'],fog:'rgba(8,12,22,',lt:'150,200,255',mus:'cold_journey'},
- {n:'Infernal Depths',fl:['#3a2420','#2c1a16'],wa:['#5a2a20','#3a1a14','#1a0a08'],fog:'rgba(24,6,4,',lt:'255,110,60',mus:'epic_boss_battle'}];
+const BIOMES=[{n:'The Crypt',fl:['#3a3430','#2e2924'],wa:['#5a5048','#3a332c','#211c18'],fog:'rgba(20,14,10,',lt:'255,170,80',mus:'cold_journey'},
+ {n:'Fungal Caves',fl:['#283428','#202a20'],wa:['#3e4a34','#2a3424','#141c12'],fog:'rgba(8,16,10,',lt:'140,255,170',mus:'cold_journey'},
+ {n:'Frozen Halls',fl:['#2c3644','#242c38'],wa:['#5a6a80','#3a4658','#1a2230'],fog:'rgba(8,12,22,',lt:'150,200,255',mus:'g/gloomdeep-1'},
+ {n:'Infernal Depths',fl:['#3a2420','#2c1a16'],wa:['#5a2a20','#3a1a14','#1a0a08'],fog:'rgba(24,6,4,',lt:'255,110,60',mus:'g/gloomdeep-2'}];
 // monsters: hp atk def xp, sp sprite, rng ranged, fast moves twice, fly
 const MON={
  rat:{n:'Giant Rat',hp:6,atk:2,def:0,xp:3,b:0,sp:'rat'},skel:{n:'Skeleton',hp:11,atk:3,def:1,xp:6,b:0,sp:'skel'},bat:{n:'Crypt Bat',hp:5,atk:2,def:0,xp:4,b:0,sp:'bat',fast:1},archer:{n:'Bone Archer',hp:9,atk:3,def:0,xp:7,b:0,sp:'archer',rng:5},
@@ -456,7 +456,7 @@ function heal(n){const P=G.P,b=P.hp;P.hp=Math.min(maxHp(),P.hp+n);if(P.hp>b)floa
 function hurt(n,src){const P=G.P;const d=Math.max(1,n-stat('def')-P.dr);P.hp-=d;SFX.hurt();float(P.x,P.y,'-'+d,'#ff6a5a');shake=5;flash=.5;if(P.hp<=0){P.hp=0;die(src);}}
 function endTurn(){const P=G.P;G.turn++;if(P.cd>0)P.cd--;if(P.regen&&G.turn%6===0)heal(P.regen);if(P.poison>0){P.poison--;P.hp-=1;float(P.x,P.y,'-1','#9aff6a');if(P.hp<=0){P.hp=0;die('poison');return;}}
  computeFOV();
- for(const m of G.mons){if(m.hp<=0)continue;if(canSee(m.x,m.y)){if(!m.aware&&!m.boss&&m.d.sp!=='rat')m.aware=R()<.8?1:0;else m.aware=1;}if(m.boss&&canSee(m.x,m.y)&&!m.seen){m.seen=1;banner(m.d.n);music('epic_boss_battle');}
+ for(const m of G.mons){if(m.hp<=0)continue;if(canSee(m.x,m.y)){if(!m.aware&&!m.boss&&m.d.sp!=='rat')m.aware=R()<.8?1:0;else m.aware=1;}if(m.boss&&canSee(m.x,m.y)&&!m.seen){m.seen=1;banner(m.d.n);music('g/gloomdeep-2');}
   if(!m.aware)continue;if(m.frz>0){m.frz--;continue;}if(m.stun>0){m.stun--;continue;}
   monAct(m);if(!G.alive)return;if(m.d.fast&&m.hp>0&&dist(m,P)>1.5)monAct(m);if(!G.alive)return;}
  G.mons=G.mons.filter(m=>m.hp>0||m.hit>0);computeFOV();if(G.turn%10===0)persist();}
@@ -498,7 +498,7 @@ function ov(h){$('box').innerHTML=h;$('ov').hidden=false;$('box').scrollTop=0;}
 function closeOv(){$('ov').hidden=true;}
 function banner(t){bannerT={t,life:2.6};}
 let bannerT=null,shake=0,flash=0;
-function title(){ST='title';G=null;$('log').innerHTML='';music('black_knight');const r=save.run;
+function title(){ST='title';G=null;$('log').innerHTML='';music('cold_journey');const r=save.run;
  ov(`<div style="text-align:center"><canvas id="tc" width="640" height="240" style="width:320px;height:120px"></canvas><h1>Gloomdeep</h1><p style="font-size:18px;max-width:600px;margin:8px auto 16px">Twenty floors down, the Gloom Maw waits. Take a lantern, choose a path, and come back up with your life.</p>
  <div class="row" style="justify-content:center">${r?`<button class="b hot" id="tC">${I.play} Continue · floor ${r.floor}</button>`:''}<button class="b ${r?'':'hot'}" id="tN">${I.play} New descent</button></div>
  <div class="row" style="justify-content:center;margin-top:12px"><button class="b" id="tR">Records</button><button class="b" id="tH">How to play</button><button class="b" id="tS">Sound: ${save.opt.snd?'on':'off'}</button><button class="b" id="tG">${I.home} Go back to games</button></div></div>`);

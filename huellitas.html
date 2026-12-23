@@ -805,7 +805,7 @@ function showDayIntro(day){newDay(day);const nw=Object.keys(PROB).filter(k=>PROB
  h+='<div class="wait">';G.pats.forEach((p,i)=>{h+=`<div class="wcard ${p.legend?'leg':''}"><canvas data-i="${i}"></canvas><b>${p.pet.name}</b><span>${p.legend?p.legend:spName(p.pet.sp)}</span></div>`;});
  h+=`</div><div class="row"><button class="pb" id="dGo">${IC.paw}Call the first patient</button></div></div></div>`;ui(h);UI.querySelectorAll('canvas[data-i]').forEach(c=>petThumb(c,G.pats[+c.dataset.i].pet,92));
  on('dB',showTitle);on('dGo',()=>startPatient(0));}
-function startPatient(i){G.idx=i;P=G.pats[i];SCENE='exam';PAUSED=false;ui('');HUD.hidden=false;$('#tray').hidden=false;$('#clip').hidden=false;$('#pauseB').innerHTML=IC.pause;$('#pauseB').onclick=()=>{AU.tap();pauseMenu();};buildTray();updClip();HK='';updHUD();AU.music(G.ci===2?'study_and_relax':'happy_whistling_ukulele');
+function startPatient(i){G.idx=i;P=G.pats[i];SCENE='exam';PAUSED=false;ui('');HUD.hidden=false;$('#tray').hidden=false;$('#clip').hidden=false;$('#pauseB').innerHTML=IC.pause;$('#pauseB').onclick=()=>{AU.tap();pauseMenu();};buildTray();updClip();HK='';updHUD();AU.music(G.ci===2?'g/huellitas-1':'g/huellitas-2');
  if(P.pet.sp==='dog')setTimeout(()=>AU.bark(),300);else if(P.pet.sp==='cat')setTimeout(()=>AU.meow(),300);}
 function finishPatient(){if(!P||P.done)return;P.done=true;const p=P;let st=3;if(p.panics>0)st--;if(p.wrong>4)st--;if(p.t>p.par)st--;st=Math.max(1,st);
  let pay=0;for(const q of p.probs)pay+=40*q.steps.length;pay=Math.round(pay*G.cl.mult*(.6+st*.2)+(p.legend?150:0));G.coins+=pay;G.res.push(st);S.coins+=pay;S.rec.earned+=pay;S.rec.pets++;if(st===3)S.rec.perfect++;if(p.legend)S.rec.legend++;

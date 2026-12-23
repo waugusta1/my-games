@@ -284,7 +284,7 @@ h2{font-size:42px;margin:0;font-weight:700}
   <div class="row"><button class="btn on" data-solo="0">Friends</button><button class="btn ghost" data-solo="1">Just me vs CPU frogs</button></div>
   <span class="lbl">Round length</span>
   <div class="row"><button class="btn ghost" data-t="45">45 s</button><button class="btn on" data-t="60">60 s</button><button class="btn ghost" data-t="90">90 s</button></div>
-  <div class="row"><button class="btn" id="go">Start!</button></div>
+  <div class="row"><button class="btn" id="go">Start!</button><button class="btn ghost" id="mgMus">Music on</button></div>
   <p class="sub" id="wins" style="font-size:14px"></p>
 </div>
 <div id="over" class="ov" hidden>
@@ -443,4 +443,9 @@ window.__ff2={get s(){return{state,time,scores:frogs.map(f=>f.score),bugs:bugs.l
 
 });</script>
 
+<script>/*mg-theme*/(function(){var a=null,go=0,K='mg_mus_off_frogfeast';window.MG_MUS=function(v){try{if(v===undefined)return localStorage.getItem(K)!=='1';localStorage.setItem(K,v?'0':'1');}catch(e){return true;}return v;};
+function on(){try{return !!(MG_MUS());}catch(e){return true;}}
+function tick(){if(!go)return;var w=on()&&!document.hidden;if(w){if(!a){a=new Audio('music/pond.mp3');a.loop=true;a.volume=.2;}if(a.paused){var p=a.play();if(p&&p.catch)p.catch(function(){});}}else if(a&&!a.paused)a.pause();}
+['pointerdown','keydown'].forEach(function(e){addEventListener(e,function(){go=1;tick();},{capture:true,passive:true});});document.addEventListener('visibilitychange',tick);addEventListener('pagehide',function(){if(a)a.pause();});setInterval(tick,500);
+var b=document.getElementById('mgMus');if(b){var d=function(){b.textContent=MG_MUS()?'Music on':'Music off';};d();b.addEventListener('click',function(){MG_MUS(!MG_MUS());d();tick();});}})();</script>
 </body></html>

@@ -347,9 +347,9 @@ const BUY=Object.keys(U).filter(k=>U[k].cost<=4);
 const START_UNL=['footman','archer','squire','witch','wolf','skeleton','knight','xbow','duelist','frostmage','bear','ghoul','paladin','captain'];
 const UNL_COST={blademaster:15,archmage:15,griffin:15,lich:15,wyrm:40,warlord:40};
 const CMD={marshal:['Marshal Edric','+1 gold every round.',0],sage:['Sage Maerin','+2 experience every round.',20],hunt:['Huntmistress Ylva','Start with a 2-star Grey Wolf.',30]};
-const CAMP=[{n:'The Bandit Marches',d:'Outlaws and sellswords hold the roads. Their king waits at the end.',pool:['footman','archer','squire','xbow','duelist','knight','blademaster','captain','warlord'],boss:'banditking',bg:['#6a8a3a','#4f6a2a'],mus:['black_knight','behind_the_sword','honor_bound']},
-{n:'The Barrow Wars',d:'The dead march out of the barrows. Something old commands them.',pool:['skeleton','ghoul','witch','skeleton','lich','ghoul','frostmage','lich','archmage'],boss:'bonetyrant',bg:['#5a5a4a','#3e3e32'],mus:['night_in_the_castle','mysterious_lights','deep_tones']},
-{n:'Wyrmfire Pass',d:'Beasts and fire-mages guard the mountain pass of the Wyrm Queen.',pool:['wolf','bear','witch','frostmage','griffin','bear','archmage','wyrm','griffin'],boss:'wyrmqueen',bg:['#8a6a4a','#6a4a30'],mus:['strength_of_the_titans','epic_boss_battle','cold_journey']}];
+const CAMP=[{n:'The Bandit Marches',d:'Outlaws and sellswords hold the roads. Their king waits at the end.',pool:['footman','archer','squire','xbow','duelist','knight','blademaster','captain','warlord'],boss:'banditking',bg:['#6a8a3a','#4f6a2a'],mus:['g/warband-1','adventure','g/warband-1']},
+{n:'The Barrow Wars',d:'The dead march out of the barrows. Something old commands them.',pool:['skeleton','ghoul','witch','skeleton','lich','ghoul','frostmage','lich','archmage'],boss:'bonetyrant',bg:['#5a5a4a','#3e3e32'],mus:['g/warband-3','g/warband-1','adventure']},
+{n:'Wyrmfire Pass',d:'Beasts and fire-mages guard the mountain pass of the Wyrm Queen.',pool:['wolf','bear','witch','frostmage','griffin','bear','archmage','wyrm','griffin'],boss:'wyrmqueen',bg:['#8a6a4a','#6a4a30'],mus:['g/warband-2','g/warband-2','g/warband-3']}];
 const ODDS=[[100,0,0,0],[100,0,0,0],[75,25,0,0],[55,35,10,0],[40,40,18,2],[30,38,27,5],[22,33,35,10],[15,28,40,17]];
 const XPN=[2,4,8,12,20,30,40];
 const STM=[1,1.8,3.2];
@@ -542,7 +542,7 @@ function mkF(b,side,syn,esyn,mult){const d=U[b.u.t],s=b.u.s,m=STM[s-1]*(side?mul
 function startFight(){const r=R_;if(!r.board.length){flash('Drag at least one unit onto your side of the field.');return;}
  const enemy=enemyArmy(r);const ps=synOf(r.board.map(b=>b.u)),es=synOf(enemy.map(b=>b.u));const mult=1+.08*r.c+.12*r.b;
  FT={fs:[],proj:[],fx:[],t:0,done:0,res:null,enemy};for(const b of r.board)FT.fs.push(mkF(b,0,ps,es,1));for(const b of enemy)FT.fs.push(mkF(b,1,es,ps,mult));
- scr='fight';AU.play(CAMP[r.c].mus.concat(['battle_ready']),1);hudFight();AU.noise(.6,.2,500,1,0,'lowpass');AU.tone(196,.5,'sawtooth',.06);}
+ scr='fight';AU.play(CAMP[r.c].mus.concat(['g/warband-2']),1);hudFight();AU.noise(.6,.2,500,1,0,'lowpass');AU.tone(196,.5,'sawtooth',.06);}
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function near(f,side,far){let best=null,bd=far?-1:1e9;for(const o of FT.fs){if(!o.alive||o.side===side)continue;const d=dist(f,o);if(far?d>bd:d<bd){bd=d;best=o;}}return best;}
 function hurt(t,dmg,src,spell){if(!t.alive)return 0;let m=spell?1:100/(100+Math.max(-50,t.arm));let d=dmg*m;if(src&&src.crit&&!spell&&R()<src.crit){d*=1.8;fxText(t.x,t.y-50,'Crit!','#ffd23a');}
@@ -607,7 +607,7 @@ function endFight(){if(!FT||scr!=='fight')return;const r=R_,win=FT.res==='win';c
 function runOver(won){const r=R_;S.run=null;R_=null;S.runs++;let ren=0;const C=CAMP[r.c];
  if(won){const prev=S.won[r.c]||0;S.won[r.c]=Math.max(prev,r.b+1);S.cw++;ren=10+5*r.b;S.ren+=ren;__mgt('w',()=>C.n);__mgt('m','camp');if(prev===0)__mgt('m','crowns');if(r.b>=5){S.b5++;__mgt('m','b5');}}
  else{__mgt('l',()=>C.n+' round '+r.round);}
- S.best[r.c]=Math.max(S.best[r.c]||0,won?16:r.round);persist();AU.play(['honor_bound','heroic_adventure'],1);
+ S.best[r.c]=Math.max(S.best[r.c]||0,won?16:r.round);persist();AU.play(['g/warband-1','adventure'],1);
  sheet(`<h2 class="cen">${won?'Campaign Won!':'Your banner has fallen'}</h2><p class="cen">${won?`${C.n} is free. ${U[C.boss].n} is beaten${r.b?` on Banner ${r.b}`:''}.`:`You held out until round ${r.round} of ${C.n}.`}</p><p class="cen">Renown earned this campaign: <b>${ren+(won?0:0)}</b> bonus · ${S.ren} renown to spend in the Barracks.</p>${won&&r.c<2&&!S.won[r.c+1]?`<p class="cen"><b>${CAMP[r.c+1].n}</b> is now open.</p>`:''}${won?`<p class="cen">Banner ${Math.min(5,r.b+1)} is now open for this campaign: tougher armies, more renown.</p>`:''}<div class="row cen" style="margin-top:12px"><button class="wb red" id="oT">${IC.back} Back to the hall</button><button class="wb" id="oH">${IC.home} Go back to games</button></div>`);
  btn('oT',()=>{closeSheet();title();});btn('oH',goHub);}
 /* ---------- UI ---------- */
@@ -619,7 +619,7 @@ const XB=(id='xC')=>`<button class="x" id="${id}" aria-label="Close">${IC.x}</bu
 function flash(t){const d=document.createElement('div');d.className='tip';d.style.cssText='top:420px;font-size:20px;color:#fff;background:rgba(80,20,10,.85);padding:10px;border-radius:8px;z-index:20';d.textContent=t;st.appendChild(d);setTimeout(()=>d.remove(),1800);}
 function goHub(){save();persist();location.href='index.html';}
 $('pauseB').innerHTML=IC.pause;$('pauseB').onclick=e=>{e.stopPropagation();openPause();};
-function title(){scr='title';$('pauseB').hidden=true;AU.play(['night_in_the_castle','honor_bound','heroic_adventure']);R_=S.run;
+function title(){scr='title';$('pauseB').hidden=true;AU.play(['g/warband-3','g/warband-1','adventure']);R_=S.run;
  UI.innerHTML=`<div id="title"><div class="logo">WARBAND<small>RAISE · MERGE · CONQUER</small></div><div class="row cen">${R_?`<button class="wb red" id="tC">${IC.play} Continue campaign</button>`:''}<button class="wb ${R_?'':'red'}" id="tN">${IC.swords} New campaign</button><button class="wb" id="tB">${IC.tent} Barracks</button><button class="wb" id="tX">${IC.book} Codex</button><button class="wb" id="tS">${IC.spk} Sound</button><button class="wb" id="tH">${IC.home} Go back to games</button></div><p style="font-size:15px;color:#e8d7aa;margin:14px 0 0">Renown: ${S.ren} · Rounds won: ${S.rw} · Campaigns won: ${S.cw}</p></div>`;
  btn('tC',()=>openPlan());btn('tN',()=>newSheet());btn('tB',()=>barracks());btn('tX',()=>codex());btn('tS',()=>soundSheet());btn('tH',goHub);}
 function soundSheet(back){sheet(`${XB()}<h2>Sound</h2><div class="row cen" style="margin-top:12px"><button class="wb" id="sS">${IC.spk} Effects: ${S.opt.sfx?'on':'off'}</button><button class="wb" id="sM">${IC.note} Music: ${S.opt.mus?'on':'off'}</button></div><div class="row cen" style="margin-top:12px"><button class="wb red" id="sB">${IC.back} Back</button></div>`);
@@ -642,7 +642,7 @@ function codex(back){sheet(`${XB()}<h2>Codex</h2><h3>Classes</h3><div class="g2"
  BUY.forEach(k=>{const c=$('cx_'+k);if(c)c.getContext('2d').drawImage(spriteFor(k,0,1),0,0,168,156);});const bk=()=>back?back():closeSheet();btn('xC',bk);btn('cB',bk);}
 function openPause(){if(scr==='title')return;window.PAUSED=true;sheet(`${XB('pX')}<h2 class="cen">Paused</h2><p class="cen">Your campaign is saved at the start of this round.</p><div class="row cen" style="margin-top:12px"><button class="wb red" id="pR">${IC.play} Resume</button><button class="wb" id="pX2">${IC.book} Codex</button><button class="wb" id="pS">${IC.spk} Sound</button><button class="wb" id="pT">${IC.back} Main hall</button><button class="wb" id="pH">${IC.home} Go back to games</button></div>`);
  const res=()=>{window.PAUSED=false;closeSheet();};btn('pX',res);btn('pR',res);btn('pX2',()=>codex(openPause));btn('pS',()=>soundSheet(openPause));btn('pT',()=>{window.PAUSED=false;closeSheet();FT=null;title();});btn('pH',goHub);}
-function openPlan(){scr='plan';closeSheet();$('pauseB').hidden=false;R_=S.run;AU.play(['honor_bound','behind_the_sword','black_knight','night_in_the_castle']);hudPlan();}
+function openPlan(){scr='plan';closeSheet();$('pauseB').hidden=false;R_=S.run;AU.play(['g/warband-1','adventure','g/warband-1','g/warband-3']);hudPlan();}
 function hudTop(r){const nx=XPN[r.lvl-1]||0;return`<div class="ban" style="left:88px">${IC.flag}<span class="v">${r.round}/15<small>ROUND</small></span></div><div class="ban b" style="left:236px">${IC.heart}<span class="v">${Math.max(0,r.hp)}<small>BANNER</small></span></div><div class="ban k" style="left:384px">${IC.coin}<span class="v">${r.gold}<small>GOLD</small></span></div><div class="ban g" style="left:530px">${IC.crown}<span class="v">Lv ${r.lvl}<small>${r.lvl<8?r.xp+' / '+nx+' XP':'MAX'}</small></span></div><div class="ban" style="left:690px;background:linear-gradient(#4a2a14,#2e1a0c)"><span class="v" style="font-size:17px">${CAMP[r.c].n}<small>BANNER ${r.b} · ${CMD[r.cmd][0].toUpperCase()}</small></span></div>`;}
 function synHtml(units){const{cnt,lv}=synOf(units);const ks=Object.keys(CLS).sort((a,b)=>(cnt[b]||0)-(cnt[a]||0));let y=96,h='';for(const k of ks){if(!cnt[k])continue;const c=CLS[k],n=cnt[k];h+=`<div class="syn ${lv[k]?'act':''}" style="top:${y}px"><span class="ic" style="background:${c.c}">${cg(k)}</span><span><b>${c.n}</b> ${n}<div class="pips">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div></span></div>`;y+=56;}if(!h)h=`<div class="syn" style="top:96px;font-size:14px">Field units of the same class together for bonuses.</div>`;return h;}
 function hudPlan(){if(scr!=='plan')return;const r=R_;const xpc=4,rc=2;

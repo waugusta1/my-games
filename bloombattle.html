@@ -441,11 +441,11 @@ h2{font-size:44px;margin:0;font-weight:700}
   <h1><span class="a">Bloom</span><br><span class="b">Battle</span></h1>
   <p class="sub">Each player has a jar. Drag in <b>your jar</b> to aim and let go to drop. Two matching flowers bloom into a bigger one. Big blooms throw <b>weeds</b> into your rival's jar! First jar to overflow loses the round.</p>
   <span class="lbl">Who's playing?</span>
-  <div class="row"><button class="btn on" data-p="2">👥 2 Players</button><button class="btn ghost" data-p="1">🤖 vs Computer</button></div>
+  <div class="row"><button class="btn on" data-p="2">2 Players</button><button class="btn ghost" data-p="1">vs Computer</button></div>
   <div class="row" id="cpuLv" hidden><button class="btn ghost" data-d="0">Easy</button><button class="btn on" data-d="1">Medium</button><button class="btn ghost" data-d="2">Hard</button><button class="btn ghost" data-d="3">Expert</button></div>
   <span class="lbl">Match</span>
   <div class="row"><button class="btn ghost" data-m="1">1 round</button><button class="btn on" data-m="2">First to 2</button><button class="btn ghost" data-m="3">First to 3</button></div>
-  <div class="row"><button class="btn" id="go">Start!</button></div>
+  <div class="row"><button class="btn" id="go">Start!</button><button class="btn ghost" id="mgMus">Music on</button></div>
   <p class="sub" id="wins" style="font-size:14px"></p>
 </div>
 <div id="over" class="ov" hidden>
@@ -640,4 +640,9 @@ mgKeys.every(function(dt){if(!play())return;K.forEach(function(k,i){var j=J[i];i
 
 });</script>
 
+<script>/*mg-theme*/(function(){var a=null,go=0,K='mg_mus_off_bloombattle';window.MG_MUS=function(v){try{if(v===undefined)return localStorage.getItem(K)!=='1';localStorage.setItem(K,v?'0':'1');}catch(e){return true;}return v;};
+function on(){try{return !!(MG_MUS());}catch(e){return true;}}
+function tick(){if(!go)return;var w=on()&&!document.hidden;if(w){if(!a){a=new Audio('music/peaceful_days.mp3');a.loop=true;a.volume=.2;}if(a.paused){var p=a.play();if(p&&p.catch)p.catch(function(){});}}else if(a&&!a.paused)a.pause();}
+['pointerdown','keydown'].forEach(function(e){addEventListener(e,function(){go=1;tick();},{capture:true,passive:true});});document.addEventListener('visibilitychange',tick);addEventListener('pagehide',function(){if(a)a.pause();});setInterval(tick,500);
+var b=document.getElementById('mgMus');if(b){var d=function(){b.textContent=MG_MUS()?'Music on':'Music off';};d();b.addEventListener('click',function(){MG_MUS(!MG_MUS());d();tick();});}})();</script>
 </body></html>

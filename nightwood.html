@@ -4672,9 +4672,9 @@ function update(dt){const r=RUN;const wasNight=isNight();r.t+=dt;
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0;}
  hudT-=dt;if(hudT<=0){hudT=.2;hud();ctxUse();}
  saveT-=dt;if(saveT<=0){saveT=8;saveRun();}}
-function dusk(){const r=RUN;msg('Night '+r.night+' falls');AU.play(['forest_night','the_abyss','night_vigil','mysterious_lights']);AU.tone(196,2,'sine',.06);r.stagGone=0;
+function dusk(){const r=RUN;msg('Night '+r.night+' falls');AU.play(['night_vigil','g/nightwood-2','night_vigil','g/nightwood-2']);AU.tone(196,2,'sine',.06);r.stagGone=0;
  S.best=Math.max(S.best,r.night);S.save();}
-function dawn(){const r=RUN;msg('Dawn of day '+r.day+'. You survived night '+r.night+'.');AU.play(['forest_frolic_loop','peaceful_days','magic_in_the_garden','journey_of_hope']);
+function dawn(){const r=RUN;msg('Dawn of day '+r.day+'. You survived night '+r.night+'.');AU.play(['g/nightwood-3','g/nightwood-1','g/nightwood-1','g/nightwood-1']);
  // badges on surviving a night
  const sv=r.night;window.__mgt&&__mgt('w',()=>'Night '+sv);
  if(sv>=3&&!S.n3){S.n3=1;window.__mgt&&__mgt('m','n3');}if(sv>=30&&!S.n30){S.n30=1;window.__mgt&&__mgt('m','n30');}if(sv>=99&&!S.n99){S.n99=1;window.__mgt&&__mgt('m','n99');winGame();}
@@ -4831,7 +4831,7 @@ function startRun(cont){RUN=cont?S.run:newRun();if(!cont)S.runs++;
  // guard wolves for unrescued kids
  KIDS.forEach((K,i)=>{if(RUN.kids[i]===0){for(let k=0;k<2+(i>1?1:0);k++){const x=Math.cos(K.a)*100+(R()-.5)*8,z=Math.sin(K.a)*100+(R()-.5)*8;const b=spawnBeast(i===3&&k===0?'alpha':'wolf',x,z,1);b.hx=Math.cos(K.a)*100;b.hz=Math.sin(K.a)*100;}}});
  MODE='play';$('title').hidden=true;$('hud').hidden=false;CTL.enabled=true;closeSheet();
- AU.play(isNight()?['forest_night','the_abyss']:['forest_frolic_loop','peaceful_days','magic_in_the_garden']);hud();S.run=RUN;S.save();
+ AU.play(isNight()?['night_vigil','g/nightwood-2']:['g/nightwood-3','g/nightwood-1','g/nightwood-1']);hud();S.run=RUN;S.save();
  if(!S.tut){S.tut=1;S.save();window.PAUSED=true;help();}else msg(cont?'Back at camp':'You wake beside a dying fire');}
 function die(){PL.dead=1;PL.an.play('die',.1,true);AU.tone(110,1.2,'sawtooth',.1,40);const r=RUN;r.lives--;
  setTimeout(()=>{if(r.lives<=0){gameOver('Your last ember went out');return;}
@@ -4847,7 +4847,7 @@ let ta=0;function titleCam(dt){ta+=dt*.07;cam.position.set(Math.cos(ta)*11,3.2,M
  scene.background.set('#0a1208');scene.fog.color.set('#0a1208');scene.fog.near=6;scene.fog.far=50;hemi.intensity=.15;sun.intensity=.1;stars.material.opacity=1;}
 function titleScreen(){MODE='title';RUN=null;$('hud').hidden=true;CTL.enabled=false;window.PAUSED=false;beasts.forEach(b=>scene.remove(b.o));beasts.length=0;items.slice().forEach(removeItem);
  TREES.forEach(t=>{t.down=0;setTree(t);});PL.x=-2.5;PL.z=1.5;PL.o.position.set(PL.x,0,PL.z);PL.o.rotation.y=2;PL.an.play('sit');kids.forEach((k,i)=>{const a=i/4*TAU+.3;k.o.position.set(Math.cos(a)*5.5,0,Math.sin(a)*5.5);k.o.rotation.y=-a-Math.PI/2;k.an.play('sit');k.o.visible=i<2;});
- AU.play(['forest_night','night_vigil']);const cont=S.run;
+ AU.play(['night_vigil','night_vigil']);const cont=S.run;
  $('title').hidden=false;$('title').innerHTML=`<div class="logo">Nightwood<small>KEEP THE FIRE · SURVIVE THE NIGHTS</small></div>
  <div class="felt" style="position:absolute;left:60px;bottom:50px;padding:14px 20px;width:380px;font-size:17px;line-height:1.5">Best: night ${S.best}<br>Forests entered: ${S.runs}<br>${S.kidsAll?'All four children rescued once':'Children still lost in the woods'}</div>
  <div id="tbtn">${cont?`<button class="nb" id="tC">${IC.play} Continue (${cont.t>=DAYLEN?'night '+cont.night:'day '+cont.day})</button>`:''}<button class="nb ${cont?'moss':''}" id="tN">${IC.play} New forest</button><button class="nb moss" id="tHow">How to survive</button><button class="nb moss" id="tH">${IC.home} Go back to games</button></div>`;

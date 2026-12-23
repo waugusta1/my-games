@@ -105,10 +105,10 @@ function fresh(){return{v:1,shards:0,up:{},chars:['mott'],cl:{},blood:0,clears:0
 try{S=JSON.parse(localStorage.getItem(SK)||'null');}catch(e){S=null;}if(!S||S.v!==1)S=fresh();AU.sfx=S.opt.sfx;AU.mus=S.opt.mus;
 function persist(){try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}}
 /* ---------- data ---------- */
-const STAGES=[{n:'Old Chapel Yard',d:'Crumbling headstones behind a chapel nobody visits any more.',min:8,mul:1,ground:['#2a3324','#232b1e','#3a3a2a'],boss:'bride',mus:['night_vigil','forest_night','mysterious_lights']},
-{n:'Weeping Woods',d:'Willows and lost graves. The hounds hunt here.',min:9,mul:1.35,ground:['#1e2a22','#18221c','#2e3426'],boss:'colossus',mus:['forest_night','cold_journey','night_in_the_castle']},
-{n:'Drowned Crypts',d:'Flooded vaults full of the restless dead.',min:10,mul:1.75,ground:['#1c2430','#161c26','#2a3038'],boss:'eater',mus:['the_abyss','deep_tones','aquatic_city_vanished']},
-{n:'The Gravewick',d:'The great candle that keeps the dead awake. Snuff it out.',min:10,mul:2,ground:['#2a1a20','#20141a','#3a2228'],boss:'wick',mus:['epic_boss_battle','strength_of_the_titans','black_knight']}];
+const STAGES=[{n:'Old Chapel Yard',d:'Crumbling headstones behind a chapel nobody visits any more.',min:8,mul:1,ground:['#2a3324','#232b1e','#3a3a2a'],boss:'bride',mus:['forest_night','forest_night','forest_night']},
+{n:'Weeping Woods',d:'Willows and lost graves. The hounds hunt here.',min:9,mul:1.35,ground:['#1e2a22','#18221c','#2e3426'],boss:'colossus',mus:['forest_night','g/gravewick-1','g/gravewick-1']},
+{n:'Drowned Crypts',d:'Flooded vaults full of the restless dead.',min:10,mul:1.75,ground:['#1c2430','#161c26','#2a3038'],boss:'eater',mus:['forest_night','forest_night','forest_night']},
+{n:'The Gravewick',d:'The great candle that keeps the dead awake. Snuff it out.',min:10,mul:2,ground:['#2a1a20','#20141a','#3a2228'],boss:'wick',mus:['g/gravewick-2','g/gravewick-3','g/gravewick-1']}];
 const CHARS={mott:{n:'Gravekeeper Mott',d:'Starts with the Lantern Flame and Bone Spear. Steady and tough.',w:'lantern',cost:0,hp:120,col:'#4a5a3a'},
 ines:{n:'Sister Ines',d:'Starts with the Chapel Bell and Bone Spear. Area +10%.',w:'bell',cost:150,hp:100,col:'#3a3a5a',area:.1},
 crowe:{n:'Old Crowe',d:'Starts with Crow Familiars and Bone Spear. Pickup range +30%.',w:'crows',cost:300,hp:95,col:'#2a2a2a',mag:.3},
@@ -253,7 +253,7 @@ function stepSpawn(dt){const m=G.t/60,st=STAGES[G.stage];const pool=POOLS[Math.m
  while(G.spawnAcc>1){G.spawnAcc--;let tot=pool.reduce((a,p)=>a+p[1],0),x=R()*tot;for(const[p,w]of pool){if(x<w){spawn(p);break;}x-=w;}}
  const mk=Math.floor(m);if(mk>=1&&!G.waveDone[mk]&&G.t-mk*60<1){G.waveDone[mk]=1;const t=pool[0][0];const n=10+mk*3;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;spawn(t,G.x+Math.cos(a)*560,G.y+Math.sin(a)*480);}}
  if(G.t>=G.eliteNext){G.eliteNext+=110;spawn('golem');}
- if(!G.bossOn&&G.t>=st.min*60){G.bossOn=1;spawn(st.boss);G.boss=G.E[G.E.length-1];AU.play(['epic_boss_battle','strength_of_the_titans'],1);banner(ET[st.boss].n+' rises!');AU.tone(70,1.2,'sawtooth',.12,40);}}
+ if(!G.bossOn&&G.t>=st.min*60){G.bossOn=1;spawn(st.boss);G.boss=G.E[G.E.length-1];AU.play(['g/gravewick-2','g/gravewick-3'],1);banner(ET[st.boss].n+' rises!');AU.tone(70,1.2,'sawtooth',.12,40);}}
 /* ---------- weapons ---------- */
 function W(id){return G.w.find(w=>w.id===id);}
 function nearest(x,y,max=1e9){let b=null,bd=max*max;for(const e of G.E){const d=(e.x-x)**2+(e.y-y)**2;if(d<bd){bd=d;b=e;}}return b;}
@@ -325,12 +325,12 @@ function openChest(){G.chest=1;const cs=choices(1,1);const n=G.t>300?2:1;const g
  got.forEach((c,i)=>drawIcon($('chc'+i).getContext('2d'),c.k==='heal'?'heal':c.id,144));btn('cO',()=>{closeSheet();G.chest=0;});}
 /* ---------- run end ---------- */
 function shardsFor(clear){return Math.floor((Math.floor(G.kills/8)+G.shardsGot+Math.floor(G.t/30)+(clear?60*(G.stage+1):0))*(1+.1*metaLv('greed'))*(G.bm?1.5:1));}
-function die(){G.dead=1;AU.tone(220,1,'sawtooth',.1,55);const sh=shardsFor(0);S.shards+=sh;S.runs++;S.totalKills+=G.kills;S.bestKills=Math.max(S.bestKills,G.kills);persist();__mgt('l',()=>STAGES[G.stage].n);AU.play(['night_vigil'],1);
+function die(){G.dead=1;AU.tone(220,1,'sawtooth',.1,55);const sh=shardsFor(0);S.shards+=sh;S.runs++;S.totalKills+=G.kills;S.bestKills=Math.max(S.bestKills,G.kills);persist();__mgt('l',()=>STAGES[G.stage].n);AU.play(['forest_night'],1);
  setTimeout(()=>{sheet(`<h2 class="cen">Your lantern goes out</h2><p class="cen">${STAGES[G.stage].n} · survived ${fmt(G.t)} · ${G.kills} creatures put to rest · level ${G.lv}</p><p class="cen">${IC.shard.replace('<svg','<svg style="width:22px;height:22px;vertical-align:-5px"')} +${sh} shards (you have ${S.shards})</p><p class="cen" style="font-size:15px">Spend shards at the Undertaker to grow stronger for the next night.</p><div class="row cen"><button class="gb hi" id="dA">${IC.play} Try again</button><button class="gb" id="dU">${IC.coffin} Undertaker</button><button class="gb" id="dT">${IC.back} Title</button><button class="gb" id="dH">${IC.home} Go back to games</button></div>`);
   btn('dA',()=>{closeSheet();startRun(G.stage);});btn('dU',()=>{closeSheet();G=null;title();shop();});btn('dT',()=>{closeSheet();G=null;title();});btn('dH',goHub);},1200);}
 function stageClear(){if(!G||G.cleared)return;G.cleared=1;const sh=shardsFor(1);S.shards+=sh;S.runs++;S.totalKills+=G.kills;S.bestKills=Math.max(S.bestKills,G.kills);const first=!S.cl[G.stage];S.cl[G.stage]=1;S.clears++;
  if(first)__mgt('m','clear');__mgt('w',()=>STAGES[G.stage].n+(G.bm?' (Blood Moon)':''));if(G.bm&&G.stage===3&&!S.blood){S.blood=1;__mgt('m','blood');}
- let unl='';if(first&&G.stage<3)unl=`<p class="cen"><b>${STAGES[G.stage+1].n}</b> is now open.</p>`;if(first&&G.stage===3)unl='<p class="cen"><b>Blood Moon</b> is now open: every graveyard again, much harder, with more shards.</p>';persist();AU.play(['heroic_adventure','journey_of_hope'],1);
+ let unl='';if(first&&G.stage<3)unl=`<p class="cen"><b>${STAGES[G.stage+1].n}</b> is now open.</p>`;if(first&&G.stage===3)unl='<p class="cen"><b>Blood Moon</b> is now open: every graveyard again, much harder, with more shards.</p>';persist();AU.play(['g/gravewick-1','g/gravewick-1'],1);
  sheet(`<h2 class="cen">${STAGES[G.stage].n} is at peace</h2><p class="cen">${ET[STAGES[G.stage].boss].n} is laid to rest. ${G.kills} creatures in ${fmt(G.t)}.</p>${unl}<p class="cen">${IC.shard.replace('<svg','<svg style="width:22px;height:22px;vertical-align:-5px"')} +${sh} shards (you have ${S.shards})</p><div class="row cen"><button class="gb hi" id="wN">${IC.play} Choose a graveyard</button><button class="gb" id="wU">${IC.coffin} Undertaker</button><button class="gb" id="wH">${IC.home} Go back to games</button></div>`);
  btn('wN',()=>{closeSheet();G=null;title();stageSheet();});btn('wU',()=>{closeSheet();G=null;title();shop();});btn('wH',goHub);}
 const fmt=t=>Math.floor(t/60)+':'+('0'+Math.floor(t%60)).slice(-2);
@@ -342,7 +342,7 @@ function btn(id,fn){const e=$(id);if(e)e.onclick=ev=>{ev.stopPropagation();AU.to
 const XB=(id='xC')=>`<button class="x" id="${id}" aria-label="Close">${IC.x}</button>`;
 function goHub(){persist();location.href='index.html';}
 $('pauseB').innerHTML=IC.pause;$('pauseB').onclick=e=>{e.stopPropagation();openPause();};
-function title(){scr='title';$('pauseB').hidden=true;AU.play(['night_vigil','forest_night','mysterious_lights']);
+function title(){scr='title';$('pauseB').hidden=true;AU.play(['forest_night','forest_night','forest_night']);
  UI.innerHTML=`<div id="title"><div class="logo">Gravewick<small>KEEP THE LANTERN LIT</small></div><div class="row cen"><button class="gb hi" id="tP">${IC.play} Enter the graveyard</button><button class="gb" id="tU">${IC.coffin} Undertaker</button><button class="gb" id="tC">${IC.grave} Keepers</button><button class="gb" id="tS">${IC.spk} Sound</button><button class="gb" id="tH">${IC.home} Go back to games</button></div><p style="margin-top:10px;color:#cfc6e6;font-size:16px">${IC.shard.replace('<svg','<svg style="width:18px;height:18px;vertical-align:-4px"')} ${S.shards} shards · graveyards cleared: ${Object.keys(S.cl).length} of 4 · most put to rest in one night: ${S.bestKills}</p></div>`;
  btn('tP',stageSheet);btn('tU',shop);btn('tC',keepers);btn('tS',()=>soundSheet());btn('tH',goHub);}
 function stageSheet(){const open=i=>i===0||S.cl[i-1];sheet(`${XB()}<h2>Choose a graveyard</h2><div class="g2">${STAGES.map((s,i)=>`<button class="pk" id="sg${i}" ${open(i)?'':'disabled style="opacity:.45"'} style="margin:0"><span><b>${open(i)?s.n:'Sealed'}</b><small>${open(i)?s.d:'Clear '+STAGES[i-1].n+' first.'}</small><small style="color:#9fd8ff">${open(i)?`Survive ${s.min} minutes, then defeat ${ET[s.boss].n}.`:''}${S.cl[i]?' · cleared':''}</small></span></button>`).join('')}</div>
