@@ -2,7 +2,7 @@
 var ssWorld=(()=>{
 const TD=new TextDecoder();
 const pipe=async(b,s)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer());
-const inflate=(b,f)=>pipe(b,new DecompressionStream(f)),deflate=b=>pipe(b,new CompressionStream('deflate-raw'));
+const ZL=globalThis.ssZlib,inflate=(b,f)=>ZL?ZL.inf(b,f):pipe(b,new DecompressionStream(f)),deflate=b=>ZL?ZL.def(b):pipe(b,new CompressionStream('deflate-raw'));
 /* NBT: longs come back as BigInt, long lists as a view [bytes, offset, count] */
 class N{constructor(u){this.u=u;this.v=new DataView(u.buffer,u.byteOffset,u.byteLength);this.o=0}
  str(){const n=this.v.getUint16(this.o);this.o+=2;const s=TD.decode(this.u.subarray(this.o,this.o+n));this.o+=n;return s}
