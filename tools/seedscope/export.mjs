@@ -1,0 +1,6 @@
+// node export.mjs "<world folder>" out.seedworld   (needs cfg.js + world.js next to it)
+import fs from 'fs';import path from 'path';
+const src=fs.readFileSync('cfg.js','utf8')+fs.readFileSync('world.js','utf8')+fs.readFileSync('rgb.js','utf8');const{ssWorld,ssCfg}=new Function(src+';return{ssWorld,ssCfg}')();
+const W=process.argv[2],files=[];const walk=d=>{for(const e of fs.readdirSync(path.join(W,d),{withFileTypes:true})){const p=d?d+'/'+e.name:e.name;if(e.isDirectory())walk(p);else if(/\.(mca|dat)$/.test(e.name)){const s=fs.statSync(path.join(W,p));files.push({path:p,size:s.size,time:s.mtimeMs,read:async()=>{const b=fs.readFileSync(path.join(W,p));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}})}}};walk('');
+const c=ssCfg(M,GT,WT,MAP);c.log=e=>console.log('bad chunk',e.message);c.full=+(process.argv[4]||1200);let t=Date.now(),l=0;const r=await ssWorld.build(files,c,(p,k)=>{if(Date.now()-l>8000){l=Date.now();fs.writeFileSync('progress.txt',(p*100).toFixed(0)+'% '+k)}});
+fs.writeFileSync(process.argv[3],Buffer.concat(ssWorld.pack(r).map(b=>Buffer.from(b))));const h=r.head;console.log(JSON.stringify({...h,pal:h.pal.length,bio:h.bio.length,tiles:h.tiles.length}),(Date.now()-t)/1000+'s',fs.statSync(process.argv[3]).size/1e6+'MB');fs.writeFileSync('progress.txt','done');
