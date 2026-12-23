@@ -1,1 +1,1 @@
-mgKeys({items:'.tool',help:[['1 - 0','Pick a tool from the drawer'],['Mouse','Use the tool on the pet: tap, hold or rub']]});
+mgKeys({items:'.tool',keys:{Space:{down:function(){var m=runMid();chaseTap(m.x,m.y);},when:function(){return SCENE==='exam'&&P&&P.run&&!PAUSED;}}},help:[['1 - 0','Pick a tool from the drawer'],['Mouse','Use the tool on the pet: tap, hold or rub'],['Space','Grab a pet that ran away']]});
