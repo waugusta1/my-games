@@ -1,5 +1,5 @@
 /* Reads a real Minecraft Java world (1.18 and newer) and keeps what the map needs. Used by the page, and by tools/seedscope/export.mjs */
-const ssWorld=(()=>{
+var ssWorld=(()=>{
 const TD=new TextDecoder();
 const pipe=async(b,s)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer());
 const inflate=(b,f)=>pipe(b,new DecompressionStream(f)),deflate=b=>pipe(b,new CompressionStream('deflate-raw'));
@@ -22,14 +22,14 @@ const build=async(files,cfg,on=()=>{},stop=()=>false)=>{
  const by=n=>files.filter(f=>n.test(f.path)),lv=by(/(^|\/)level\.dat$/).sort((a,b)=>a.path.length-b.path.length)[0];if(!lv)throw Error('nolevel');
  const root=lv.path.slice(0,-9),F=files.filter(f=>f.path.startsWith(root)).map(f=>({...f,path:f.path.slice(root.length)}));
  const L=(await readDat(await lv.read())).Data;let seed=null;const gs=F.find(f=>f.path==='data/minecraft/world_gen_settings.dat');if(gs){const g=await readDat(await gs.read());seed=(g.data||g).seed}else if(L.WorldGenSettings)seed=L.WorldGenSettings.seed;else if(L.RandomSeed!==undefined)seed=L.RandomSeed;if(seed===null||seed===undefined)throw Error('noseed');
- const head={seed:String(seed),name:L.LevelName||'My world',ver:(L.Version&&L.Version.Name)||'',at:Date.now(),pal:['air'],bio:[],tiles:[],base:{}};const pi=new Map([['air',0]]),bi=new Map(),blobs=[];let off=0;const put=b=>{const o=off;blobs.push(b);off+=b.length;return[o,b.length]};
+ const head={seed:String(seed),name:L.LevelName||'My world',ver:(L.Version&&L.Version.Name)||'',at:Date.now(),pal:['air'],bio:[],tiles:[],base:{}};if(cfg.pal){head.pal=cfg.pal.slice();head.bio=cfg.bio.slice()}const pi=new Map(head.pal.map((n,i)=>[n,i])),bi=new Map(head.bio.map((n,i)=>[n,i])),blobs=[];let off=0;const put=b=>{const o=off;blobs.push(b);off+=b.length;return[o,b.length]};
  const pid=n=>{let i=pi.get(n);if(i===undefined){i=head.pal.length;head.pal.push(n);pi.set(n,i)}return i};
  const PL=F.filter(f=>/^(players\/data|playerdata)\/[0-9a-f-]{36}\.dat$/.test(f.path)).sort((a,b)=>(b.time||0)-(a.time||0))[0];if(PL)try{const p=await readDat(await PL.read());head.you={x:Math.floor(p.Pos[0]),y:Math.floor(p.Pos[1]),z:Math.floor(p.Pos[2]),d:/nether/.test(p.Dimension)?-1:/end/.test(p.Dimension)?1:0}}catch(e){}
- const ids=n=>{n=n.replace(/^minecraft:/,'');if(WATER.has(n))return pid('water');const m=cfg.map[n];if(n==='cave_air'||n==='void_air'||m===-1||m===0)return 0;return pid(n)};
+ const ids=n=>{n=n.replace(/^minecraft:/,'');if(WATER.has(n))return pid('water');const m=cfg.map[n];if(n==='cave_air'||n==='void_air'||m===-1||m===0)return 0;return cfg.pal&&!pi.has(n)?pi.get('stone'):pid(n)};
  const isOre=n=>/_ore$|^ancient_debris$/.test(n);const host=n=>HOST[n]||(n.startsWith('deepslate_')?'deepslate':'stone');
  /* the game only writes an entities file next to places it really loaded, so the rest is never opened */
  const jobs=[];for(const D of DIMS)for(const f of F){const m=D.re.exec(f.path);if(!m||(D.no&&D.no.test(f.path))||f.size<20000)continue;const e=f.path.replace(/region\/(r\.[^/]+)$/,'entities/$1'),g=F.find.call(F,q=>q.path===e);if(!g||!g.size)continue;jobs.push({D,f,x:+m[m.length-2],z:+m[m.length-1]})}
- jobs.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));let bad=0,done=0,kept=0;const hot={};
+ jobs.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));if(cfg.part){const[a,b]=cfg.part;const l=jobs.splice(0);jobs.push(...l.filter((_,i)=>i%b===a))}let bad=0,done=0,kept=0;const hot={};const oreC=[];
  for(const J of jobs){if(stop())throw Error('stop');const{D}=J;let buf;try{buf=new Uint8Array(await J.f.read())}catch(e){bad++;continue}const V=new DataView(buf.buffer,buf.byteOffset,buf.byteLength),T=new Map();
   const one=async i=>{const s=(V.getUint32(i*4)>>>8)*4096;if(!s||s+5>buf.length)return;const n=V.getUint32(s),c=buf[s+4];if(c<1||c>3||s+4+n>buf.length){bad++;return}let u=buf.subarray(s+5,s+4+n);try{if(c!==3)u=await inflate(u,c===1?'gzip':'deflate')}catch(e){bad++;return}
    const nb=new N(u),r=nb.root({InhabitedTime:1,status:1,Status:1,sections:2});if(!/full$/.test(r.status||r.Status||'')||!r.sections)return;const t=Number(r.InhabitedTime||0n);if(t<1)return;const full=t>cfg.full;if(D.d<0&&!full)return;
@@ -53,7 +53,6 @@ const build=async(files,cfg,on=()=>{},stop=()=>false)=>{
    head.tiles.push([D.d,tx,tz,a,b,pv[0],pv[1],nf,ns])}
   done++;on(done/jobs.length,kept)}
  for(const d in hot)head.base[d]={x:hot[d][1],z:hot[d][2],h:+(hot[d][0]/72000).toFixed(1)};head.kept=kept;head.bad=bad;if(!kept)throw Error('empty');return{head,blobs}};
-const oreC=[];
 const pack=({head,blobs})=>{const j=new TextEncoder().encode(JSON.stringify(head)),h=new Uint8Array(12);h.set(new TextEncoder().encode('SEEDWRLD'));new DataView(h.buffer).setUint32(8,j.length);return[h,j,...blobs]};
 const open=async b=>{const h=new Uint8Array(await b.slice(0,12).arrayBuffer());if(TD.decode(h.subarray(0,8))!=='SEEDWRLD')throw Error('notours');const n=new DataView(h.buffer).getUint32(8);return{head:JSON.parse(TD.decode(await b.slice(12,12+n).arrayBuffer())),body:b.slice(12+n)}};
 /* one saved tile back into columns */
