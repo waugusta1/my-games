@@ -19,3 +19,8 @@ Minecraft seed map. `seedscope.html` is built from `app/` by `app/build.py` (hea
 - `app/fly.js`: second WebGL canvas, side pictures, sky, movement, collisions, buttons. Put inside app.js at `__FLY__`.
 - World files v2 (`head.v===2`) keep block states ("oak_stairs|facing=east,half=bottom") and small things. Old files still work: stair directions are guessed.
 - export: parts get their own block list, the join step renumbers them.
+
+## Using things in 3D (v225)
+- `app/items.js`: doors, trapdoors, gates, buttons, levers, plates, chests and bells are left out of the big meshes (`D.ia` in vox.js, `items` in the mesh result) and drawn as small moving boxes. Blocks moved by pistons become loose `cubes`: the tile is rebuilt once without them (`holes`), then they slide.
+- `app/redstone.js` (in the first worker): box of 35 blocks round the button. Settles the circuit as saved, flips the source, then acts only on pistons and devices whose power changed. Repeaters have 1 tick, comparators act like repeaters, no observers, no slime blocks, clocks stop at 60 ticks.
+- Changes last until you leave 3D. Nothing is written to the saved copy or to the real world.

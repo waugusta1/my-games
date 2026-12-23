@@ -48,9 +48,11 @@ const vmesh=async m=>{const D=m.dim,X0=m.x*128-8,Z0=m.z*128-8,N=144,NN=N*N;let t
   for(let y=gy+1;y<top;y++){put(0,y,0,lg);if(n==='dark_oak_leaves'||n==='pale_oak_leaves'||rr>3&&kd===1){put(1,y,0,lg);put(0,y,1,lg);put(1,y,1,lg)}}
   if(kd===1){const low=gy+3+(top-gy>12?((top-gy)*.4|0):0);let q=0,w=0;for(let y=top;y>=low;y--){const r=Math.min(rr,q);for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(!(r&&Math.abs(a)===r&&Math.abs(b)===r))put(a,y,b,id);if(q>=(w+1)){w++;q=Math.max(1,w-1);if(w>=rr)w=rr-1}else q++}continue}
   const cap=/mushroom/.test(n);for(let y=0;y<(kd===3?2:4);y++){const r=kd===3?(y?rr:rr-1):cap?(y?rr:rr-1):y<2?Math.max(1,rr-1):rr;for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const e=Math.abs(a)===r&&Math.abs(b)===r;if(cap&&y&&!(Math.abs(a)===r||Math.abs(b)===r))continue;if(e&&(r>2||!y||((rn>>(a+b+8))&1)||cap))continue;if(rr>2&&a*a+b*b>r*r+1)continue;put(a,top-y,b,id)}}}
+ if(m.holes)for(const k of m.holes){const[x,y,z]=k.split(',').map(Number),a=x-X0,b=z-Z0;if(a>=0&&b>=0&&a<N&&b<N)one(b*N+a,y,0)}
  VM.tints(new Set([VX.G('grass_block'),VX.X('gside')]));const r=VM.mesh(H,y0,bio,D<0,m.deep||D!==0);r.y0=y0;r.H=H;r.deep=m.deep||D!==0;return r};
 let NM_B=b=>names2[b]||'';let names2={};
 const vname=async m=>{if(RW&&m.real){const t=await rtile(m.dim,m.x>>7,m.z>>7);if(t){const lx=m.x&127,lz=m.z&127,ci=(lz>>4)*8+(lx>>4),f=t.fp[ci],c=(lz&15)*16+(lx&15);if(f>=0){let y=m.dim===0?319:255;for(let j=t.at[f*256+c];j<t.at[f*256+c+1];j++){y-=t.len[j];if(m.y>y)return t.idx[j]?RW.pal[t.idx[j]]:''}}else if(t.pos[ci]>=0){const a=t.pos[ci]*256+c;if(t.y[a]===m.y)return RW.pal[t.top[a]]}}}return''};
+__RED__
 onmessage=async e=>{const m=e.data;try{
  if(m.op==='init'){const r=await WebAssembly.instantiate(m.mod,{wasi_snapshot_preview1:{fd_close:w,fd_fdstat_get:w,fd_seek:w,fd_write:w,proc_exit:w}});E=(r.instance||r).exports;E._initialize();
   const d=new Uint8Array(m.data),p=E.alloc(d.length);new Uint8Array(E.memory.buffer,p,d.length).set(d);E.loadData(p);outP=E.alloc(256*256*4);hP=E.alloc(128*128*2);iP=E.alloc(4*9*900+64);ready=true;postMessage({op:'ready'});return}
@@ -65,6 +67,8 @@ onmessage=async e=>{const m=e.data;try{
   if(m.l===0){let r=null,ts=null;if(RW){ts=[];for(const[a,b]of[[-1,-1],[0,-1],[-1,0],[0,0]])ts.push(await rtile(m.dim,m.x+a,m.z+b));if(m.token!==token){postMessage({op:'skip',id:m.id});return}if(ts.some(Boolean)&&RW){r=new Uint16Array(16384);fillReal(m,ts,r)}else ts=null}if(!ts)E.realPtr(0);E.tileBlocks(m.dim,m.x,m.z,m.mode,m.y,m.flags,m.mask>>>0,outP,hP);const a=new Uint8Array(E.memory.buffer,outP,65536).slice(),h=new Int16Array(E.memory.buffer,hP,16384).slice();postMessage({id:m.id,a,h,r},r?[a.buffer,h.buffer,r.buffer]:[a.buffer,h.buffer])}
   else{E.tileBiome(m.dim,m.l,m.x,m.z,m.y,outP);const a=new Uint8Array(E.memory.buffer,outP,262144).slice();postMessage({id:m.id,a},[a.buffer])}return}
  if(m.op==='mesh'){const r=await vmesh(m);if(!r){postMessage({op:'skip',id:m.id});return}r.id=m.id;postMessage(r,[r.buf.buffer,r.bits.buffer,r.wet.buffer,r.ht.buffer]);return}
+ if(m.op==='power'){postMessage({id:m.id,r:await power(m)});return}
+ if(m.op==='simoff'){sim=null;return}
  if(m.op==='name'){postMessage({id:m.id,n:await vname(m)});return}
  if(m.op==='find'){const o={};for(const t of m.types){const n=E.findIn(t,m.x0,m.z0,m.x1,m.z1,iP,1500);o[t]=Array.from(I().subarray(0,n*4))}postMessage({id:m.id,o});return}
  if(m.op==='detail'){const n=E.detail(m.t,m.x,m.z,m.b,iP,900);postMessage({id:m.id,p:Array.from(I().subarray(0,n*9)),eyes:m.t===19?E.eyes(m.x,m.z):-1});return}

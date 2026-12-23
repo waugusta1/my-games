@@ -13,7 +13,7 @@ const SW=1<<13,GLOW=1<<14,WAVE=1<<15;
    t: [top, bottom, north, south, west, east]. fo: hides what is behind it. lo: stops light. em: how much light it gives. so: you bump into it. g: 0 solid 1 with holes 2 plant 4 see-through */
 const DEF=[],di=new Map();
 const six=(t,b,s)=>[t,b===undefined?t:b,s===undefined?t:s,s===undefined?t:s,s===undefined?t:s,s===undefined?t:s];
-const add=(n,d)=>{d.n=n;d.em=d.em||0;d.so=d.so===undefined?(d.k===1||d.k===2||d.k===4?1:0):d.so;d.fo=d.k===1?1:0;d.lo=d.lo===undefined?d.fo:d.lo;d.at=d.at||0;d.g=d.g||0;const i=DEF.length;DEF.push(d);di.set(n,i);return i};
+const IA=/(_door|_trapdoor|_fence_gate|_button|_pressure_plate|^lever|^chest|^trapped_chest|^ender_chest|^bell)$/;const add=(n,d)=>{d.n=n;if(d.k===4&&IA.test(n.split('|')[0])){d.ia=1;d.g=2}d.em=d.em||0;d.so=d.so===undefined?(d.k===1||d.k===2||d.k===4?1:0):d.so;d.fo=d.k===1?1:0;d.lo=d.lo===undefined?d.fo:d.lo;d.at=d.at||0;d.g=d.g||0;const i=DEF.length;DEF.push(d);di.set(n,i);return i};
 add('air',{k:0});
 const OP={north:'south',south:'north',west:'east',east:'west',up:'down',down:'up'},FI={up:0,down:1,north:2,south:3,west:4,east:5};
 const baseMat=(n,suf)=>{const b=n.replace(suf,'').replace(/^waxed_/,''),T=[b,b+'_planks',b+'s',b+'_block',b.replace(/_brick$/,'_bricks'),b.replace(/_tile$/,'_tiles')];for(const q of T)if(MAP[q]>0&&!/st|door/.test((M[MAP[q]]||[])[1]))return MAP[q];return 0};
@@ -33,7 +33,7 @@ const def=name=>{let r=di.get(name);if(r!==undefined)return r;const[n0,ps]=name.
   if(/_fence$/.test(n))return D({k:4,cn:'fence',t:six(n==='nether_brick_fence'?G('nether_bricks'):woodOf(n)),fen:1});
   if(/_wall$/.test(n)&&!/sign|banner|head|skull|torch|fan/.test(n))return D({k:4,cn:'wall',t:six(baseMat(n,/_wall$/)||i),wal:1});
   if(/_pane$|_bars$/.test(n)){const t=X('cut',i);return D({k:4,cn:'pane',t:six(i===G('glass')||/glass/.test(n)?(X('cut',i)):t),g:/stained/.test(n)?4:1,pan:1})}
-  if(/_door$/.test(n)){const up=p.half==='upper',t=X(up?'dup':'dlo',i);let g=f;if(p.open==='true')g=p.hinge==='right'?{north:'west',west:'south',south:'east',east:'north'}[f]:{north:'east',east:'south',south:'west',west:'north'}[f];return known?B([rotB([0,0,13,16,16,16],g)],t,{g:1,so:0}):D({k:4,cn:'door',t:six(t),g:1,so:0})}
+  if(/_door$/.test(n)){const up=p.half==='upper',t=X(up?'dup':'dlo',i);let g=f;if(p.open==='true')g=p.hinge==='right'?{north:'west',west:'south',south:'east',east:'north'}[f]:{north:'east',east:'south',south:'west',west:'north'}[f];return known?B([rotB([0,0,13,16,16,16],g)],t,{g:1,so:p.open==='true'?0:1}):D({k:4,cn:'door',t:six(t),g:1,so:1})}
   if(/_trapdoor$/.test(n)){const t=X('dup',i);return B([p.open==='true'?rotB([0,0,13,16,16,16],f):p.half==='top'?[0,13,0,16,16,16]:[0,0,0,16,3,16]],t,{g:1,so:p.open==='true'?0:1})}
   if(/_carpet$/.test(n)&&COL.test(n)||/moss_carpet$/.test(n))return B([[0,0,0,16,1,16]],i||G(n==='moss_carpet'?'moss_block':'pale_moss_block'),{so:0});
   if(pt==='bed'){const t=X('beds',i);return B([[0,3,0,16,9,16],...(p.part==='head'?[[0,0,0,3,3,3],[13,0,0,16,3,3]]:[[0,0,13,3,3,16],[13,0,13,16,3,16]])].map(b=>rotB(b,f)),[p.part==='head'?i:t,G('oak_planks'),t,t,t,t])}
@@ -109,7 +109,7 @@ const mesh=(H,y0,bio,roof,all)=>{flags();const n=NN*H,top=new Int16Array(NN).fil
  let q=0;if(!roof)for(let i=0;i<n;i++){const l=SL[i];if(l<4)continue;const r=i%NN,x=r%N;if((x>0&&SL[i-1]<l-2&&!LO[A[i-1]])||(x<N-1&&SL[i+1]<l-2&&!LO[A[i+1]])||(r>=N&&SL[i-N]<l-2&&!LO[A[i-N]])||(r<NN-N&&SL[i+N]<l-2&&!LO[A[i+N]]))q=push(q,i)}
  spread(SL,H,q);q=0;for(let i=0;i<n;i++){const e=EM[A[i]];if(e){BL[i]=e;q=push(q,i)}}spread(BL,H,q);
  /* 0 solid, 1 with holes, 2 plants and small things, 3 dark places, 4 see-through */
- const G=[mkB(),mkB(),mkB(),mkB(),mkB()],subs=[],out=[];let base=0;const inY=i=>i>=0&&i<n;
+ const G=[mkB(),mkB(),mkB(),mkB(),mkB()],subs=[],out=[],items=[];let base=0;const inY=i=>i>=0&&i<n;
  const DN=[NN,-NN,-N,N,-1,1],DU=[1,1,1,1,N,N],DV=[N,N,NN,NN,NN,NN],FLIP=[1,0,1,0,0,1];
  const cs=[0,0,0,0],cb=[0,0,0,0],ca=[0,0,0,0];
  const corners=(i,d)=>{const nb=i+DN[d],u=DU[d],v=DV[d];const at=j=>j>=n?2:j<0?1:FO[A[j]]?1:0;const s0=nb>=n?15:nb<0?0:SL[nb],b0=nb>=0&&nb<n?BL[nb]:0;let same=1;
@@ -148,7 +148,7 @@ const mesh=(H,y0,bio,roof,all)=>{flags();const n=NN*H,top=new Int16Array(NN).fil
     for(let v=0;v<vm;v++)for(let u=0;u<32;u++){const m=v*32+u,k=mask[m];if(!k)continue;const bi=mbio[m],tn=TINT(k&1023);let w=1,h=1;while(u+w<32&&mask[m+w]===k&&(!tn||mbio[m+w]===bi))w++;out:while(v+h<vm){for(let e=0;e<w;e++){const o=m+h*32+e;if(mask[o]!==k||(tn&&mbio[o]!==bi))break out}h++}
      for(let b=0;b<h;b++)for(let e=0;e<w;e++)mask[m+b*32+e]=0;let x,y,z;if(d<2){x=bx+u;z=bz+v;y=sl}else if(d<4){x=bx+u;y=v;z=bz+sl}else{z=bz+u;y=v;x=bx+sl}flat(k>>12&63,k>>18&63,3);face(d,x*16,y*16+Y16,z*16,w*16,h*16);quad(g,(k&1023)|d<<10|(k&1024?SWB:0)|(k&2048?GLB:0),bi,FLIP[d],0)}}}
   /* everything that is not a whole block */
-  for(let y=0;y<=hi;y++)for(let z=bz;z<bz+32;z++)for(let x=bx;x<bx+32;x++){const i=(y*N+z)*N+x,a=A[i];if(!a)continue;const k=K[a];if(k<3)continue;const D=DEF[a],bi=bio[z*N+x];if(y<ylo)ylo=y;if(y>yhi)yhi=y;let s=SL[i],b=BL[i];if(LO[a])for(const e of DN){const q_=i+e;if(q_>=n)s=roof?s:15;else if(q_>=0){if(SL[q_]>s)s=SL[q_];if(BL[q_]>b)b=BL[q_]}}flat(s*4,b*4,3);if(!s&&!roof&&!all&&y<top[z*N+x]-14)continue;let g=G[!s&&!roof&&D.g<3?3:D.g];
+  for(let y=0;y<=hi;y++)for(let z=bz;z<bz+32;z++)for(let x=bx;x<bx+32;x++){const i=(y*N+z)*N+x,a=A[i];if(!a)continue;const k=K[a];if(k<3)continue;const D=DEF[a],bi=bio[z*N+x];if(y<ylo)ylo=y;if(y>yhi)yhi=y;let s=SL[i],b=BL[i];if(LO[a])for(const e of DN){const q_=i+e;if(q_>=n)s=roof?s:15;else if(q_>=0){if(SL[q_]>s)s=SL[q_];if(BL[q_]>b)b=BL[q_]}}flat(s*4,b*4,3);if(!s&&!roof&&!all&&y<top[z*N+x]-14)continue;if(D.ia){let nm=D.n;if(D.cn==='door'){const q_=guess(i,D)[0];nm+='|facing='+(q_[3]===16&&q_[5]===3?'south':'east')+',half='+(i>=NN&&A[i-NN]===a?'upper':'lower')}items.push([x-O,y+y0,z-O,nm,s,b]);continue}let g=G[!s&&!roof&&D.g<3?3:D.g];
    if(k===3){const up=y+1<H?A[i+NN]:0,wt=D.g===4,full=up===a,hh=full?16:14;for(let d=0;d<6;d++){const j=i+DN[d];if(j<0)continue;const nb=j<n?A[j]:0;if(nb===a||FO[nb]||(wt&&d&&K[nb]===2&&DEF[nb].g===4))continue;if(d===0&&full)continue;if(wt){const ss=j<n?SL[j]:15,bb=j<n?BL[j]:0;flat(Math.max(s,ss)*4,Math.max(b,bb)*4,3)}else flat(60,60,3);face(d,x*16,y*16+Y16,z*16,16,d<2?16:hh);if(d===0)for(let e=0;e<4;e++)P[e*3+1]-=2;quad(g,(D.t[d]&1023)|d<<10|(D.t[d]&(GLB|WVB)),bi,FLIP[d],0);if(wt&&d===0){quad(g,(D.t[d]&1023)|d<<10|WVB,bi,0,0)}}}
    else if(k===4){const l=D.cn?guess(i,D):D.b;boxes(i,x,y,z,D,l,g,bi);if(D.fl)cross(x,y,z,D.fl,16,bi,G[2],0,1);if(D.pl){flat(s*4,b*4,3);cross(x,y+.25,z,D.pl,12,bi,G[2],0,1)}}
    else if(k===5)cross(x,y,z,D.t[0],D.h||16,bi,g,D.crop,D.wide);
@@ -158,6 +158,6 @@ const mesh=(H,y0,bio,roof,all)=>{flags();const n=NN*H,top=new Int16Array(NN).fil
  /* what you bump into, and where water is, one bit a block */
  const bits=new Uint8Array((16384*H)>>3),wet=new Uint8Array((16384*H)>>3),ht=new Int16Array(16384);let o2=0;for(let y=0;y<H;y++)for(let z=O;z<O+128;z++){let i=(y*N+z)*N+O;for(let x=0;x<128;x+=8,o2++){let b=0,w=0;for(let e=0;e<8;e++,i++){const a=A[i];if(a){if(SO[a])b|=1<<e;if(K[a]===3)w|=1<<e}}bits[o2]=b;wet[o2]=w}}
  for(let z=0;z<128;z++)for(let x=0;x<128;x++){let t=top[(z+O)*N+x+O];const c=(z+O)*N+x+O;while(t>=0&&!(K[A[t*NN+c]]===1||K[A[t*NN+c]]===3||K[A[t*NN+c]]===4))t--;ht[z*128+x]=t<0?-999:t+y0}
- return{buf,subs,bits,wet,ht,y0,H}};
+ return{buf,subs,bits,wet,ht,y0,H,items}};
 let TN=new Set();const TINT=t=>TN.has(t),mbio=new Uint8Array(32*400);
 return{N,NN,O,alloc,mesh,flags,tints:s=>{TN=s},get A(){return A},get K(){return K}}};
