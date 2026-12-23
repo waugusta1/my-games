@@ -30,7 +30,7 @@ function shown(el){if(!el||!el.isConnected||el.disabled||el.hidden)return false;
   return false;}
 mgKeys.shown=function(s){var e=typeof s==='string'?document.querySelector(s):s;return shown(e);};
 function first(s){if(typeof s==='function')return s();var a=$$(s);for(var i=0;i<a.length;i++)if(shown(a[i]))return a[i];return null;}
-function label(el){var t=(el.getAttribute('aria-label')||'').trim();var tx=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();if(tx&&tx.length<=40)return tx;return t||tx.slice(0,40)||el.title||'';}
+function label(el){var t=(el.getAttribute('aria-label')||'').trim();var tx=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();if(window.mgEn){t=mgEn(t);tx=mgEn(tx);}if(tx&&tx.length<=40)return tx;return t||tx.slice(0,40)||el.title||'';}
 /* ---------- fake taps ---------- */
 function ev(type,el,x,y,o){o=o||{};var P=type.indexOf('pointer')===0;var init={bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y,screenX:x,screenY:y,button:0,buttons:o.buttons==null?(type==='pointerup'||type==='mouseup'||type==='click'?0:1):o.buttons,view:window};
   if(P){init.pointerId=o.id||1;init.pointerType=o.pt||'mouse';init.isPrimary=true;init.width=1;init.height=1;init.pressure=init.buttons?0.5:0;}
