@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=q=>document.querySelector(q),META=__META__,M=META.m,NM=META.n,INF=META.i;
+const $=q=>document.querySelector(q),META=__META__,M=META.m.concat(Array(256-META.m.length).fill(null),META.p),MAP=(()=>{const o={};for(const l of META.b.split(';')){const[i,n]=l.split(':');for(const k of n.split(','))o[k]=+i}return o})(),NM=META.n,INF=META.i;
 const h2=c=>[parseInt(c.slice(0,2),16),parseInt(c.slice(2,4),16),parseInt(c.slice(4,6),16)];
 /* ---------- what can be on the map ---------- */
 // name, plural, dimension, metres between them, colour of the plate, buried
@@ -18,7 +18,7 @@ const MN={fl_red:'Red flowers',fl_yellow:'Yellow flowers',fl_blue:'Blue flowers'
 const mName=i=>MN[M[i][0]]||pretty(M[i][0].replace(/_glazed$/,'_glazed_terracotta').replace(/^cut_copper$/,'cut copper'));
 /* ---------- save ---------- */
 const KEY='seedscope-v1';let S;
-const fresh=()=>({seeds:[],cur:null,mask:DEFON,opt:{trees:1,roof:1,under:1,grid:0,slime:0,names:1,mus:1,snd:1},log:{s:{},b:{},g:{}},cnt:{}});
+const fresh=()=>({seeds:[],cur:null,mask:DEFON,opt:{trees:1,roof:1,under:1,grid:0,slime:0,names:1,real:1,mus:1,snd:1},log:{s:{},b:{},g:{}},cnt:{}});
 try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=fresh()}S.opt=Object.assign(fresh().opt,S.opt);S.log=Object.assign(fresh().log,S.log);
 let sv=0;const save=now=>{clearTimeout(sv);const f=()=>{if(W&&W.on)S.cur={s:String(W.seed),t:W.txt,v:W.v,x:Math.round(V.x),z:Math.round(V.z),k:+V.s.toFixed(4),d:V.dim,id:W.id||0};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){for(const q of S.seeds.slice(12))delete q.th;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){toast('This device is out of space, so the last change was not saved.')}}};now?f():sv=setTimeout(f,500)};
 const mgt=(k)=>{try{window.__mgt&&__mgt('m',k)}catch(e){}};
@@ -39,21 +39,54 @@ const parseSeed=t=>{t=t.trim();if(!t){const a=new Uint32Array(2);crypto.getRando
 const WK=[],CB=new Map();let jid=1,wready=0;const NW=Math.max(2,Math.min(3,(navigator.hardwareConcurrency||4)-1));
 const onMsg=(w,m)=>{if(m.op==='ready'){wready++;w.ok=1;if(W.on)tell(w);if(wready===1)boot2();return}if(m.op==='names'){if(m.token===W.tok&&w.i===0){W.names=m.names;ids={};for(const k in m.names)if(!(m.names[k] in ids))ids[m.names[k]]=+k;palette();dirty=1}return}
   w.n--;const c=CB.get(m.id);CB.delete(m.id);if(m.op==='err'){console.error(m.msg);c&&c.tile&&(c.tile.q=0);return}if(m.op==='skip'){if(c&&c.tile)c.tile.q=0;return}c&&c.f(m)};
-const tell=w=>{const s=BigInt.asUintN(64,W.seed);w.w.postMessage({op:'world',token:W.tok,ver:W.v===111?11:W.v,lo:Number(s&0xffffffffn),hi:Number(s>>32n)})};
+const tell=w=>{const s=BigInt.asUintN(64,W.seed);w.w.postMessage({op:'world',token:W.tok,ver:W.v===111?11:W.v,lo:Number(s&0xffffffffn),hi:Number(s>>32n)});if(RW)tellReal(w)};
 const ask=(m,f,tile,first)=>{let w=null;for(const x of WK)if(x.ok&&(!w||x.n<w.n))w=x;if(!w)return false;m.id=jid++;m.token=W.tok;CB.set(m.id,{f,tile});w.n++;w.w.postMessage(m);return true};
 const askP=m=>new Promise(r=>{if(!ask(m,r))r(null)});
-const boot=async()=>{const[a,b]=await Promise.all([fetch('assets/seedscope/engine.wasm').then(r=>r.arrayBuffer()),fetch('assets/seedscope/structs.bin').then(r=>r.arrayBuffer())]);const mod=await WebAssembly.compile(a),url=URL.createObjectURL(new Blob([$('#wk').textContent],{type:'text/javascript'}));
+const boot=async()=>{const[a,b]=await Promise.all([fetch('assets/seedscope/engine.wasm').then(r=>r.arrayBuffer()),fetch('assets/seedscope/structs.bin').then(r=>r.arrayBuffer())]);const mod=await WebAssembly.compile(a),url=WURL=URL.createObjectURL(new Blob([$('#wd').textContent+$('#wk').textContent],{type:'text/javascript'}));
   for(let i=0;i<NW;i++){const w={w:new Worker(url),n:0,ok:0,i};w.w.onmessage=e=>onMsg(w,e.data);w.w.onerror=e=>console.error('worker',e.message);w.w.postMessage({op:'init',mod,data:b});WK.push(w)}};
 const openWorld=(seed,txt,v,o={})=>{W.tok++;Object.assign(W,{on:1,seed,txt,v,id:o.id||0,spawn:null});CB.clear();for(const w of WK){w.n=0;if(w.ok)tell(w)}
-  dropTiles();MK.clear();DT.clear();DW.clear();DT.pend=0;sel=null;hi=-1;cut=null;NY=100;V.dim=o.d||0;V.x=o.x||0;V.z=o.z||0;V.s=o.k||.25;vel=null;fly=null;ui();dirty=1;
-  const t=W.tok;const go=()=>{if(!ask({op:'spawn'},m=>{if(t!==W.tok)return;W.spawn=[m.x,m.z];if(o.x===undefined){V.x=m.x;V.z=m.z}dirty=1;checkSpawn()}))setTimeout(go,60)};go()};
+  dropTiles();MK.clear();DT.clear();DW.clear();DT.pend=0;dropReal();sel=null;hi=-1;cut=null;NY=100;V.dim=o.d||0;V.x=o.x||0;V.z=o.z||0;V.s=o.k||.25;vel=null;fly=null;ui();dirty=1;
+  const t=W.tok;loadReal();const go=()=>{if(!ask({op:'spawn'},m=>{if(t!==W.tok)return;W.spawn=[m.x,m.z];if(o.x===undefined){V.x=m.x;V.z=m.z}dirty=1;checkSpawn()}))setTimeout(go,60)};go()};
+/* ---------- a real Minecraft world on top of the seed ---------- */
+let RW=null,dbp=null;const DB=()=>dbp||(dbp=new Promise((r,j)=>{const q=indexedDB.open('seedscope',1);q.onupgradeneeded=()=>{q.result.createObjectStore('tiles');q.result.createObjectStore('worlds')};q.onsuccess=()=>r(q.result);q.onerror=()=>{dbp=null;j(q.error)}}));
+const tx=(o,m,f)=>new Promise((r,j)=>{const t=o.transaction(['tiles','worlds'],m);let v;t.oncomplete=()=>r(v&&v.result);t.onerror=t.onabort=()=>j(t.error);v=f(t)});
+const NAT=/^(stone|deepslate|dirt|andesite|diorite|granite|tuff|gravel|netherrack|bedrock|basalt|blackstone|calcite|smooth_basalt|sandstone|clay)$|_ore$/;
+const tellReal=w=>{const h=RW.head,mats=new Uint16Array(h.pal.length),nat=new Uint8Array(h.pal.length);h.pal.forEach((n,i)=>{const m=MAP[n];mats[i]=m>0?m:MAP.stone;nat[i]=NAT.test(n)?1:0});w.w.postMessage({op:'real',token:W.tok,r:{key:h.seed,has:RW.has,mats,nat,bio:new Uint8Array(h.bio.map(b=>ids[b]||0)),water:h.pal.indexOf('water'),void:META.m.findIndex(m=>m[0]==='void')}})};
+const dropReal=()=>{if(RW&&gl)for(const g of RW.gr)if(g.tx)gl.deleteTexture(g.tx);RW=null};
+const loadReal=async()=>{const t=W.tok,key=String(W.seed);if(W.v===111)return;try{const o=await DB(),rec=await tx(o,'readonly',q=>q.objectStore('worlds').get(key));if(!rec||t!==W.tok)return;while(ids.plains===undefined){await new Promise(r=>setTimeout(r,50));if(t!==W.tok)return}
+  const me=RW={head:rec.head,has:new Set(rec.head.tiles.map(q=>q[0]+'/'+q[1]+'/'+q[2])),gr:[]};for(const w of WK)if(w.ok)tellReal(w);ui();dirty=1;
+  const G=new Map(),P=new Uint8Array(rec.pv);for(const q of rec.head.tiles){if(!q[6])continue;const gx=q[1]>>3,gz=q[2]>>3,k=q[0]+'/'+gx+'/'+gz;let g=G.get(k);if(!g)G.set(k,g={d:q[0],x:gx,z:gz,p:new Uint8Array(262144),tx:null});const a=await ssWorld.inflate(P.slice(q[7],q[7]+q[6]),'deflate-raw');for(let r=0;r<32;r++)g.p.set(a.subarray(r*128,r*128+128),(((q[2]&7)*32+r)*256+(q[1]&7)*32)*4)}
+  if(RW===me){me.gr=[...G.values()];dirty=1}}catch(e){console.error('real world',e)}};
+const storeWorld=async(file,on)=>{const{head,body}=await ssWorld.open(file),o=await DB();await delWorld(head.seed);let pv=0;const pvs=[];for(const q of head.tiles)if(q[6]){pvs.push(body.slice(q[5],q[5]+q[6]));q[7]=pv;pv+=q[6]}
+  for(let i=0;i<head.tiles.length;i+=24){const c=head.tiles.slice(i,i+24),b=await Promise.all(c.map(q=>body.slice(q[3],q[3]+q[4]).arrayBuffer()));await tx(o,'readwrite',t=>{const s=t.objectStore('tiles');c.forEach((q,k)=>s.put(b[k],head.seed+'/'+q[0]+'/'+q[1]+'/'+q[2]))});on&&on((i+24)/head.tiles.length)}
+  const pb=await new Blob(pvs).arrayBuffer();await tx(o,'readwrite',t=>{t.objectStore('worlds').put({head,pv:pb,size:file.size},head.seed)});return head};
+const delWorld=async k=>{const o=await DB();await tx(o,'readwrite',t=>{t.objectStore('worlds').delete(k);t.objectStore('tiles').delete(IDBKeyRange.bound(k+'/',k+'/\uffff'))})};
+const verOf=n=>{const e=VERS.find(v=>v[1]===n);if(e)return e[0];const m=/^1\.(\d+)(?:\.(\d+))?/.exec(n);if(m){const a=+m[1],b=+(m[2]||0);return a<18?0:a===18?0:a===19?(b>3?2:1):a===20?3:b<2?4:b<4?5:b===4?6:7}return 11};
+const openReal=head=>{const v=verOf(head.ver),s=BigInt(head.seed);let c=S.seeds.find(q=>q.s===head.seed);const b=head.base[0]||head.base[-1]||{x:0,z:0},d=head.base[0]?0:-1;enter();openWorld(s,c?c.t:head.seed,c?(c.v===111?v:c.v):v,{id:c?c.id:0,x:b.x,z:b.z,k:5,d});if(!c){setTimeout(()=>{if(!curSeed()&&String(W.seed)===head.seed)addSeed(head.name)},2500)}};
+const isTouch=()=>matchMedia('(pointer:coarse)').matches;
+const worldUI=async()=>{let rec=null;try{const o=await DB();rec=W.on?await tx(o,'readonly',q=>q.objectStore('worlds').get(String(W.seed))):null}catch(e){}const n=[];
+  if(rec){const h=rec.head,b=h.base[0];n.push(el('<h3 data-nt>'+esc(h.name)+'</h3>'),el('<p>This map shows the real blocks of your world, everywhere you have been.</p>'),el('<div class="fact"><span>Copied from the game</span><span>'+new Date(h.at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})+'</span></div>'),el('<div class="fact"><span>Real chunks</span><span>'+h.kept.toLocaleString('en-US')+'</span></div>'),el('<div class="fact"><span>Size</span><span>'+(rec.size/1e6).toFixed(1)+' MB</span></div>'));
+    const a=el('<div class="acts"></div>');if(b)a.append(el('<button class="b cu">Go to my base</button>',()=>goBase()));a.append(tgB());if(!isTouch())a.append(el('<button class="b">Save file for iPad</button>',()=>saveWorld(h)));let sure=0;a.append(el('<button class="b">Remove</button>',async e=>{const t=e.currentTarget;if(!sure){sure=1;t.textContent='Tap again';return}await delWorld(h.seed);dropReal();for(const w of WK)w.w.postMessage({op:'real',token:W.tok,r:null});dirty=1;worldUI()}));n.push(a,el('<p style="color:var(--dim);margin-top:14px">Built something new? Add the world again and it replaces this copy. The copy never changes your game.</p>'),el('<h3>Update it</h3>'))}
+  else n.push(el('<p>See your own base: Seedscope can read a real Minecraft Java world and show every block you placed, on top of the seed.</p>'));
+  const fi=el('<input type="file" hidden>');fi.onchange=()=>{const f=fi.files[0];if(f)takeFile(f)};n.push(fi,el('<button class="b cu" style="width:100%;margin-bottom:12px">Open a world file</button>',()=>fi.click()),el('<p style="color:var(--dim)">A .seedworld file, made by Seedscope on a computer.</p>'));
+  if(!isTouch()&&'webkitdirectory' in document.createElement('input')){const di=el('<input type="file" webkitdirectory multiple hidden>');di.onchange=()=>{if(di.files.length)takeFolder([...di.files])};n.push(di,el('<button class="b" style="width:100%;margin-bottom:12px">Read a world folder</button>',()=>di.click()),el('<p style="color:var(--dim)">In Minecraft: pick the world, Edit, Open World Folder. Copy that path and paste it in the window that opens here. Nothing is uploaded.</p>'))}
+  else n.push(el('<p style="color:var(--dim)">To make one, open Seedscope on the computer that has the world, tap My world, then Read a world folder.</p>'));
+  sheet('world','My world',n)};
+const tgB=()=>el('<button class="b'+(S.opt.real?' on':'')+'">'+(S.opt.real?'Real blocks on':'Real blocks off')+'</button>',e=>{S.opt.real=S.opt.real?0:1;e.currentTarget.classList.toggle('on',!!S.opt.real);e.currentTarget.textContent=S.opt.real?'Real blocks on':'Real blocks off';save();dirty=1});
+const goBase=()=>{if(!RW){const s=String(W.seed);DB().then(o=>tx(o,'readonly',q=>q.objectStore('worlds').get(s))).then(r=>r&&openReal(r.head));return}if(screen!=='map'){enter()}const b=RW.head.base[V.dim]||RW.head.base[0];if(!b)return;if(!RW.head.base[V.dim])setDim(0);cut=null;if(isTouch()&&CW<1000)closeSheet();ui();flyTo(b.x+(sheetN?200/5:0),b.z,5)};
+const prog=t=>{const b=el('<div><p></p><div class="meter"><i style="width:0"></i></div></div>');b.firstChild.textContent=t;sheet('world','My world',[b]);return(p,x)=>{b.querySelector('i').style.width=Math.round(Math.min(1,p)*100)+'%';if(x)b.firstChild.textContent=x}};
+const ERR={notours:'That is not a Seedscope world file.',nolevel:'No Minecraft world in that folder. Pick the folder that has level.dat inside.',noseed:'Could not read the seed of that world.',empty:'That world has no places saved yet, or it is older than 1.18.'};
+const fail=e=>{console.warn(e);toast(ERR[e&&e.message]||'That did not work. '+(e&&e.name==='QuotaExceededError'?'This device is out of space.':'Try again.'));worldUI()};
+const takeFile=async f=>{const p=prog('Copying your world into Seedscope...');try{const h=await storeWorld(f,p);chime();openReal(h);toast('Your real world is on the map')}catch(e){fail(e)}};
+const takeFolder=async fs=>{const p=prog('Reading your world. Big worlds take a few minutes.');const list=fs.map(f=>({p:f.webkitRelativePath||f.name,f})).filter(q=>/\.(mca|dat)$/.test(q.p)&&!/\/poi\//.test(q.p));const w=new Worker(WURL);const end=e=>{w.terminate();fail(e)};w.onerror=e=>end(new Error(e.message));w.onmessage=async e=>{const m=e.data;if(m.op==='prog')p(m.p,'Reading your world: '+m.k.toLocaleString('en-US')+' chunks so far');else if(m.op==='err')end(new Error((/Error: (\w+)/.exec(m.msg)||[])[1]||m.msg));else if(m.op==='done'){w.terminate();LASTF=m.file;try{const h=await storeWorld(m.file,p);chime();openReal(h);toast('Your real world is on the map')}catch(x){fail(x)}}};w.postMessage({op:'import',files:list,M,GT,WT,MAP})};let LASTF=null,WURL='';
+const saveWorld=async h=>{let f=LASTF;if(!f){const o=await DB(),r=await tx(o,'readonly',q=>q.objectStore('worlds').get(h.seed)),H=JSON.parse(JSON.stringify(r.head)),B=[];let off=0;for(const q of H.tiles){const b=await tx(o,'readonly',t=>t.objectStore('tiles').get(H.seed+'/'+q[0]+'/'+q[1]+'/'+q[2]));q[3]=off;B.push(b);off+=b.byteLength;if(q[6]){B.push(r.pv.slice(q[7],q[7]+q[6]));q[5]=off;off+=q[6]}}f=new Blob(ssWorld.pack({head:H,blobs:B}))}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=h.name.replace(/[^\w .-]/g,'_')+'.seedworld';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 /* ---------- webgl ---------- */
 const gl0=$('#gl'),ov=$('#ov'),cx=ov.getContext('2d');let gl,P={},TX={};
 const VS='attribute vec2 a;uniform vec4 r;uniform vec4 u;varying vec2 v;void main(){v=u.xy+a*u.zw;vec2 p=r.xy+a*r.zw;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);}';
 const FS=`precision highp float;varying vec2 v;uniform sampler2D t,at,pa;uniform float n,mx,al,hi,md,px;
-vec4 pal(float i,float r){return texture2D(pa,vec2((i+.5)/256.,(r+.5)/4.));}
-void main(){vec2 p=v*n;vec2 c=min(floor(p),vec2(n-1.));vec4 d=floor(texture2D(t,(c+.5)/n)*255.+.5);vec3 o;float b;
- if(md<.5){float m=d.r;b=d.b;vec4 av=pal(m,0.);vec2 f=clamp(p-c,.001,.999);vec4 x=texture2D(at,(vec2(mod(m,16.),floor(m/16.))+(floor(f*16.)+.5)/16.)/16.);float ta=mx>.5?x.a:av.a;o=mix(av.rgb,x.rgb,mx);
+vec4 pal(float i,float r){return texture2D(pa,vec2((i+.5)/256.,(r+.5)/5.));}
+void main(){if(md>1.5){vec4 q=texture2D(t,v);gl_FragColor=vec4(q.rgb,q.a*al);return;}vec2 p=v*n;vec2 c=min(floor(p),vec2(n-1.));vec4 d=floor(texture2D(t,(c+.5)/n)*255.+.5);vec3 o;float b;
+ if(md<.5){float m=d.r;b=d.b;float pg=mod(floor(d.a/64.),2.);vec4 av=pal(m,pg*4.);vec2 f=clamp(p-c,.001,.999);vec4 x=texture2D(at,(vec2(mod(m,16.),floor(m/16.)+pg*16.)+(floor(f*16.)+.5)/16.)/vec2(16.,32.));float ta=mx>.5?x.a:av.a;o=mix(av.rgb,x.rgb,mx);
   if(ta<.7)o*=pal(b,3.).rgb*2.;else if(ta<.9)o*=pal(b,2.).rgb*2.;
   float sh=d.g/128.;o*=sh;float fl=d.a;float w=mod(floor(fl/2.),2.),un=mod(fl,2.);
   if(w>.5){o*=.46;}
@@ -66,12 +99,12 @@ const glInit=()=>{gl=gl0.getContext('webgl',{alpha:false,antialias:false,depth:f
   const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())console.error(gl.getShaderInfoLog(o));return o};const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);gl.useProgram(p);
   P={};for(const k of['r','u','t','at','pa','n','mx','al','hi','md','px'])P[k]=gl.getUniformLocation(p,k);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  gl.uniform1i(P.t,0);gl.uniform1i(P.at,1);gl.uniform1i(P.pa,2);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);TX={};gl.activeTexture(gl.TEXTURE1);TX.at=tex(256,256,atlas());palette();dirty=1};
+  gl.uniform1i(P.t,0);gl.uniform1i(P.at,1);gl.uniform1i(P.pa,2);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);TX={};gl.activeTexture(gl.TEXTURE1);TX.at=tex(256,512,atlas());palette();dirty=1};
 const tex=(w,h,d,o)=>{const t=o||gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,d);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t};
-gl0.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;for(const t of TI.values())t.tx=null});gl0.addEventListener('webglcontextrestored',()=>{TI.clear();glInit()});
+gl0.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;for(const t of TI.values())t.tx=null;if(RW)for(const g of RW.gr)g.tx=null});gl0.addEventListener('webglcontextrestored',()=>{TI.clear();glInit()});
 /* ---------- block pictures, drawn here pixel by pixel ---------- */
-let AT=null;const atlas=()=>{if(AT)return AT;AT=new Uint8Array(256*256*4);AV=[];
-  M.forEach((m,i)=>{const[nm,p,ca,cb]=m,A=h2(ca),B=h2(cb),ox=(i%16)*16,oy=(i>>4)*16;let sd=i*7919+13;const rnd=()=>(sd=(sd*1103515245+12345)&0x7fffffff)/0x7fffffff;const N=[];for(let k=0;k<256;k++)N.push(rnd());
+let AT=null;const atlas=()=>{if(AT)return AT;AT=new Uint8Array(256*512*4);AV=[];
+  M.forEach((m,i)=>{if(!m){AV.push([0,0,0,255]);return}const[nm,p,ca,cb]=m,A=h2(ca),B=h2(cb),ox=(i%16)*16,oy=(i>>4)*16;let sd=i*7919+13;const rnd=()=>(sd=(sd*1103515245+12345)&0x7fffffff)/0x7fffffff;const N=[];for(let k=0;k<256;k++)N.push(rnd());
     const mixc=(t)=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t],G=h2('7fb238');const sum=[0,0,0];let ga=0;
     for(let y=0;y<16;y++)for(let x=0;x<16;x++){const r=N[y*16+x],r2=N[((y>>1)*8+(x>>1))&255],dx=x-7.5,dy=y-7.5,D=Math.hypot(dx,dy),Q=Math.max(Math.abs(dx),Math.abs(dy));let c,k=1,a=255;
       const grass=()=>{a=200;return[G[0]*(.84+r*.3),G[1]*(.86+r*.26),G[2]*(.84+r*.3)]};
@@ -112,19 +145,29 @@ let AT=null;const atlas=()=>{if(AT)return AT;AT=new Uint8Array(256*256*4);AV=[];
       case'g2':c=N[((y>>1)*8+(x>>1)+17)&255]>.76?B:A.map(v=>v*(.88+r*.22));break;
       case'dots':c=(Math.hypot(x-4,y-4)<2.4||Math.hypot(x-12,y-6)<1.9||Math.hypot(x-6,y-12)<2.2)?B:A;break;
       case'tgt':c=mixc(Math.floor(D/2)%2?1:0);break;
+      case'st':c=mixc(y<8?r2*.4:.75+r2*.3);k=(y===7?.62:y===0?1.14:.96)+r*.06;break;
+      case'door':c=mixc((x===0||y===0||x===15||y===15||y===7||y===8||x===7||x===8)?0:1);k=(((x===6||x===14)&&y>1)?.72:1)+r*.05;break;
+      case'flat':c=A;k=.97+r*.05;break;
+      case'wire':c=(Math.abs(dx)<1.3||Math.abs(dy)<1.3||D<3.4)?B:A;k=.8+r*.3;break;
+      case'rep':c=Q>7?A.map(v=>v*.8):(Math.abs(dx)<1&&y>2&&y<13)?B:(Math.hypot(x-7.5,y-3.5)<2.2||Math.hypot(x-7.5,y-11.5)<2.2)?B:A;k=.95+r*.08;break;
+      case'hop':c=Q>5.6?A:Q>4.6?A.map(v=>v*.7):B;k=.95+r*.08;break;
+      case'pist':c=Q>6.4?B:A;k=(Q>5.4&&Q<6.6?.8:1)*(y%4===3?.86:1)*(.95+r*.08);break;
+      case'obs':c=Q>7?A.map(v=>v*.65):(y>10&&y<13&&x>5&&x<10)?B:(y>3&&y<7&&(x>2&&x<6||x>9&&x<13))?[34,34,36]:A;k=.92+r*.14;break;
+      case'disp':c=D<3.2?B:Q>7?A.map(v=>v*.75):A;k=.92+r*.14;break;
+      case'cake':c=Q>6?[170,110,60]:(N[((y>>2)*4+(x>>2)+9)&255]>.6?B:A);break;
       case'portal':c=mixc((Math.sin(D*1.3+Math.atan2(dy,dx)*2)+1)/2);if(nm==='endportal')c=r>.86?B:A;break;
       case'void':c=r>.985?[120,120,170]:A;break;
       default:c=mixc(r2*.6);k=.93+r*.14}
       const o=((oy+y)*256+ox+x)*4;for(let q=0;q<3;q++){const v=Math.max(0,Math.min(255,c[q]*k));AT[o+q]=v;sum[q]+=v}AT[o+3]=a;if(a<255)ga+=a<150?1000:1}
     AV.push([sum[0]/256,sum[1]/256,sum[2]/256,ga>100000?100:ga>120&&p!=='post'?200:255])});return AT};let AV=[];
-const palette=()=>{if(!gl)return;atlas();const d=new Uint8Array(256*4*4).fill(255);AV.forEach((c,i)=>d.set(c,i*4));const pl=h2('91bd59'),wb=h2('3f76e4');for(let i=0;i<256;i++){const n=W.names[i],c=h2(BC[n]||'888888'),g=h2(GT[n]||'91bd59'),w=h2(WT[n]||'3f76e4');d.set([...c,255],(256+i)*4);d.set([...g.map((v,k)=>Math.min(255,v/pl[k]*127.5)),255],(512+i)*4);d.set([...w.map((v,k)=>Math.min(255,v/wb[k]*127.5)),255],(768+i)*4)}
-  gl.activeTexture(gl.TEXTURE2);TX.pa=tex(256,4,d,TX.pa);gl.activeTexture(gl.TEXTURE0)};
+const palette=()=>{if(!gl)return;atlas();const d=new Uint8Array(256*5*4).fill(255);AV.forEach((c,i)=>d.set(c,(i<256?i:i+768)*4));const pl=h2('91bd59'),wb=h2('3f76e4');for(let i=0;i<256;i++){const n=W.names[i],c=h2(BC[n]||'888888'),g=h2(GT[n]||'91bd59'),w=h2(WT[n]||'3f76e4');d.set([...c,255],(256+i)*4);d.set([...g.map((v,k)=>Math.min(255,v/pl[k]*127.5)),255],(512+i)*4);d.set([...w.map((v,k)=>Math.min(255,v/wb[k]*127.5)),255],(768+i)*4)}
+  gl.activeTexture(gl.TEXTURE2);TX.pa=tex(256,5,d,TX.pa);gl.activeTexture(gl.TEXTURE0)};
 /* ---------- tiles ---------- */
 const TI=new Map();let frame=0;
 const dropTiles=()=>{for(const t of TI.values())if(t.tx&&gl)gl.deleteTexture(t.tx);TI.clear()};
 const flags=()=>(S.opt.roof?0:1)|(S.opt.trees?2:0)|(S.opt.under?4:0);
 const mask=()=>isBE()?0:S.mask;
-const variant=l=>V.dim<0?(l?'':NY+'|'+(S.mask>>20&7)+'|'+flags()):l?(cut===null||V.dim?'':'c'+cut):(cut===null||V.dim?'t':'c'+cut)+'|'+mask()+'|'+flags();
+const variant=l=>vary(l)+(!l&&RW&&S.opt.real?'|r'+RW.head.at:'');const vary=l=>V.dim<0?(l?'':NY+'|'+(S.mask>>20&7)+'|'+flags()):l?(cut===null||V.dim?'':'c'+cut):(cut===null||V.dim?'t':'c'+cut)+'|'+mask()+'|'+flags();
 const span=l=>l?256<<l:128;
 const level=(s=V.s)=>{const q=s*DP;if(q>=2.9)return 0;if(q>=.42)return 2;if(q>=.105)return 4;if(q>=.026)return 6;return 8};
 const upload=t=>{gl.activeTexture(gl.TEXTURE0);const n=t.l?256:128;t.tx=tex(n,n,t.a,t.tx);if(t.l)t.a=null;t.t0=t.t0||performance.now()};
@@ -139,12 +182,15 @@ const drawTiles=()=>{const now=performance.now();gl.viewport(0,0,gl0.width,gl0.h
       if(!t.tx)continue;const al=Math.min(1,(now-t.t0)/170);if(al<1)anim=1;gl.uniform1f(P.al,al);gl.uniform4f(P.u,0,0,1,1);
       const X0=Math.round((x*sp-x0)*V.s*DP),X1=Math.round(((x+1)*sp-x0)*V.s*DP),Y0=Math.round((z*sp-z0)*V.s*DP),Y1=Math.round(((z+1)*sp-z0)*V.s*DP);
       gl.uniform4f(P.r,X0/gl0.width,Y0/gl0.height,(X1-X0)/gl0.width,(Y1-Y0)/gl0.height);gl.bindTexture(gl.TEXTURE_2D,t.tx);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
+  if(l2real(L)){gl.uniform1f(P.md,2);gl.uniform1f(P.al,1);gl.uniform4f(P.u,0,0,1,1);for(const g of RW.gr){if(g.d!==V.dim)continue;const a=g.x*1024,b=g.z*1024;if(a>x0+w||a+1024<x0||b>z0+h||b+1024<z0)continue;if(!g.tx)g.tx=tex(256,256,g.p);const X0=Math.round((a-x0)*q),X1=Math.round((a+1024-x0)*q),Y0=Math.round((b-z0)*q),Y1=Math.round((b+1024-z0)*q);gl.uniform4f(P.r,X0/gl0.width,Y0/gl0.height,(X1-X0)/gl0.width,(Y1-Y0)/gl0.height);gl.bindTexture(gl.TEXTURE_2D,g.tx);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
   return anim};
+const isReal=(x,z)=>RW&&S.opt.real&&RW.has.has(V.dim+'/'+(x>>7)+'/'+(z>>7));
+const l2real=L=>RW&&S.opt.real&&L&&cut===null&&hi<0&&V.dim>=0&&V.s*1024>6;
 const feed=()=>{if(!wready||!W.on)return;let free=0;for(const w of WK)if(w.ok)free+=Math.max(0,2-w.n);$('#busy').classList.toggle('on',need.length>0);if(!free||!need.length)return;need.sort((a,b)=>a[2]-b[2]);
-  for(const[t,v]of need.splice(0,free)){t.q=v;const cav=t.dim===0&&cut!==null;const f=m=>{if(TI.get(t.dim+'/'+t.l+'/'+t.x+'/'+t.z)!==t||!gl)return;t.v=v;t.q=0;t.a=m.a;t.h=m.h;t.d=m.a;if(t.l)t.d=null;upload(t);dirty=1};
+  for(const[t,v]of need.splice(0,free)){t.q=v;const cav=t.dim===0&&cut!==null;const f=m=>{if(TI.get(t.dim+'/'+t.l+'/'+t.x+'/'+t.z)!==t||!gl)return;t.v=v;t.q=0;t.a=m.a;t.h=m.h;t.r=m.r;t.d=m.a;if(t.l)t.d=null;upload(t);dirty=1};
     ask({op:'tile',l:t.l,dim:t.dim,x:t.x,z:t.z,mode:cav?1:0,y:t.l?(cav?cut:999):t.dim<0?NY:cav?cut:0,flags:flags(),mask:mask()},f,t)}
   if(TI.size>230){const a=[...TI.values()].filter(t=>t.f<frame-2&&!t.q).sort((p,q)=>p.f-q.f);for(const t of a.slice(0,TI.size-190)){if(t.tx)gl.deleteTexture(t.tx);TI.delete(t.dim+'/'+t.l+'/'+t.x+'/'+t.z)}}};
-const blockAt=(x,z)=>{x=Math.floor(x);z=Math.floor(z);const t=TI.get(V.dim+'/0/'+Math.floor(x/128)+'/'+Math.floor(z/128));if(!t||!t.d||!t.h)return null;const i=(z-Math.floor(z/128)*128)*128+x-Math.floor(x/128)*128;return{m:t.d[i*4],b:t.d[i*4+2],f:t.d[i*4+3],y:t.h[i],x,z}};
+const blockAt=(x,z)=>{x=Math.floor(x);z=Math.floor(z);const t=TI.get(V.dim+'/0/'+Math.floor(x/128)+'/'+Math.floor(z/128));if(!t||!t.d||!t.h)return null;const i=(z-Math.floor(z/128)*128)*128+x-Math.floor(x/128)*128;return{n:t.r&&t.r[i]&&RW?t.r[i]-1:-1,m:t.d[i*4]+(t.d[i*4+3]&64?256:0),b:t.d[i*4+2],f:t.d[i*4+3],y:t.h[i],x,z}};
 /* ---------- icons, small pixel drawings ---------- */
 const IC=[
  [['7a4a26',2,8,12,6],['c4a06a',3,8,10,6],['8a3f2a',1,7,14,1],['a8523a',2,6,12,1],['a8523a',3,5,10,1],['b9644a',4,4,8,1],['b9644a',5,3,6,1],['c9785a',6,2,4,1],['5a371c',7,10,3,4],['8fd0e8',4,9,2,2],['8fd0e8',11,9,2,2]],
@@ -199,21 +245,22 @@ const drawOver=()=>{cx.setTransform(DP,0,0,DP,0,0);cx.clearRect(0,0,CW,CH);if(sc
    if(S.opt.grid){let g=16;while(g*s<26)g*=4;cx.lineWidth=1;cx.strokeStyle='rgba(255,255,255,.28)';cx.beginPath();for(let x=Math.ceil(x0/g)*g;x<=x1;x+=g){const q=Math.round(sx(x))+.5;cx.moveTo(q,0);cx.lineTo(q,CH)}for(let z=Math.ceil(z0/g)*g;z<=z1;z+=g){const q=Math.round(sy(z))+.5;cx.moveTo(0,q);cx.lineTo(CW,q)}cx.stroke();
      cx.beginPath();cx.strokeStyle='rgba(255,220,120,.9)';cx.lineWidth=2;if(x0<0&&x1>0){cx.moveTo(sx(0),0);cx.lineTo(sx(0),CH)}if(z0<0&&z1>0){cx.moveTo(0,sy(0));cx.lineTo(CW,sy(0))}cx.stroke()}}
   const ms=seek();shown=[];cx.imageSmoothingEnabled=false;
-  if(screen==='map'&&s>=3.2&&S.opt.names){let nd=0;for(const m of ms){const X0=sx(m.x),Y0=sy(m.z),R=(ST[m.t][3]>300||m.t===16?150:20)*s;if(X0<-R||Y0<-R||X0>CW+R||Y0>CH+R)continue;let d=DT.get(m.t+'/'+m.x+'/'+m.z);if(!d&&nd<3&&DT.pend<4){nd++;d=detail(m)}if(!d||d===1||(cut!==null&&V.dim===0&&d.b[4]>cut+24))continue;for(const q of d.p){const n=pieceName(q);if(!n)continue;const X=sx((q[0]+q[2]+1)/2),Y=sy((q[1]+q[3]+1)/2);if(X<-60||Y<-20||X>CW+60||Y>CH+20)continue;if(s<5&&/^(House|Farm|Garden|Animal pen|Cage)$/.test(n))continue;label(n,X,Y+5,s>7?15:13)}}}
+  if(screen==='map'&&s>=3.2&&S.opt.names){let nd=0;for(const m of ms){const X0=sx(m.x),Y0=sy(m.z),R=(ST[m.t][3]>300||m.t===16?150:20)*s;if(X0<-R||Y0<-R||X0>CW+R||Y0>CH+R)continue;let d=DT.get(m.t+'/'+m.x+'/'+m.z);if(!d&&nd<3&&DT.pend<4){nd++;d=detail(m)}if(!d||d===1||(cut!==null&&V.dim===0&&d.b[4]>cut+24))continue;for(const q of d.p){const n=pieceName(q);if(!n||isReal((q[0]+q[2])>>1,(q[1]+q[3])>>1))continue;const X=sx((q[0]+q[2]+1)/2),Y=sy((q[1]+q[3]+1)/2);if(X<-60||Y<-20||X>CW+60||Y>CH+20)continue;if(s<5&&/^(House|Farm|Garden|Animal pen|Cage)$/.test(n))continue;label(n,X,Y+5,s>7?15:13)}}}
   const near=s>=2.6;ms.sort((a,b)=>a.z-b.z);
   for(const m of ms){let X=sx(m.x+8),Y=sy(m.z+8);const d=near&&DT.get(m.t+'/'+m.x+'/'+m.z);if(d&&d!==1&&d.p.length){X=sx((d.b[0]+d.b[2]+1)/2);Y=sy(d.b[1])-20;if(X>-20&&X<CW+20&&sy(d.b[3])>70&&Y<78)Y=78}else if(near)Y-=20;
     if(X<-24||Y<-24||X>CW+24||Y>CH+24)continue;const z=sel&&sel.m===m?40:near?30:s>.6?30:s>.2?24:20;if(sel&&sel.t===m.t&&sel.x===m.x&&sel.z===m.z){cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(X,Y,25,0,7);cx.stroke()}cx.drawImage(ICN[m.t],Math.round(X-z/2),Math.round(Y-z/2),z,z);shown.push([X,Y,m])}
   if(sel&&near){const d=DT.get(sel.t+'/'+sel.x+'/'+sel.z);if(d&&d!==1){cx.strokeStyle='rgba(255,255,255,.8)';cx.setLineDash([8,6]);cx.lineWidth=2;const b=d.b;cx.strokeRect(sx(b[0]-1),sy(b[1]-1),(b[2]-b[0]+3)*s,(b[3]-b[1]+3)*s);cx.setLineDash([])}}
   if(screen!=='start'){if(W.spawn&&V.dim===0){const X=sx(W.spawn[0]),Y=sy(W.spawn[1]);if(X>-30&&X<CW+30&&Y>-30&&Y<CH+30){cx.drawImage(ISP,X-10,Y-32,36,36);label('Spawn',X+4,Y+18,13)}}
-   const c=curSeed();if(c)for(const p of c.pins||[]){if(p.d!==V.dim)continue;const X=sx(p.x),Y=sy(p.z);if(X<-40||X>CW+40||Y<-40||Y>CH+40)continue;cx.drawImage(IPN,X-18,Y-34,36,36);label(p.n,X,Y+16,13);shown.push([X,Y-14,{pin:p}])}
+   const c=curSeed(),rb=RW&&S.opt.real&&RW.head.base[V.dim];if(rb&&rb.h>=.4&&s<9){const X=sx(rb.x),Y=sy(rb.z);cx.drawImage(IPN,X-18,Y-34,36,36);label('My base',X,Y+16,14)}
+   if(c)for(const p of c.pins||[]){if(p.d!==V.dim)continue;const X=sx(p.x),Y=sy(p.z);if(X<-40||X>CW+40||Y<-40||Y>CH+40)continue;cx.drawImage(IPN,X-18,Y-34,36,36);label(p.n,X,Y+16,13);shown.push([X,Y-14,{pin:p}])}
    if(tapB&&s>=2.6){const b=tapB;cx.strokeStyle='#fff';cx.lineWidth=2;cx.strokeRect(sx(b.x),sy(b.z),s,s);cx.strokeStyle='#000';cx.lineWidth=1;cx.strokeRect(sx(b.x)-1.5,sy(b.z)-1.5,s+3,s+3)}
   }};
 /* ---------- info plate ---------- */
 let tapB=null,probe=0,center={};const comma=n=>String(Math.round(n));
 const info=()=>{const b=tapB||(V.s*DP>=2.9?blockAt(V.x,V.z):null),x=Math.floor(tapB?tapB.x:V.x),z=Math.floor(tapB?tapB.z:V.z);
-  if(b&&b.m!==undefined){show(W.names[b.b],b.y,b.m,x,z);return}
+  if(b&&b.m!==undefined){show(W.names[b.b],b.y,b.m,x,z,b.n);return}
   if(!wready||!W.on)return;const now=performance.now();if(now-probe<140){setTimeout(()=>{infoD=1;dirty=1},150);return}probe=now;const d=V.dim;ask({op:'probe',dim:d,x,z,y:cut!==null&&d===0?cut:999},m=>{if(d!==V.dim)return;center={b:m.b,h:m.h};show(W.names[m.b],d===0?(cut!==null?cut:m.h):null,-1,x,z)})};
-let infoD=1,infoS='';const show=(bn,y,m,x,z)=>{const e=$('#info'),k=bn+y+m+x+z;if(k===infoS)return;infoS=k;e.querySelector('b').textContent=m>=0?mName(m):bName(bn);e.querySelector('span').textContent=(m>=0?bName(bn)+', ':'')+'X '+x+(y!==null&&y!==undefined?'  Y '+y:'')+'  Z '+z;const c=m>=0&&AV[m]?AV[m].slice(0,3).map(Math.round):h2(BC[bn]||'888888');e.querySelector('.sw').style.background='rgb('+c+')'};
+let infoD=1,infoS='';const show=(bn,y,m,x,z,rn=-1)=>{const e=$('#info'),k=bn+y+m+x+z;if(k===infoS)return;infoS=k;e.querySelector('b').textContent=rn>0?pretty(RW.head.pal[rn]):m>=0?mName(m):bName(bn);e.querySelector('span').textContent=(m>=0?bName(bn)+', ':'')+'X '+x+(y!==null&&y!==undefined?'  Y '+y:'')+'  Z '+z;const c=m>=0&&AV[m]?AV[m].slice(0,3).map(Math.round):h2(BC[bn]||'888888');e.querySelector('.sw').style.background='rgb('+c+')'};
 const scaleBar=()=>{const t=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000].find(v=>v*V.s>=70)||100000;$('#scale span').textContent=t.toLocaleString('en-US')+(t===1?' block':' blocks');$('#scale i').style.width=t*V.s+'px'};
 /* ---------- loop ---------- */
 let vel=null,fly=null,last=0,lookT=0;
@@ -271,12 +318,13 @@ let tq=0;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on
 const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copied '+t)}catch(e){const i=document.createElement('textarea');i.value=t;document.body.append(i);i.select();try{document.execCommand('copy');toast('Copied '+t)}catch(_){toast(t)}i.remove()}};
 const cutOn=()=>cut!==null&&V.dim===0||V.dim<0;
 const ui=()=>{const m=screen==='map';$('#hud').classList.toggle('on',m);$('#start').classList.toggle('on',screen==='start');const c=curSeed();$('#pname b').textContent=c?c.n:'Seed '+W.seed;$('#pname small').textContent=(c?'Seed '+W.seed+', ':'')+vName(W.v);$('#save').textContent=c?'Saved':'Save';$('#save').classList.toggle('on',!!c);
-  document.querySelectorAll('#dims .b').forEach(b=>b.classList.toggle('on',+b.dataset.d===V.dim));$('#cutb').classList.toggle('on',cutOn());$('#cutb').disabled=V.dim>0;$('#cutb').style.opacity=V.dim>0?.4:1;$('#cut').hidden=!cutOn()||!!sheetN;const r=$('#cuts');if(V.dim<0){r.min=34;r.max=120;r.value=NY}else{r.min=-58;r.max=110;r.value=cut===null?0:cut}$('#cutv').textContent=V.dim<0?NY:cut;music();dirty=1};
+  document.querySelectorAll('#dims .b').forEach(b=>b.classList.toggle('on',+b.dataset.d===V.dim));$('#cutb').classList.toggle('on',cutOn());$('#cutb').disabled=V.dim>0;$('#cutb').style.opacity=V.dim>0?.4:1;$('#cut').hidden=!cutOn()||!!sheetN;const r=$('#cuts');if(V.dim<0){r.min=34;r.max=120;r.value=NY}else{r.min=-58;r.max=RW?200:110;r.value=cut===null?0:cut}$('#cutv').textContent=V.dim<0?NY:cut;music();dirty=1};
 const curSeed=()=>S.seeds.find(q=>q.id===W.id);
 const setDim=d=>{if(d===V.dim)return;const o=V.dim;closeSheet();if(o===0&&d===-1){V.x/=8;V.z/=8}else if(o===-1&&d===0){V.x*=8;V.z*=8}else if(d===1){V.x=0;V.z=0;V.s=Math.min(V.s,1)}else if(o===1){V.x=W.spawn?W.spawn[0]:0;V.z=W.spawn?W.spawn[1]:0}V.dim=d;cut=null;tapB=null;vel=null;fly=null;ui();save();if(o===0&&d===-1)toast('Nether coordinates are the Overworld ones divided by 8')};
 document.querySelectorAll('#dims .b').forEach(b=>b.onclick=()=>{click();setDim(+b.dataset.d)});
 $('#cutb').onclick=()=>{click();if(V.dim<0){toast('The Nether has a roof, so it is always cut open. Move the slider to change the height.');return}cut=cut===null?-20:null;tapB=null;ui()};
 let cutq=0;$('#cuts').oninput=e=>{const v=+e.target.value;$('#cutv').textContent=v;clearTimeout(cutq);cutq=setTimeout(()=>{if(V.dim<0)NY=v;else cut=v;tapB=null;dirty=1},90)};
+for(const[q,n]of[['#cdn',-1],['#cup',1]])$(q).onclick=()=>{click();const r=$('#cuts');r.value=+r.value+n;r.oninput({target:r})};
 $('#zin').onclick=()=>{click();smoothZoom(2);save()};$('#zout').onclick=()=>{click();smoothZoom(.5);save()};
 /* place card */
 const VT=m=>{const n=W.names[m.b];return m.t===0?(m.v?'Zombie village':cap({plains:'plains',desert:'desert',savanna:'savanna',taiga:'taiga',snowy_plains:'snowy'}[n]||'')+' village'):ST[m.t][0]};
@@ -298,7 +346,8 @@ const list=(t,l)=>{S.mask|=1<<t;dirty=1;const x0=V.x,z0=V.z;const n=[el('<button
 const nearB=async n=>{const id=ids[n];if(id===undefined){toast('That biome is not in '+vName(W.v));return}toast('Looking for '+bName(n)+'...');const d=NETH.includes(n)?-1:ENDB.includes(n)?1:0,cv=CAVE.includes(n);if(d!==V.dim)setDim(d);const tk=W.tok,r=await askP({op:'nearB',dim:d,b:id,x:Math.round(V.x),z:Math.round(V.z),ys:cv?(n==='deep_dark'?[-52,-30]:[-20,10,35,-45]):[999]});if(tk!==W.tok||!r)return;if(!r.r){toast('No '+bName(n)+' close enough to find.');return}if(cv){cut=r.r[2]}else if(d===0)cut=null;ui();hi=id;flyTo(r.r[0],r.r[1],Math.max(.35,Math.min(2,V.s)));toast(bName(n)+' at X '+r.r[0]+', Z '+r.r[1])};
 const findUI=()=>{const t=el('<div class="tabs"></div>');['Structures','Biomes'].forEach((n,i)=>t.append(el('<button class="b'+(ftab===i?' on':'')+'">'+n+'</button>',()=>{ftab=i;findUI()})));const g=el('<div class="lgrid"></div>');
   if(ftab===0){if(isBE())g.append(el('<p style="grid-column:1/3">Bedrock puts its structures in other places, so only the land and the biomes are shown for it.</p>'));else ST.forEach((s,i)=>{if(s[2]!==V.dim||!has(i))return;const e=el('<button class="li"><span>'+s[0]+'</span></button>',()=>near(i,V.x,V.z));e.prepend(icv(i));g.append(e)});
-    if(V.dim===0&&!isBE()){const e=el('<button class="li"><span>World spawn</span></button>',()=>{closeSheet();W.spawn&&flyTo(W.spawn[0],W.spawn[1],Math.max(V.s,1))});e.prepend(icv('s'));g.append(e)}}
+    if(V.dim===0&&!isBE()){const e=el('<button class="li"><span>World spawn</span></button>',()=>{closeSheet();W.spawn&&flyTo(W.spawn[0],W.spawn[1],Math.max(V.s,1))});e.prepend(icv('s'));g.append(e)}
+    if(RW&&RW.head.base[V.dim]&&RW.head.base[V.dim].h>=.4){const e=el('<button class="li"><span>My base</span></button>',()=>{closeSheet();goBase()});e.prepend(icv('p'));g.prepend(e)}}
   else{const L=V.dim<0?NETH:V.dim>0?ENDB:Object.keys(BC).filter(n=>!NETH.includes(n)&&!ENDB.includes(n)).sort((a,b)=>bName(a)<bName(b)?-1:1);for(const n of L){if(ids[n]===undefined||!inVer(n))continue;g.append(el('<button class="li"><i class="chip" style="background:#'+BC[n]+'"></i><span>'+bName(n)+'</span></button>',()=>nearB(n)))}}
   sheet('find','Find',[el('<p style="color:var(--dim)">Tap one to find the closest to the middle of the map.</p>'),t,g])};
 const inVer=n=>{const v=isBE()?11:W.v;return!({pale_garden:v<6,dappled_forest:v<10,sulfur_caves:v<9,ice_caves:v<11,cherry_grove:v<3,mangrove_swamp:v<1,deep_dark:v<1}[n])};
@@ -308,7 +357,7 @@ $('#find').onclick=()=>{click();findUI()};
 const tg=(k,n,d,f)=>el('<button class="tg'+(S.opt[k]?' on':'')+'"><span>'+n+(d?'<small>'+d+'</small>':'')+'</span><i></i></button>',e=>{S.opt[k]=S.opt[k]?0:1;e.currentTarget.classList.toggle('on',!!S.opt[k]);save();dirty=1;f&&f()});
 const layersUI=()=>{const g=el('<div class="lgrid"></div>');ST.forEach((s,i)=>{if(s[2]!==V.dim||!has(i))return;const e=el('<button class="li'+(S.mask>>i&1?'':' off')+'" aria-pressed="'+(S.mask>>i&1)+'"><span>'+s[1]+'</span></button>',ev=>{S.mask^=1<<i;ev.currentTarget.classList.toggle('off',!(S.mask>>i&1));save();dirty=1});e.prepend(icv(i));g.append(e)});
   const bt=el('<div class="row" style="margin:12px 0 4px"></div>');const all=on=>{ST.forEach((s,i)=>{if(s[2]===V.dim)S.mask=on?S.mask|1<<i:S.mask&~(1<<i)});save();dirty=1;layersUI()};bt.append(el('<button class="b">Show all</button>',()=>all(1)),el('<button class="b">Hide all</button>',()=>all(0)));
-  sheet('layers','Layers',[el('<h3>Structures</h3>'),...(isBE()?[el('<p>Not available for Bedrock.</p>')]:[g,bt]),el('<h3>Up close</h3>'),tg('roof','Roofs','Turn off to look inside buildings'),tg('under','Buried structures','Strongholds, ancient cities and more, seen through the ground'),tg('trees','Trees and plants','Just for looks. Their exact spots are not from the seed'),tg('names','Building names'),el('<h3>Helpers</h3>'),tg('grid','Chunk grid'),tg('slime','Slime chunks','Java worlds only')])};
+  const mw=el('<div class="row" style="margin-bottom:18px"></div>');if(RW)mw.append(tgB());mw.append(el('<button class="b">My world</button>',worldUI));sheet('layers','Layers',[mw,el('<h3 style="margin-top:0">Structures</h3>'),...(isBE()?[el('<p>Not available for Bedrock.</p>')]:[g,bt]),el('<h3>Up close</h3>'),tg('roof','Roofs','Turn off to look inside buildings'),tg('under','Buried structures','Strongholds, ancient cities and more, seen through the ground'),tg('trees','Trees and plants','Just for looks. Their exact spots are not from the seed'),tg('names','Building names'),el('<h3>Helpers</h3>'),tg('grid','Chunk grid'),tg('slime','Slime chunks','Java worlds only')])};
 $('#layers').onclick=()=>{click();layersUI()};
 /* go to */
 const signIn=(id,v)=>'<div class="row" style="gap:6px"><button class="b sign" data-for="'+id+'">'+(v<0?'\u2212':'+')+'</button><input id="'+id+'" inputmode="numeric" autocomplete="off" value="'+Math.abs(v)+'"></div>';
@@ -334,16 +383,16 @@ $('#go').onclick=()=>{click();openTyped($('#seed').value)};$('#seed').addEventLi
 $('#rnd').onclick=()=>{click();$('#seed').value='';openTyped('')};
 $('#cont').onclick=()=>{click();enter();save()};
 $('#hub').onclick=()=>goHub();const goHub=()=>{keepSpot();save(1);location.href='index.html'};
-$('#shelp').onclick=()=>{click();helpUI()};$('#slog').onclick=()=>{click();logUI()};
+$('#mw').onclick=()=>{click();worldUI()};$('#shelp').onclick=()=>{click();helpUI()};$('#slog').onclick=()=>{click();logUI()};
 const pause=()=>{const s=el('<div class="stack"></div>');s.append(el('<button class="b cu">Resume</button>',()=>dclose()),el('<button class="b">All seeds</button>',()=>{dclose();toStart()}),el('<button class="b">Logbook</button>',()=>{dclose();logUI()}),el('<button class="b">How it works</button>',()=>{dclose();helpUI()}),tg('mus','Music','',music),tg('snd','Sounds'),el('<button class="b">Go back to games</button>',goHub));dlg('Paused',[s],{x:'Close'})};
 $('#menu').onclick=()=>{click();pause()};
 const logUI=()=>{const L=S.log,bs=Object.keys(BC),kinds=[...Array(ST.length).keys()].filter(i=>i!==22);const n=[];const mt=(t,a,b)=>el('<div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between"><b>'+t+'</b><span>'+a+' of '+b+'</span></div><div class="meter"><i style="width:'+a/b*100+'%"></i></div></div>');
   n.push(el('<p style="color:var(--dim)">Zoom all the way in on something to log it.</p>'),mt('Goals',count(L.g),GO.length),mt('Structures',count(L.s),kinds.length),mt('Biomes',count(L.b),bs.length),el('<h3>Goals</h3>'));for(const g of GO)n.push(el('<div class="goal'+(L.g[g[0]]?' on':'')+'"><i></i><span><b>'+g[1]+'</b><small>'+g[2]+'</small></span></div>'));
   n.push(el('<h3>Structures</h3>'));const g=el('<div class="lgrid"></div>');for(const i of kinds){const e=el('<div class="li'+(L.s[i]?'':' off')+'"><span>'+ST[i][0]+'</span></div>');e.prepend(icv(i));g.append(e)}n.push(g,el('<h3>Biomes</h3>'));const b=el('<div class="lgrid"></div>');for(const k of bs)b.append(el('<div class="li'+(L.b[k]?'':' off')+'"><i class="chip" style="background:#'+BC[k]+'"></i><span>'+bName(k)+'</span></div>'));n.push(b);sheet('log','Logbook',n)};
-const helpUI=()=>sheet('help','How it works',[el('<div><h3>Moving around</h3><p>Drag to move, pinch to zoom, double-tap to jump in. Keep zooming and the map turns into single blocks. Tap a block to see what it is. Hold a spot to drop a pin.</p><h3>What is exact</h3><p>Biomes, land height, and where structures are come from the same math Java Minecraft uses, for versions 1.18 to 26.4. Villages, bastions, trial chambers, ancient cities, camps and outposts are put together piece by piece the way the game does it.</p><h3>What is not</h3><p>Trees, flowers and small patches of dirt or gravel are only for looks. Mansion rooms, monuments and temples are sketches in the right place. Caves show the big ones, not ravines. Very rarely the game skips a structure because the ground was wrong.</p><h3>Bedrock</h3><p>Bedrock worlds have the same land and biomes for the same seed, but the structures are in other places. Pick Bedrock in the version list to hide them.</p><h3>Getting your seed</h3><p>Type /seed in chat, or look at the world settings.</p><p style="color:var(--dim)">Seedscope is a fan tool. It is not made or approved by Mojang or Microsoft. World math: cubiomes by Cubitect, xpple and others (MIT license).</p></div>')]);
+const helpUI=()=>sheet('help','How it works',[el('<div><h3>Moving around</h3><p>Drag to move, pinch to zoom, double-tap to jump in. Keep zooming and the map turns into single blocks. Tap a block to see what it is. Hold a spot to drop a pin.</p><h3>What is exact</h3><p>Biomes, land height, and where structures are come from the same math Java Minecraft uses, for versions 1.18 to 26.4. Villages, bastions, trial chambers, ancient cities, camps and outposts are put together piece by piece the way the game does it.</p><h3>What is not</h3><p>Trees, flowers and small patches of dirt or gravel are only for looks. Mansion rooms, monuments and temples are sketches in the right place. Caves show the big ones, not ravines. Very rarely the game skips a structure because the ground was wrong.</p><h3>Your own world</h3><p>My world reads a Java world from a computer and draws the blocks you really placed. Turn roofs off, or use the cut button and slide through every height. Ores hidden inside rock are not shown, so it cannot spoil your mining.</p><h3>Bedrock</h3><p>Bedrock worlds have the same land and biomes for the same seed, but the structures are in other places. Pick Bedrock in the version list to hide them.</p><h3>Getting your seed</h3><p>Type /seed in chat, or look at the world settings.</p><p style="color:var(--dim)">Seedscope is a fan tool. It is not made or approved by Mojang or Microsoft. World math: cubiomes by Cubitect, xpple and others (MIT license).</p></div>')]);
 /* ---------- keyboard ---------- */
 const held=new Set();const typing=()=>{const a=document.activeElement;return a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.type!=='range'};
-window.SS={WK,on:()=>screen==='map'&&!busyUI()&&!typing(),hold:(k,v)=>{v?held.add(k):held.delete(k)},z:f=>{smoothZoom(f);save()},btn:q=>{const b=$(q);b&&b.click()},dim:setDim,esc:()=>$(busyUI()?'#dx':$('#sheet').classList.contains('on')?'#shx':screen==='map'?'#menu':'#none'),V,S,W,TI,MK,DT,tiles:()=>{let n=need.length;for(const t of TI.values())if(t.q)n++;return n},flyTo,openTyped,get cut(){return cut},set cut(v){cut=v;ui()},done,shown:()=>shown,near,nearB};
+window.SS={WK,on:()=>screen==='map'&&!busyUI()&&!typing(),hold:(k,v)=>{v?held.add(k):held.delete(k)},z:f=>{smoothZoom(f);save()},btn:q=>{const b=$(q);b&&b.click()},dim:setDim,esc:()=>$(busyUI()?'#dx':$('#sheet').classList.contains('on')?'#shx':screen==='map'?'#menu':'#none'),V,S,W,TI,MK,DT,tiles:()=>{let n=need.length;for(const t of TI.values())if(t.q)n++;return n},flyTo,openTyped,get cut(){return cut},set cut(v){cut=v;ui()},done,shown:()=>shown,near,nearB,worldUI,takeFile,goBase,get RW(){return RW}};
 addEventListener('blur',()=>held.clear());
 /* ---------- start ---------- */
 const fatal=t=>{dlg('Something is missing',[el('<p>'+t+'</p>')])};

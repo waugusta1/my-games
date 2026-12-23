@@ -3,10 +3,12 @@ R='/home/claude/my-games/';A='/home/claude/ss/'
 t=open(R+'tracelight.html',encoding='utf-8').read()
 i=t.index('<style>\n:root');head=t[:i].replace('Tracelight','Seedscope').replace("'tracelight'","'seedscope'")
 assert 'racelight' not in head,re.findall('.{40}racelight.{20}',head)
-m=json.load(open(A+'out/meta.json'));meta=json.dumps(dict(m=m['mats'],n=m['names'],i=[x or 0 for x in m['info']]),separators=(',',':'))
+m=json.load(open(A+'out/meta.json'));B=json.load(open(A+'out/blocks.json'));g={}
+for k,v in B['map'].items():g.setdefault(v,[]).append(k)
+meta=json.dumps(dict(p=B['p2'],b=';'.join('%d:%s'%(v,','.join(k)) for v,k in g.items()),m=m['mats'],n=m['names'],i=[x or 0 for x in m['info']]),separators=(',',':'))
 rd=lambda n:open(A+'app/'+n,encoding='utf-8').read()
 font=base64.b64encode(open('/home/claude/w/npm/node_modules/@fontsource/pixelify-sans/files/pixelify-sans-latin-600-normal.woff2','rb').read()).decode()
-h=head+'<style>\n'+rd('style.css').replace('__FONT__',font)+'</style></head><body>\n'+rd('body.html')+'<script id="wk" type="text/js-worker">\n'+rd('worker.js')+'</script>\n<script>\n'+rd('app.js').replace('__META__',meta)+'</script>\n<script>/*mg-keys-cfg*/'+rd('keys.js')+'</script>\n</body></html>\n'
+h=head+'<style>\n'+rd('style.css').replace('__FONT__',font)+'</style></head><body>\n'+rd('body.html')+'<script id="wd">\n'+rd('world.js')+rd('rgb.js')+'</script>\n<script id="wk" type="text/js-worker">\n'+rd('worker.js')+'</script>\n<script>\n'+rd('app.js').replace('__META__',meta)+'</script>\n<script>/*mg-keys-cfg*/'+rd('keys.js')+'</script>\n</body></html>\n'
 open(R+'seedscope.html','w',encoding='utf-8').write(h)
 os.makedirs(R+'assets/seedscope',exist_ok=True)
 for f in('engine.wasm','structs.bin'):shutil.copy(A+'out/'+f,R+'assets/seedscope/'+f);os.chmod(R+'assets/seedscope/'+f,0o644)

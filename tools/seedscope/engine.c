@@ -404,6 +404,12 @@ static int gather(int dim,u32 mask,ST**o,int max){int n=0;for(int ti=0;ti<(int)s
     for(int i=0;i<k&&n<max;i++){ST*s=build(t,loc[i*4],loc[i*4+1],loc[i*4+2]);if(s->n&&s->b.x1>=X0&&s->b.x0<X0+RN&&s->b.z1>=Z0&&s->b.z0<Z0+RN)o[n++]=s;}}
   return n;}
 #define TN 128
+/* blocks read from a real world replace the generated ones, column by column */
+typedef struct{u16 mat;u8 fl,bio;i16 h,g;}RC; /* fl: 1 there, 2 cut through, 4 floor seen from a cut */
+static RC RL[RN*RN];static int USEREAL;
+EX(realPtr) RC*realPtr(int on){USEREAL=on;return RL;}
+#define F_PAGE 64
+#define F_REAL 128
 /* one 128 x 128 tile of blocks. mode 0 = from above, 1 = cut at height ycut. flags: 1 roofs off, 2 trees, 4 show buried structures */
 EX(tileBlocks) void tileBlocks(int dim,int tx,int tz,int mode,int ycut,int flags,u32 mask,u8*out,i16*oh){
   dimReady(dim);X0=tx*TN-OFF;Z0=tz*TN-OFF;int inside=flags&1;
@@ -445,16 +451,18 @@ EX(tileBlocks) void tileBlocks(int dim,int tx,int tz,int mode,int ycut,int flags
     uint64_t r;setSeed(&r,SEED);int64_t key=nextLong(&r)&65535;setSeed(&r,key);int a[10];for(int i=0;i<10;i++)a[i]=i;for(int i=10;i>1;i--){int k=nextInt(&r,i);int t=a[i-1];a[i-1]=a[k];a[k]=t;}
     for(int i=0;i<10;i++){double an=2*(-3.141592653589793+0.3141592653589793*i);int cx=(int)floor(42*cos(an)),cz=(int)floor(42*sin(an)),R=2+a[i]/3,H=76+a[i]*3;for(int z=-R;z<=R;z++)for(int x=-R;x<=R;x++)if(x*x+z*z<=R*R+1)put(cx+x,cz+z,(!x&&!z)?M_glowstone:M_obsidian,H,0);}
     for(int z=-3;z<=3;z++)for(int x=-3;x<=3;x++)if(x*x+z*z<=12)put(x,z,(!x&&!z)?M_obsidian:x*x+z*z<=6?M_endportal:M_obsidian,63,0);}
+  if(USEREAL)for(int q=0;q<RN*RN;q++){RC*c=&RL[q];if(!(c->fl&1))continue;RM[q]=c->mat&255;RF[q]=F_REAL|F_STRUCT|(c->mat>255?F_PAGE:0)|(c->fl&2?F_WALL:0)|(c->fl&4?F_FLOOR:0);RH[q]=c->h;RG[q]=c->g;RB[q]=c->bio;}
   /* light from the north-west, real cast shadows */
-  for(int k=0;k<TN;k++)for(int i=0;i<TN;i++){int q=(k+OFF)*RN+i+OFF;int f=RF[q],m=RM[q],wat=m==M_water||m==M_lily_pad||(m==M_ice&&(f&F_WATER));int h=wat&&!(f&F_STRUCT)?62:RH[q];
+  for(int k=0;k<TN;k++)for(int i=0;i<TN;i++){int q=(k+OFF)*RN+i+OFF;int f=RF[q],m=(RF[q]&F_PAGE)?-1:RM[q],wat=m==M_water||m==M_lily_pad||(m==M_ice&&(f&F_WATER));int h=wat&&!(f&F_STRUCT)?62:RH[q];
     #define HH(Q) ((RF[Q]&F_WATER)&&!(RF[Q]&F_STRUCT)?62:RH[Q])
     float s=128;int d=h-HH(q-RN-1),dn=h-HH(q-RN),dw=h-HH(q-1);float g=(d+dn*.5f+dw*.5f);if(g>5)g=5;if(g<-5)g=-5;s+=g*8;
     int sh=0;for(int st=1;st<=15;st++){int hh=HH(q-st*(RN+1));if(hh-h>st*1.15f+.4f){sh=1;break;}}
     if(sh)s*=.68f;int ed=HH(q+RN)-h,ee=HH(q+1)-h;if(ed>0||ee>0)s*=.93f;
     if(wat&&!(f&F_STRUCT)){int dp=62-RG[q];if(m==M_water)s=128-(dp>24?24:dp)*2.6f+(vn(X0+i+OFF,Z0+k+OFF,6,40)-.5f)*8;if(sh)s*=.8f;}
-    if(dim==0&&mode==0&&!wat)s+=(h-70)*.10f;
-    if(f&F_WALL)s=128+(vn(X0+i+OFF,Z0+k+OFF,5,41)-.5f)*10;if(f&F_FLOOR){int dd=ycut-h;s-=dd>40?52:dd*1.3f;if(dim==0)s=s*1.5f+22;}
-    if(m==M_lava)s=140;if(s<18)s=18;if(s>250)s=250;u8*o=out+(k*TN+i)*4;o[0]=m;o[1]=(u8)s;o[2]=RB[q];o[3]=f;if(oh)oh[k*TN+i]=(f&F_WATER)&&!(f&F_STRUCT)?62:RH[q];}
+    if((f&F_REAL)&&m==M_water){int dp=RH[q]-RG[q];s=128-(dp>24?24:dp)*2.6f+(vn(X0+i+OFF,Z0+k+OFF,6,40)-.5f)*8;if(sh)s*=.8f;}
+    if(dim==0&&mode==0&&!wat){float up=(h-70)*.10f;s+=up>9?9:up;}
+    if(f&F_WALL)s=128+(vn(X0+i+OFF,Z0+k+OFF,5,41)-.5f)*10;if(f&F_FLOOR){int dd=ycut-h;s-=dd>40?52:dd*1.3f;if(f&F_REAL)s=s*1.12f+6;else if(dim==0)s=s*1.5f+22;}
+    if(m==M_lava)s=140;if(s<18)s=18;if(s>250)s=250;u8*o=out+(k*TN+i)*4;o[0]=RM[q];o[1]=(u8)s;o[2]=RB[q];o[3]=f;if(oh)oh[k*TN+i]=(f&F_WATER)&&!(f&F_STRUCT)?62:RH[q];}
 }
 #define BN 256
 /* one 256 x 256 tile of biomes, 1<<ls blocks per pixel. y<999 = biome at that height */
