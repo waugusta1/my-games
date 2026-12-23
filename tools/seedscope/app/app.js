@@ -42,7 +42,7 @@ const onMsg=(w,m)=>{if(m.op==='ready'){wready++;w.ok=1;if(W.on)tell(w);if(wready
 const tell=w=>{const s=BigInt.asUintN(64,W.seed);w.w.postMessage({op:'world',token:W.tok,ver:W.v===111?11:W.v,lo:Number(s&0xffffffffn),hi:Number(s>>32n)});if(RW)tellReal(w)};
 const ask=(m,f,tile,first)=>{let w=null;for(const x of WK)if(x.ok&&(!w||x.n<w.n))w=x;if(!w)return false;m.id=jid++;m.token=W.tok;CB.set(m.id,{f,tile});w.n++;w.w.postMessage(m);return true};
 const askP=m=>new Promise(r=>{if(!ask(m,r))r(null)});
-const boot=async()=>{const[a,b]=await Promise.all([fetch('assets/seedscope/engine.wasm').then(r=>r.arrayBuffer()),fetch('assets/seedscope/structs.bin').then(r=>r.arrayBuffer())]);const mod=await WebAssembly.compile(a),url=WURL=URL.createObjectURL(new Blob([$('#wd').textContent+$('#wk').textContent],{type:'text/javascript'}));
+const boot=async()=>{const[a,b]=await Promise.all([fetch('assets/seedscope/__ENG__').then(r=>r.arrayBuffer()),fetch('assets/seedscope/structs.bin').then(r=>r.arrayBuffer())]);const mod=await WebAssembly.compile(a),url=WURL=URL.createObjectURL(new Blob([$('#wd').textContent+$('#wk').textContent],{type:'text/javascript'}));
   for(let i=0;i<NW;i++){const w={w:new Worker(url),n:0,ok:0,i};w.w.onmessage=e=>onMsg(w,e.data);w.w.onerror=e=>console.error('worker',e.message);w.w.postMessage({op:'init',mod,data:b});WK.push(w)}};
 const openWorld=(seed,txt,v,o={})=>{W.tok++;Object.assign(W,{on:1,seed,txt,v,id:o.id||0,spawn:null});CB.clear();for(const w of WK){w.n=0;if(w.ok)tell(w)}
   dropTiles();MK.clear();DT.clear();DW.clear();DT.pend=0;dropReal();sel=null;hi=-1;cut=null;NY=100;V.dim=o.d||0;V.x=o.x||0;V.z=o.z||0;V.s=o.k||.25;vel=null;fly=null;ui();dirty=1;
@@ -54,7 +54,7 @@ const NAT=/^(stone|deepslate|dirt|andesite|diorite|granite|tuff|gravel|netherrac
 const tellReal=w=>{const h=RW.head,mats=new Uint16Array(h.pal.length),nat=new Uint8Array(h.pal.length);h.pal.forEach((n,i)=>{const m=MAP[n];mats[i]=m>0?m:MAP.stone;nat[i]=NAT.test(n)?1:0});w.w.postMessage({op:'real',token:W.tok,r:{key:h.seed,has:RW.has,mats,nat,bio:new Uint8Array(h.bio.map(b=>ids[b]||0)),water:h.pal.indexOf('water'),void:META.m.findIndex(m=>m[0]==='void')}})};
 const dropReal=()=>{if(RW&&gl)for(const g of RW.gr)if(g.tx)gl.deleteTexture(g.tx);RW=null};
 const loadReal=async()=>{const t=W.tok,key=String(W.seed);if(W.v===111)return;try{const o=await DB(),rec=await tx(o,'readonly',q=>q.objectStore('worlds').get(key));if(!rec||t!==W.tok)return;while(ids.plains===undefined){await new Promise(r=>setTimeout(r,50));if(t!==W.tok)return}
-  const me=RW={head:rec.head,has:new Set(rec.head.tiles.map(q=>q[0]+'/'+q[1]+'/'+q[2])),gr:[]};for(const w of WK)if(w.ok)tellReal(w);ui();dirty=1;
+  const me=RW={head:rec.head,has:new Set(rec.head.tiles.map(q=>q[0]+'/'+q[1]+'/'+q[2])),gr:[]};for(const w of WK)if(w.ok)tellReal(w);dropTiles();ui();dirty=1;
   const G=new Map(),P=new Uint8Array(rec.pv);for(const q of rec.head.tiles){if(!q[6])continue;const gx=q[1]>>3,gz=q[2]>>3,k=q[0]+'/'+gx+'/'+gz;let g=G.get(k);if(!g)G.set(k,g={d:q[0],x:gx,z:gz,p:new Uint8Array(262144),tx:null});const a=await ssWorld.inflate(P.slice(q[7],q[7]+q[6]),'deflate-raw');for(let r=0;r<32;r++)g.p.set(a.subarray(r*128,r*128+128),(((q[2]&7)*32+r)*256+(q[1]&7)*32)*4)}
   if(RW===me){me.gr=[...G.values()];dirty=1}}catch(e){console.error('real world',e)}};
 const storeWorld=async(file,on)=>{const{head,body}=await ssWorld.open(file),o=await DB();await delWorld(head.seed);let pv=0;const pvs=[];for(const q of head.tiles)if(q[6]){pvs.push(body.slice(q[5],q[5]+q[6]));q[7]=pv;pv+=q[6]}
@@ -176,13 +176,15 @@ const need=[];
 const want=v=>{need.length=0;const L=level(v.s),w=CW/v.s,h=CH/v.s,x0=v.x-w/2,z0=v.z-h/2;for(const l of L===8?[8]:[L+2,L]){const sp=span(l),vv=variant(l);for(let z=Math.floor(z0/sp);z<=Math.floor((z0+h)/sp);z++)for(let x=Math.floor(x0/sp);x<=Math.floor((x0+w)/sp);x++){const k=V.dim+'/'+l+'/'+x+'/'+z;let t=TI.get(k);if(!t){t={l,x,z,dim:V.dim,v:null,q:0,tx:null};TI.set(k,t)}t.f=frame;if(t.v!==vv&&t.q!==vv)need.push([t,vv,(l===L?0:-1e6)+Math.hypot((x+.5)*sp-v.x,(z+.5)*sp-v.z)])}}};
 const drawTiles=()=>{const now=performance.now();gl.viewport(0,0,gl0.width,gl0.height);gl.clearColor(.05,.07,.1,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.activeTexture(gl.TEXTURE0);
   const L=level(),w=CW/V.s,h=CH/V.s,x0=V.x-w/2,z0=V.z-h/2;want(fly&&!fly.zm&&fly.t<.93?{x:fly.x1,z:fly.z1,s:fly.s1}:V);let anim=0;gl.uniform1f(P.hi,hi);const q=V.s*DP;gl.uniform1f(P.mx,Math.max(0,Math.min(1,(q-5)/6)));gl.uniform1f(P.px,q);
-  for(const l of[8,6,4,2,0]){if(l<L)break;const sp=span(l),vv=variant(l),a=Math.floor(x0/sp),b=Math.floor((x0+w)/sp),c=Math.floor(z0/sp),d=Math.floor((z0+h)/sp);if((b-a+1)*(d-c+1)>150)continue;
+  /* the small picture of the real world: on top when zoomed out, under the blocks while they load */
+  const pv=()=>{if(l2real(1)){gl.uniform1f(P.md,2);gl.uniform1f(P.al,1);gl.uniform4f(P.u,0,0,1,1);for(const g of RW.gr){if(g.d!==V.dim)continue;const a=g.x*1024,b=g.z*1024;if(a>x0+w||a+1024<x0||b>z0+h||b+1024<z0)continue;if(!g.tx)g.tx=tex(256,256,g.p);const X0=Math.round((a-x0)*q),X1=Math.round((a+1024-x0)*q),Y0=Math.round((b-z0)*q),Y1=Math.round((b+1024-z0)*q);gl.uniform4f(P.r,X0/gl0.width,Y0/gl0.height,(X1-X0)/gl0.width,(Y1-Y0)/gl0.height);gl.bindTexture(gl.TEXTURE_2D,g.tx);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}};
+  for(const l of[8,6,4,2,0]){if(l<L)break;if(!l)pv();const sp=span(l),vv=variant(l),a=Math.floor(x0/sp),b=Math.floor((x0+w)/sp),c=Math.floor(z0/sp),d=Math.floor((z0+h)/sp);if((b-a+1)*(d-c+1)>150)continue;
     gl.uniform1f(P.md,l?1:0);gl.uniform1f(P.n,l?256:128);
     for(let z=c;z<=d;z++)for(let x=a;x<=b;x++){const k=V.dim+'/'+l+'/'+x+'/'+z;let t=TI.get(k);if(!t)continue;t.f=frame;
       if(!t.tx)continue;const al=Math.min(1,(now-t.t0)/170);if(al<1)anim=1;gl.uniform1f(P.al,al);gl.uniform4f(P.u,0,0,1,1);
       const X0=Math.round((x*sp-x0)*V.s*DP),X1=Math.round(((x+1)*sp-x0)*V.s*DP),Y0=Math.round((z*sp-z0)*V.s*DP),Y1=Math.round(((z+1)*sp-z0)*V.s*DP);
       gl.uniform4f(P.r,X0/gl0.width,Y0/gl0.height,(X1-X0)/gl0.width,(Y1-Y0)/gl0.height);gl.bindTexture(gl.TEXTURE_2D,t.tx);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
-  if(l2real(L)){gl.uniform1f(P.md,2);gl.uniform1f(P.al,1);gl.uniform4f(P.u,0,0,1,1);for(const g of RW.gr){if(g.d!==V.dim)continue;const a=g.x*1024,b=g.z*1024;if(a>x0+w||a+1024<x0||b>z0+h||b+1024<z0)continue;if(!g.tx)g.tx=tex(256,256,g.p);const X0=Math.round((a-x0)*q),X1=Math.round((a+1024-x0)*q),Y0=Math.round((b-z0)*q),Y1=Math.round((b+1024-z0)*q);gl.uniform4f(P.r,X0/gl0.width,Y0/gl0.height,(X1-X0)/gl0.width,(Y1-Y0)/gl0.height);gl.bindTexture(gl.TEXTURE_2D,g.tx);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
+  if(L)pv();
   return anim};
 const isReal=(x,z)=>RW&&S.opt.real&&RW.has.has(V.dim+'/'+(x>>7)+'/'+(z>>7));
 const l2real=L=>RW&&S.opt.real&&L&&cut===null&&hi<0&&V.dim>=0&&V.s*1024>6;

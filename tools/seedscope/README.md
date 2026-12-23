@@ -11,3 +11,4 @@ Minecraft seed map. `seedscope.html` is built from `app/` by `app/build.py` (hea
 - `app/rgb.js` = colours for the zoomed-out picture. `mats2.py` maps all 1,311 blocks to a picture (`out/blocks.json`; page 2 pictures are index 256+). `cfg.py` writes `cfg.js` for the exporter.
 - `export.mjs "<world>" out.seedworld`: same thing from the command line. In a sandbox with a time limit use `K=8 PARTS=0,1,2,3`, then `PARTS=4,5,6,7`, then join the parts (join code is at the end of the file).
 - Never commit a `.seedworld` file: the repo is public.
+- The engine file is published as `engine-<md5>.wasm` (build.py names it, pub.sh updates EXTRA). The iPad's saved assets are matched by path without the `?v=`, so a changed asset with the same name can stay old.
