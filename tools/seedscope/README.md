@@ -12,3 +12,10 @@ Minecraft seed map. `seedscope.html` is built from `app/` by `app/build.py` (hea
 - `export.mjs "<world>" out.seedworld`: same thing from the command line. In a sandbox with a time limit use `K=8 PARTS=0,1,2,3`, then `PARTS=4,5,6,7`, then join the parts (join code is at the end of the file).
 - Never commit a `.seedworld` file: the repo is public.
 - The engine file is published as `engine-<md5>.wasm` (build.py names it, pub.sh updates EXTRA). The iPad's saved assets are matched by path without the `?v=`, so a changed asset with the same name can stay old.
+
+## Flying in 3D (v224)
+- `engine.c` `vox()` gives the land as columns plus a tree list, starting anywhere (144 x 144). Nether and End also get a solid/air bit per block.
+- `app/vox.js`: `ssVox` = shape and pictures of every block (stairs, slabs, fences, torches...). `ssMesh` = light, corner shading, merged faces; 5 groups per 32 x 32 part (solid, holes, plants, dark, see-through). Runs in the workers (`vmesh` in worker.js).
+- `app/fly.js`: second WebGL canvas, side pictures, sky, movement, collisions, buttons. Put inside app.js at `__FLY__`.
+- World files v2 (`head.v===2`) keep block states ("oak_stairs|facing=east,half=bottom") and small things. Old files still work: stair directions are guessed.
+- export: parts get their own block list, the join step renumbers them.

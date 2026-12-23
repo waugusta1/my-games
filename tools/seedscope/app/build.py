@@ -10,7 +10,7 @@ for k,v in B['map'].items():g.setdefault(v,[]).append(k)
 meta=json.dumps(dict(p=B['p2'],b=';'.join('%d:%s'%(v,','.join(k)) for v,k in g.items()),m=m['mats'],n=m['names'],i=[x or 0 for x in m['info']]),separators=(',',':'))
 rd=lambda n:open(A+'app/'+n,encoding='utf-8').read()
 font=base64.b64encode(open('/home/claude/w/npm/node_modules/@fontsource/pixelify-sans/files/pixelify-sans-latin-600-normal.woff2','rb').read()).decode()
-h=head+'<style>\n'+rd('style.css').replace('__FONT__',font)+'</style></head><body>\n'+rd('body.html')+'<script id="wd">\n'+rd('world.js')+rd('rgb.js')+'</script>\n<script id="wk" type="text/js-worker">\n'+rd('worker.js')+'</script>\n<script>\n'+rd('app.js').replace('__META__',meta).replace('__ENG__',ENG)+'</script>\n<script>/*mg-keys-cfg*/'+rd('keys.js')+'</script>\n</body></html>\n'
+h=head+'<style>\n'+rd('style.css').replace('__FONT__',font)+'</style></head><body>\n'+rd('body.html')+'<script id="wd">\n'+rd('world.js')+rd('rgb.js')+rd('vox.js')+'</script>\n<script id="wk" type="text/js-worker">\n'+rd('worker.js')+'</script>\n<script>\n'+rd('app.js').replace('__FLY__',rd('fly.js')).replace('__META__',meta).replace('__ENG__',ENG)+'</script>\n<script>/*mg-keys-cfg*/'+rd('keys.js')+'</script>\n</body></html>\n'
 open(R+'seedscope.html','w',encoding='utf-8').write(h)
 os.makedirs(R+'assets/seedscope',exist_ok=True)
 for q in glob.glob(R+'assets/seedscope/engine*.wasm'):os.remove(q)
