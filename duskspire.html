@@ -1,4 +1,68 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><script>/*mg-fit*/(function(){try{var mn=Math.min(screen.width,screen.height);if(!mn||mn>=600)return;var M=document.querySelector('meta[name=viewport]');if(!M)return;var E=document.documentElement,R=window.devicePixelRatio||1,S=Math.min(1,mn/800),X=/interactive-widget=[^,]+/.exec(M.content);M.content='initial-scale='+S+',minimum-scale='+S+',maximum-scale='+S+',user-scalable=no'+(X?','+X[0]:'');try{Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){return R*S}})}catch(e){}E.style.webkitTextSizeAdjust='100%';E.classList.add('mg-phone');window.__mgPhone=S;function L(){var o=screen.orientation&&screen.orientation.type;if(o)return o.indexOf('landscape')==0;if(typeof window.orientation=='number')return Math.abs(window.orientation)==90;return innerWidth>innerHeight}function O(){E.classList.toggle('mg-port',!L())}O();addEventListener('orientationchange',function(){setTimeout(O,60)});addEventListener('resize',O);function H(){if(!document.body||document.getElementById('mgRot'))return;var d=document.createElement('div');d.id='mgRot';d.innerHTML='<style>#mgRot{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:rgba(8,10,16,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:600 30px/1.3 -apple-system,system-ui,sans-serif;color:#f4f1ea;text-align:center}html.mg-port:not(.mg-rotok) #mgRot{display:flex}#mgRot b{display:block;font-size:44px;margin:28px 0 12px}#mgRot button{margin-top:40px;font:600 30px -apple-system,system-ui,sans-serif;color:#f4f1ea;background:none;border:3px solid rgba(244,241,234,.55);border-radius:40px;padding:18px 44px}#mgRot svg{animation:mgr 2.4s ease-in-out infinite}@keyframes mgr{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}</style><div><svg width="170" height="170" viewBox="0 0 64 64" fill="none" stroke="#f4f1ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="8" width="24" height="44" rx="5"/><path d="M28 13h8"/><circle cx="32" cy="46" r="1.6" fill="#f4f1ea"/></svg><b>Turn your phone sideways</b>This game is made to play in landscape.<br><button type="button">Play this way</button></div>';d.querySelector('button').onclick=function(){E.classList.add('mg-rotok');try{sessionStorage.setItem('mgRotOk','1')}catch(e){}};document.body.appendChild(d)}if(document.body)H();else document.addEventListener('DOMContentLoaded',H);try{if(sessionStorage.getItem('mgRotOk'))E.classList.add('mg-rotok')}catch(e){}}catch(e){}})();</script><script>/*mg-lang*/(function(){
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><script>/*mg-dev*/(function(){
+/* 1. A small log for every game: errors, speed and pages that died (crash). It stays on the device and goes along with the play report.
+   2. Only in Developer or Junior developer mode: a pencil tab on the edge of the screen to write an observation without leaving the game. */
+var ID=(location.pathname.split('/').pop()||'').replace(/\.html?$/,'');if(!ID||ID==='index')return;
+function rd(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
+function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+function log(f,id){var L=rd('mg_gl')||{};var g=L[id||ID]=L[id||ID]||{};f(g);g.t=Date.now();wr('mg_gl',L);}
+var raf0=window.requestAnimationFrame.bind(window),errN=0,fpsNow=0;
+/* a run that was never closed means the page died */
+(function(){var r=rd('mg_run');if(r&&r.id)log(function(g){g.c=(g.c||0)+1;g.ct=r.t;},r.id);})();
+function beat(){if(!document.hidden)wr('mg_run',{id:ID,t:Date.now()});}
+function rest(){try{localStorage.removeItem('mg_run');}catch(e){}}
+beat();setInterval(beat,5000);addEventListener('pagehide',rest);addEventListener('pageshow',beat);document.addEventListener('visibilitychange',function(){if(document.hidden)rest();else beat();});
+function err(m,w){m=String(m||'').slice(0,160);if(!m||/ResizeObserver|^Script error|AbortError|NotAllowedError|interrupted by|user agent or the platform|Load failed|Failed to fetch|NetworkError/i.test(m))return;errN++;if(errN>40)return;log(function(g){var e=g.e=g.e||[],i;for(i=0;i<e.length;i++)if(e[i][0]===m){e[i][2]++;return;}e.push([m,w||'',1]);if(e.length>5)e.shift();});}
+addEventListener('error',function(e){if(e&&e.message)err(e.message,(String(e.filename||'').split('/').pop())+':'+(e.lineno||0));});
+addEventListener('unhandledrejection',function(e){var r=e&&e.reason;err(r&&r.message||r,'promise');});
+var H=rd('mg_hub')||{},D=H.dev||{},full=!!(D.on&&D.key==='k3'),jr=!full&&!!D.jr,hold=false,held=[],shot=null;
+function sample(){if(document.hidden||hold){setTimeout(sample,9000);return;}var n=0,t0=0;raf0(function f(t){if(!t0)t0=t;else n++;if(t-t0<2000&&!document.hidden){raf0(f);return;}if(t-t0>=1900&&!hold){fpsNow=Math.round(n*1000/(t-t0));log(function(g){var a=g.f=g.f||[0,0,999];a[0]++;a[1]+=fpsNow;a[2]=Math.min(a[2],fpsNow);if(a[0]>60){a[1]=Math.round(a[1]/a[0]*30);a[0]=30;}});}setTimeout(sample,13000);});}
+setTimeout(sample,9000);
+if(!full&&!jr||D.nb===0)return;
+/* freeze the game's frames while a note is being written */
+window.requestAnimationFrame=function(cb){return raf0(function(t){if(hold){held.push(cb);return;}cb(t);if(shot){var s=shot;shot=null;s();}});};
+var K=[['Bug','#ff6b5a'],['Controls','#5ab4ff'],['Looks','#c58bff'],['Too hard','#ff9f43'],['Too easy','#7ee36b'],['Idea','#ffd34d'],['Other','#c9c3dd']],kind='Bug',pic=null,usePic=true,P=null,T=null,pos=rd('mg_dvpos')||{};
+var css='.__dv,.__dv *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;text-shadow:none}'+
+'#__dvt{position:fixed;z-index:2147483000;width:30px;height:64px;padding:0;border:0;background:rgba(16,18,30,.62);color:#fff;display:grid;place-items:center;opacity:.62;touch-action:none;cursor:pointer}#__dvt svg{width:18px;height:18px}#__dvt.l{left:0;border-radius:0 14px 14px 0}#__dvt.r{right:0;border-radius:14px 0 0 14px}#__dvt.d{opacity:1;background:#ffd23a;color:#241a00}'+
+'#__dvp{position:fixed;inset:0;z-index:2147483001;background:rgba(6,8,18,.72);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(14px,env(safe-area-inset-top)) 14px 14px}'+
+'#__dvp>div{width:min(700px,100%);background:#181b2c;color:#f3f4fb;border-radius:20px;padding:18px 20px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.1) inset;text-align:left}'+
+'#__dvp button,#__dvp textarea,#__dvp h2,#__dvp p{position:static;clip-path:none;transform:none;filter:none;min-width:0;max-width:none;float:none;box-shadow:none;animation:none;font-style:normal}#__dvp button::before,#__dvp button::after,#__dvt::before,#__dvt::after{content:none}#__dvp button{margin:0;width:auto;height:auto;line-height:1.2;white-space:nowrap}'+
+'#__dvp h2{margin:0;font-size:22px;font-weight:800;color:#fff}#__dvp p{margin:3px 0 12px;font-size:14px;line-height:1.35;color:#aab0cc}'+
+'#__dvp .__h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}#__dvp button{font-size:15px;font-weight:700;color:#fff;border:0;border-radius:14px;min-height:46px;padding:0 16px;background:rgba(255,255,255,.12);cursor:pointer;display:inline-flex;align-items:center;gap:8px}'+
+'#__dvp button.__x{width:46px;padding:0;justify-content:center;flex:none}#__dvp button.__s{background:#ffd23a;color:#241a00}#__dvp .__k{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#__dvp .__k button{min-height:44px;border-radius:22px;padding:0 11px;font-size:13.500px;gap:6px}#__dvp .__k button.__on{background:#fff;color:#14162a}#__dvp .__k i{width:11px;height:11px;border-radius:50%;display:block}'+
+'#__dvp textarea{display:block;width:100%;height:104px;border:0;border-radius:14px;padding:12px 14px;background:#0d0f1c;color:#fff;font-size:17px;line-height:1.4;resize:none;box-shadow:0 0 0 1px rgba(255,255,255,.16) inset;-webkit-user-select:text;user-select:text;touch-action:auto}#__dvp textarea:focus{outline:2px solid #ffd23a}'+
+'#__dvp .__b{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}#__dvp .__b img{height:84px;border-radius:9px;display:block;box-shadow:0 0 0 2px #ffd23a}#__dvp .__b img.__off{opacity:.3;box-shadow:none}#__dvp .__m{color:#8ef0b0;font-weight:700}';
+var PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.200-4.800L16.500 3.900a2 2 0 0 1 2.800 0l.8.8a2 2 0 0 1 0 2.800L8.800 18.800z"/><path d="M14.500 6l3.500 3.500"/></svg>',X='<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg>';
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function nameOf(){return (document.title||ID).split(/[|:]/)[0].trim().slice(0,40)||ID;}
+function place(){var p=pos[ID]||{s:'l',y:.44};T.className='__dv '+p.s;T.style.top=Math.max(4,Math.min(innerHeight-68,p.y*innerHeight-32))+'px';}
+function take(cb){var done=0,fin=function(){if(done)return;done=1;var r=null;try{var W=innerWidth,HH=innerHeight,k=Math.min(1,1280/W),c=document.createElement('canvas'),x=c.getContext('2d'),n=0;c.width=Math.round(W*k);c.height=Math.round(HH*k);x.fillStyle='#10121c';x.fillRect(0,0,c.width,c.height);
+  [].forEach.call(document.querySelectorAll('canvas'),function(q){var b=q.getBoundingClientRect();if(b.width*b.height<W*HH*.1||!q.width)return;var s=getComputedStyle(q);if(s.display==='none'||s.visibility==='hidden'||s.opacity==='0')return;x.drawImage(q,b.left*k,b.top*k,b.width*k,b.height*k);n++;});
+  if(n){c.toBlob(function(b){cb(b);},'image/jpeg',.82);return;}}catch(e){}cb(r);};shot=fin;setTimeout(function(){shot=null;fin();},350);}
+function db(f){try{var r=indexedDB.open('mg-obs',1);r.onupgradeneeded=function(){r.result.createObjectStore('img');};r.onsuccess=function(){f(r.result);};r.onerror=function(){f(null);};}catch(e){f(null);}}
+function draw(msg){var u=P.u||'';P.innerHTML='<div><div class="__h"><div><h2>Note about '+esc(nameOf())+'</h2><p>The game is frozen while you write. Claude reads these notes and fixes them.'+(full?'<br>Speed '+(fpsNow?fpsNow+' frames a second':'not measured yet')+', '+(errN?errN+' error'+(errN>1?'s':''):'no errors')+' since you opened it.':'')+'</p></div><button class="__x" data-a="x" aria-label="Close">'+X+'</button></div>'+
+ '<div class="__k">'+K.map(function(k){return'<button data-k="'+k[0]+'" class="'+(k[0]===kind?'__on':'')+'"><i style="background:'+k[1]+'"></i>'+k[0]+'</button>';}).join('')+'</div><textarea maxlength="800" placeholder="What should Claude fix or add?"></textarea>'+
+ '<div class="__b">'+(pic?'<button data-a="p" style="padding:6px;min-height:0;background:none" aria-label="Picture on or off"><img alt="" class="'+(usePic?'':'__off')+'" src="'+u+'"></button><span style="font-size:14px;color:#aab0cc">'+(usePic?'This picture goes with the note.<br>Tap it to leave it out.':'No picture. Tap to add it back.')+'</span>':'')+
+ '<span style="flex:1"></span>'+(msg?'<span class="__m">'+esc(msg)+'</span>':'')+'<button data-a="x">Keep playing</button><button class="__s" data-a="s">'+PEN.replace('<svg','<svg width="18" height="18"')+'Save note</button></div></div>';}
+function open(){if(P)return;take(function(b){if(P)return;pic=b;usePic=!!b;hold=true;P=document.createElement('div');P.id='__dvp';P.className='__dv';P.u=b?URL.createObjectURL(b):'';draw();document.documentElement.appendChild(P);});}
+function close(){if(!P)return;if(P.u)URL.revokeObjectURL(P.u);var a=document.activeElement;if(a&&a.blur)a.blur();P.remove();P=null;pic=null;hold=false;var h=held;held=[];h.forEach(function(cb){window.requestAnimationFrame(cb);});}
+function save(){var t=P.querySelector('textarea'),x=t.value.trim();if(!x&&!(pic&&usePic)){t.placeholder='Type a note first';t.focus();return;}if(!x)x='See the picture';
+ var h=rd('mg_hub')||{},d=h.dev=h.dev||{},o=d.obs=d.obs||{},T0=Date.now(),n={t:T0,k:kind,x:x.slice(0,800),g:1},pf=rd('mg_profile'),v=null;try{v=localStorage.getItem('mg_vapid');}catch(e){}n.w=(v||h.push&&!h.push.shared)?'main':h.push?'sister':'guest';n.by=pf&&pf.name?String(pf.name).slice(0,18):n.w==='main'?'Main iPad':n.w==='sister'?'Sister':'Guest';if(jr)n.j=1;
+ var b=pic&&usePic?pic:null;if(b)n.im=1;(o[ID]=o[ID]||[]).push(n);if(!wr('mg_hub',h)){draw('Could not save. Storage is full.');P.querySelector('textarea').value=x;return;}
+ if(b)db(function(q){if(!q)return;try{q.transaction('img','readwrite').objectStore('img').put(b,T0+'_0');}catch(e){}});pic=null;draw('Saved');setTimeout(close,650);}
+function act(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.k){kind=b.dataset.k;[].forEach.call(P.querySelectorAll('[data-k]'),function(q){q.className=q===b?'__on':'';});return;}
+ var a=b.dataset.a;if(a==='x')close();else if(a==='s')save();else if(a==='p'){usePic=!usePic;var v=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v;}}
+/* this script loads before the game's own, so its listeners run first and the game never sees taps or keys meant for the note */
+var dr=null;
+function gate(e){var t=e.target;if(!t||t.nodeType!==1)return;if(P&&P.contains(t)){e.stopImmediatePropagation();if(e.type==='click')act(e);if(e.type==='keydown'&&e.key==='Escape')close();return;}
+ if(T&&T.contains(t)){e.stopImmediatePropagation();if(e.type==='pointerdown'){dr={x:e.clientX,y:e.clientY,m:0};try{T.setPointerCapture(e.pointerId);}catch(_){}}
+  else if(e.type==='pointermove'&&dr){if(Math.abs(e.clientX-dr.x)+Math.abs(e.clientY-dr.y)>10)dr.m=1;if(dr.m){T.classList.add('d');pos[ID]={s:e.clientX>innerWidth/2?'r':'l',y:e.clientY/innerHeight};place();T.classList.add('d');}}
+  else if((e.type==='pointerup'||e.type==='pointercancel')&&dr){var m=dr.m;dr=null;T.classList.remove('d');if(m)wr('mg_dvpos',pos);else if(e.type==='pointerup')setTimeout(open,30);}
+  else if(e.type==='touchstart'||e.type==='touchmove'){if(e.cancelable)e.preventDefault();}}
+ else if(P&&/^key/.test(e.type)){e.stopImmediatePropagation();if(e.type==='keydown'&&e.key==='Escape')close();}}
+['pointerdown','pointermove','pointerup','pointercancel','mousedown','mousemove','mouseup','click','dblclick','touchstart','touchmove','touchend','touchcancel','keydown','keyup','keypress','input','wheel','contextmenu'].forEach(function(t){window.addEventListener(t,gate,{capture:true,passive:false});});
+function init(){var s=document.createElement('style');s.textContent=css;document.head.appendChild(s);T=document.createElement('button');T.id='__dvt';T.type='button';T.tabIndex=-1;T.setAttribute('aria-label','Write a note about this game');T.innerHTML=PEN;place();document.documentElement.appendChild(T);addEventListener('resize',place);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();</script><script>/*mg-fit*/(function(){try{var mn=Math.min(screen.width,screen.height);if(!mn||mn>=600)return;var M=document.querySelector('meta[name=viewport]');if(!M)return;var E=document.documentElement,R=window.devicePixelRatio||1,S=Math.min(1,mn/800),X=/interactive-widget=[^,]+/.exec(M.content);M.content='initial-scale='+S+',minimum-scale='+S+',maximum-scale='+S+',user-scalable=no'+(X?','+X[0]:'');try{Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){return R*S}})}catch(e){}E.style.webkitTextSizeAdjust='100%';E.classList.add('mg-phone');window.__mgPhone=S;function L(){var o=screen.orientation&&screen.orientation.type;if(o)return o.indexOf('landscape')==0;if(typeof window.orientation=='number')return Math.abs(window.orientation)==90;return innerWidth>innerHeight}function O(){E.classList.toggle('mg-port',!L())}O();addEventListener('orientationchange',function(){setTimeout(O,60)});addEventListener('resize',O);function H(){if(!document.body||document.getElementById('mgRot'))return;var d=document.createElement('div');d.id='mgRot';d.innerHTML='<style>#mgRot{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;background:rgba(8,10,16,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:600 30px/1.3 -apple-system,system-ui,sans-serif;color:#f4f1ea;text-align:center}html.mg-port:not(.mg-rotok) #mgRot{display:flex}#mgRot b{display:block;font-size:44px;margin:28px 0 12px}#mgRot button{margin-top:40px;font:600 30px -apple-system,system-ui,sans-serif;color:#f4f1ea;background:none;border:3px solid rgba(244,241,234,.55);border-radius:40px;padding:18px 44px}#mgRot svg{animation:mgr 2.4s ease-in-out infinite}@keyframes mgr{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}</style><div><svg width="170" height="170" viewBox="0 0 64 64" fill="none" stroke="#f4f1ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="8" width="24" height="44" rx="5"/><path d="M28 13h8"/><circle cx="32" cy="46" r="1.6" fill="#f4f1ea"/></svg><b>Turn your phone sideways</b>This game is made to play in landscape.<br><button type="button">Play this way</button></div>';d.querySelector('button').onclick=function(){E.classList.add('mg-rotok');try{sessionStorage.setItem('mgRotOk','1')}catch(e){}};document.body.appendChild(d)}if(document.body)H();else document.addEventListener('DOMContentLoaded',H);try{if(sessionStorage.getItem('mgRotOk'))E.classList.add('mg-rotok')}catch(e){}}catch(e){}})();</script><script>/*mg-lang*/(function(){
 /* Spanish mode. The hub setting is localStorage mg_lang ('es'). Word lists: lang/es.js (all games) and lang/es-<game>.js.
    Text is swapped as it appears, in the page and on canvas. Numbers become # and * stands for anything (names).
    Anything inside [data-nt] (chat messages, names people typed) is never touched. */
@@ -552,7 +616,7 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:.04em}
   <div style="position:absolute;left:0;right:0;top:400px;display:flex;flex-direction:column;align-items:center;gap:14px">
    <button class="bt" id="bCont" style="width:320px">Continue Climb</button>
    <button class="bt" id="bNew" style="width:320px">New Climb</button>
-   <button class="bt dk" id="bBeyond" style="width:320px" hidden>Start at Act VI</button>
+   <div style="display:flex;gap:12px"><button class="bt dk" id="bBeyond" style="width:260px" hidden>Start at Act VI</button><button class="bt dk" id="bDaily" style="width:260px">Daily Climb</button></div>
    <div style="display:flex;gap:12px"><button class="bt dk sm" id="bSanct">Sanctum</button><button class="bt dk sm" id="bCodex">Codex</button><button class="bt dk sm" id="bOpt">Settings</button></div>
    <div class="chip" id="tEmb" style="margin-top:6px"></div>
    <div id="tRec" class="sub" style="font-size:15px;margin-top:-6px"></div>
@@ -745,7 +809,7 @@ impervious:{n:'Impervious',c:2,y:'s',r:3,k:'w',i:'plate',p:'gold',v:{b:30},u:{b:
 jugg:{n:'Juggernaut',c:2,y:'p',r:3,k:'w',i:'sword',p:'red',v:{n:5},u:{n:7},ds:'Whenever you gain block, deal {n} damage to a random enemy.',f:(B,v)=>B.apply(B.P,'jugg',v.n)},
 bloodoath:{n:'Blood Oath',c:1,y:'a',r:3,k:'w',t:'e',i:'heart',p:'red',v:{d:10,n:3},u:{d:12,n:4},x:{ex:1},ds:'Deal {d} damage. If this kills, raise your Max HP by {n}. Exhaust.',f:(B,v,T)=>{B.hit(T,v.d);if(T.hp<=0){B.R.maxhp+=v.n;B.R.hp+=v.n;B.toast('Max HP +'+v.n);}}},
 // ---- Ember Witch
-spark:{n:'Spark',c:1,y:'a',r:0,k:'m',t:'e',i:'bolt',p:'fire',v:{d:6},u:{d:9},ds:'Deal {d} damage.',f:(B,v,T)=>B.hit(T,v.d)},
+spark:{n:'Spark',c:0,y:'a',r:1,k:'m',t:'e',i:'bolt',p:'fire',v:{d:3,n:1},u:{d:5,n:2},ds:'Deal {d} damage. Apply {n} <em>Burn</em>.',f:(B,v,T)=>{B.hit(T,v.d);if(T.hp>0)B.apply(T,'burn',v.n);}},
 ward:{n:'Ward',c:1,y:'s',r:0,k:'m',i:'shield',p:'purple',v:{b:5},u:{b:8},ds:'Gain {b} block.',f:(B,v)=>B.block(v.b)},
 kindle:{n:'Kindle',c:1,y:'s',r:0,k:'m',t:'e',i:'flame',p:'fire',v:{n:5},u:{n:7},ds:'Apply {n} <em>Burn</em>.',f:(B,v,T)=>B.apply(T,'burn',v.n)},
 ember:{n:'Ember',c:1,y:'a',r:0,k:'m',t:'e',i:'ember',p:'fire',v:{d:4,n:1},u:{d:6,n:2},ds:'Deal {d} damage. Draw {n} card.',f:(B,v,T)=>{B.hit(T,v.d);B.draw(v.n);}},
@@ -825,7 +889,6 @@ ironwill:{n:'Iron Will',c:2,y:'p',r:2,k:'w',a:3,i:'ring',p:'steel',v:{n:1},u:{n:
 siege:{n:'Siege Breaker',c:2,y:'a',r:2,k:'w',a:3,t:'e',i:'broken',p:'fire',v:{d:14},u:{d:18},ds:'Destroy the enemy\'s block. Deal {d} damage.',f:(B,v,T)=>{T.block=0;B.hit(T,v.d);}},
 scarred:{n:'Scarred Fury',c:1,y:'a',r:2,k:'w',a:3,t:'e',i:'claw',p:'pink',v:{d:5},u:{d:8},ds:'Deal {d} damage, plus 1 for every 4 HP you are missing.',dyn:()=>Math.floor((R.maxhp-R.hp)/4),f:(B,v,T)=>B.hit(T,v.d+Math.floor((R.maxhp-R.hp)/4))},
 // Ember Witch
-spark:{n:'Spark',c:0,y:'a',r:1,k:'m',t:'e',i:'bolt',p:'fire',v:{d:3,n:1},u:{d:5,n:2},ds:'Deal {d} damage. Apply {n} <em>Burn</em>.',f:(B,v,T)=>{B.hit(T,v.d);if(T.hp>0)B.apply(T,'burn',v.n);}},
 kindling:{n:'Kindling',c:1,y:'s',r:1,k:'m',t:'e',i:'root',p:'fire',v:{n:4},u:{n:6},ds:'Apply {n} <em>Burn</em>. Draw 1 card.',f:(B,v,T)=>{B.apply(T,'burn',v.n);B.draw(1);}},
 emberbolt:{n:'Ember Bolt',c:1,y:'a',r:1,k:'m',t:'e',i:'ember',p:'red',v:{d:6,n:1},u:{d:9,n:1},ds:'Deal {d} damage. Apply {n} <em>Weak</em>.',f:(B,v,T)=>{B.hit(T,v.d);if(T.hp>0)B.apply(T,'weak',v.n);}},
 flare:{n:'Flare',c:1,y:'a',r:1,k:'m',a:2,i:'star',p:'fire',v:{d:5},u:{d:7},ds:'Deal {d} damage to ALL enemies.',f:(B,v)=>B.hitAll(v.d)},
@@ -2024,14 +2087,14 @@ function fit(){VW=innerWidth;VH=innerHeight;SC=Math.min(VW/1180,VH/820);OX=(VW-1
  CV.width=Math.round(VW*DPR);CV.height=Math.round(VH*DPR);UI.style.transform='translate('+OX+'px,'+OY+'px) scale('+SC+')';bgCache=null;}
 addEventListener('resize',fit);
 const toDesign=(cx,cy)=>[(cx-OX)/SC,(cy-OY)/SC];
-const R0=Math.random,ri=(a,b)=>a+Math.floor(R0()*(b-a+1)),pick=a=>a[Math.floor(R0()*a.length)],shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R0()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+let rndF=Math.random;const R0=()=>rndF(),ri=(a,b)=>a+Math.floor(R0()*(b-a+1)),pick=a=>a[Math.floor(R0()*a.length)],shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R0()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 let BT=0,peek=null;const held=()=>!$('pause').hidden||!$('sheet').hidden||!$('zoom').hidden||!!peek;
 const wait=ms=>{const tk=BT;return new Promise(res=>{const tick=()=>{if(tk!==BT)return;if(held())setTimeout(tick,120);else res();};setTimeout(tick,ms*(META.opt.fast?.55:1));});};
 const sfx=(n,...a)=>{try{SND.play(n,...a);}catch(_){}};
 const mus=n=>{try{SND.music(n);}catch(_){}};
 /* ---- save data ---- */
-const MK='duskspire-meta',RK='duskspire-run';
-const META={embers:0,total:0,sanct:{},unl:{w:1},dusk:{w:0,m:0,s:0,t:0,g:0},best:{w:-1,m:-1,s:-1,t:-1,g:-1},seen:{},relSeen:{},foes:{},stats:{runs:0,wins:0,kills:0,floors:0,bosses:0,best:0,dmg:0},opt:{music:true,sfx:true,fast:false},tut:0,last:'w',rareT:0};
+const MK='duskspire-meta',RK_MAIN='duskspire-run',RK_DAY='duskspire-daily';let RK=RK_MAIN;
+const META={embers:0,total:0,sanct:{},unl:{w:1},dusk:{w:0,m:0,s:0,t:0,g:0},best:{w:-1,m:-1,s:-1,t:-1,g:-1},seen:{},relSeen:{},foes:{},stats:{runs:0,wins:0,kills:0,floors:0,bosses:0,best:0,dmg:0},opt:{music:true,sfx:true,fast:false},tut:0,last:'w',rareT:0,daily:{d:'',best:0,won:0,tries:0,streak:0,last:'',top:0,wins:0}};
 function loadMeta(){try{const s=JSON.parse(__store.get(MK));if(s){for(const k in s){if(META[k]&&typeof META[k]==='object'&&!Array.isArray(META[k]))Object.assign(META[k],s[k]);else META[k]=s[k];}}}catch(_){}}
 function saveMeta(){try{__store.set(MK,JSON.stringify(META));}catch(_){}}
 let R=null;
@@ -2103,7 +2166,7 @@ function renderTop(){if(!R)return;drawCrest();$('hpT').innerHTML=R.hp+'<small>/'
  $('goldC').innerHTML=ICX('coin','gold')+R.gold;
  const pots=$('pots');pots.innerHTML='';R.potions.forEach((p,i)=>{const b=document.createElement('button');b.className='pot'+(p?'':' empty');b.innerHTML=ICX('potion',p?POTIONS[p].p:'ash');b.onclick=ev=>{ev.stopPropagation();if(p)potionMenu(i,b);};pots.appendChild(b);});
  const rl=$('relics');rl.innerHTML='';R.relics.forEach(id=>{const r=RELICS[id];const b=document.createElement('button');b.className='rel';b.id='rel_'+id;b.innerHTML=ICX(r.i,r.p);bindTip(b,()=>'<b>'+r.n+'</b>'+r.d);rl.appendChild(b);});
- $('floorT').innerHTML='<b>'+ACTS[R.act].n+'</b>'+ACTS[R.act].s+' &middot; Floor '+(R.floorsTotal||0)+(R.dusk?' &middot; Dusk '+R.dusk:'');
+ $('floorT').innerHTML='<b>'+ACTS[R.act].n+'</b>'+ACTS[R.act].s+' &middot; Floor '+(R.floorsTotal||0)+(R.daily?' &middot; Daily Climb':R.dusk?' &middot; Dusk '+R.dusk:'');
  $('tMap').innerHTML=ICX('scroll','bone');$('tDeck').innerHTML=ICX('deck','steel')+'<b>'+R.deck.length+'</b>';$('tPause').innerHTML=ICX('pause','gold');}
 function flashRelic(id){const e=$('rel_'+id);if(e){e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}}
 function potionMenu(i,btn){const p=POTIONS[R.potions[i]];const r=btn.getBoundingClientRect();const[x,y]=toDesign(r.left+r.width/2,r.bottom);
@@ -2127,9 +2190,9 @@ const FX={floats:[],parts:[],slashes:[],shake:0,arrow:null,flashScreen:0};
 function float(x,y,t,col,big){FX.floats.push({x,y,t,col,life:1,big});}
 function burst(x,y,col,n=14,sp=160){for(let i=0;i<n;i++){if(FX.parts.length>240)FX.parts.shift();const a=R0()*TAU,v=sp*(.3+R0());FX.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:1,col,r:2+R0()*3});}}
 function slash(x,y,col){FX.slashes.push({x,y,life:1,col:col||'#fff',a:-.6+R0()*.4});}
-function mkFoe(id,i,n){const d=ENEMIES[id],L=R.dusk||0;const hp=Math.round(ri(d.hp[0],d.hp[1])*(1+.06*L));
+function mkFoe(id,i,n){const d=ENEMIES[id],L=R.dusk||0;const hp=Math.round(ri(d.hp[0],d.hp[1])*(1+.06*L)*(hasT('thick')?1.2:1));
  const f={id,d,hp,maxhp:hp,block:0,st:{},turn:0,hist:[],move:null,x:0,y:BASE_Y,anim:{hit:0,lunge:0,dead:0,spawn:1},dm:1+.04*L,ph:R0()*10};
- (d.start||[]).forEach(([k,v])=>f.st[k]=v);if(hasR('duskcrown'))f.st.str=(f.st.str||0)+1;if(L>=4&&(d.elite||d.boss))f.st.str=(f.st.str||0)+1;return f;}
+ (d.start||[]).forEach(([k,v])=>f.st[k]=v);if(hasT('claws'))f.st.str=(f.st.str||0)+1;if(hasR('duskcrown'))f.st.str=(f.st.str||0)+1;if(L>=4&&(d.elite||d.boss))f.st.str=(f.st.str||0)+1;return f;}
 function layoutFoes(){const alive=B.foes;let tot=0;const fw=f=>Math.max(140,WD[f.d.art]*f.d.sz*ESC);alive.forEach(f=>tot+=fw(f));const gap=30,w=tot+gap*(alive.length-1);let x=Math.max(560,850-w/2);
  alive.forEach(f=>{const ww=fw(f);f.x=x+ww/2;x+=ww+gap;});}
 function intentOf(f){const m=f.d.moves[f.move];if(!m)return null;let dmg=null,times=1;
@@ -2161,6 +2224,7 @@ function makeBattle(enc,kind){
   upAll(){[this.hand,this.dp,this.disc].forEach(p=>p.forEach(c=>{if(CARDS[c.id].u&&CARDS[c.id].y!=='c')c.up=(c.up||0)+1;}));renderHand();},
   usePot(i,T){const id=R.potions[i];if(!id||this.busy||this.phase!=='player'){this.potTarget=null;return;}R.potions[i]=null;this.potTarget=null;try{POTIONS[id].f(this,T);}catch(err){console.error(err);}sfx('magic');renderTop();renderHand();if(!checkEnd())snapB();},
  };
+ if(hasT('might'))P.st.str=(P.st.str||0)+2;if(hasT('nimble'))P.st.dex=(P.st.dex||0)+2;
  B.gainSoul=n=>{if(n<=0)return;B.apply(B.P,'soul',n);if(B.P.st.soulguard)B.block(B.P.st.soulguard*n,1);};
  B.spendSoul=n=>{const s=B.P.st.soul||0;if(s<n)return false;if(n>0){B.P.st.soul=s-n;if(!B.P.st.soul)delete B.P.st.soul;float(HERO_X,BASE_Y-210,'-'+n+(n>1?' Souls':' Soul'),'#7affd8');burst(HERO_X+30,BASE_Y-150,'#7affd8',12);}return true;};
  B.doom=(T,n)=>{if(T&&T!==B.P&&T.hp>0&&n>0)B.apply(T,'doom',n);};
@@ -2197,7 +2261,7 @@ async function startCombat(enc,kind){BT++;ending=false;$('hand').innerHTML='';ha
  const saved=R.cur&&R.cur.bs;
  B=makeBattle(enc,kind);$('battle').classList.remove('won');show('battle');renderTop();closeOvl();
  mus(kind==='boss'?'boss':ACTS[R.act].music);if(kind==='boss')sfx('gong');
- B.maxE=3+(hasR('embercrown')?1:0)+(hasR('soulengine')?1:0)+(hasR('sunshard')?1:0)+(hasR('voidlens')?1:0)+(hasR('duskcrown')?1:0)+(hasR('thorncrown')?1:0);
+ B.maxE=3+(hasT("spark")?1:0)+(hasR('embercrown')?1:0)+(hasR('soulengine')?1:0)+(hasR('sunshard')?1:0)+(hasR('voidlens')?1:0)+(hasR('duskcrown')?1:0)+(hasR('thorncrown')?1:0);
  if(saved){resumeB(saved);banner('Your Turn');return;}
  renderHand();await wait(500);
  // combat start relics
@@ -2572,10 +2636,12 @@ function paintEventArt(cv,E){const c=cv.getContext('2d');c.scale(2,2);const pal=
  for(let i=0;i<40;i++){c.fillStyle='rgba(255,230,180,'+(R0()*.5)+')';c.beginPath();c.arc(R0()*300,R0()*300,R0()*1.6,0,TAU);c.fill();}}
 /* ---- bosses & act transitions ---- */
 function onBossDown(paid){const a=R.act;
+ if(R.daily&&a===2){if(!paid){R.gold+=100;R.stats.gold+=100;}endDaily(true);return;}
+ if(!R.daily){
  if(a===1&&!META.unl.m){META.unl.m=1;toastLater('New climber unlocked: The Ember Witch');}
  if(a===2&&!META.unl.s){META.unl.s=1;toastLater('New climber unlocked: The Shade');}
  if(a===3&&!META.unl.g){META.unl.g=1;toastLater('New climber unlocked: The Gravebinder');}
- saveMeta();checkRareUnlocks();
+ }saveMeta();checkRareUnlocks();
  const gold=paid||Math.round(ri(95,105)*(hasR('gskull')?1.25:1));if(!paid){R.gold+=gold;R.stats.gold+=gold;}renderTop();
  if(a===3&&!META.beyond){META.beyond=1;saveMeta();toastLater('The spire goes higher: Acts IV and V await');}
  if(a===6){endRun(true);return;}
@@ -2586,11 +2652,11 @@ function onBossDown(paid){const a=R.act;
  let h='<div class="ttl">'+ENEMIES[ENC[a].boss[0]].n+' Falls</div><div class="sub">+'+gold+' gold. Choose a boss relic.</div><div style="display:flex;gap:26px;margin:26px 0">';
  pool.forEach(id=>{const r=RELICS[id];h+='<button class="panel bossR" data-id="'+id+'" style="position:relative;width:250px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:10px">'+ICX(r.i,r.p,'','style="width:90px;height:90px;filter:drop-shadow(0 0 18px rgba(255,200,120,.5))"')+'<h3 style="color:#e8c27a">'+r.n+'</h3><div style="font:15px system-ui;color:#c9bfae">'+r.d+'</div></button>';});
  h+='</div>'+(a===5?'<div class="sub" style="max-width:760px;margin-top:-6px">The climb is won. Above the broken night an ember throne still burns. Take a relic to climb on into Act VI, or end your climb in triumph.</div><div style="display:flex;gap:16px;margin-top:12px"><button class="bt dk sm" id="brEnd">End the Climb</button><button class="bt dk sm" id="brSkip">Skip Relic, Climb On</button></div>':'<button class="bt dk sm" id="brSkip">Skip</button>');ovl(h);if($('brEnd'))$('brEnd').onclick=()=>{sfx('click');endRun(true);};
- const next=()=>{R.act++;R.map=genMap(R.act);R.pos=null;R.path=[];const heal=Math.ceil((R.maxhp-R.hp)*(R.dusk>=5?.5:.75));healR(R,heal);R.cur=null;saveRun();
+ const next=()=>{R.act++;if(R.daily)rndF=seeded(dayNum(R.daily)*31+R.act);R.map=genMap(R.act);rndF=Math.random;R.pos=null;R.path=[];const heal=Math.ceil((R.maxhp-R.hp)*(R.dusk>=5?.5:.75)*(hasT('nofire')?.5:1));healR(R,heal);R.cur=null;saveRun();
   ovl('<div class="sub" style="font-size:20px">'+ACTS[R.act].s+'</div><div class="ttl" style="font-size:54px">'+ACTS[R.act].n+'</div><svg class="orn" viewBox="0 0 260 14"><path d="M0 7h100M160 7h100" stroke="#b8893e" stroke-width="1.5"/><path d="M130 0l9 7-9 7-9-7z" fill="#e8c27a"/></svg><div class="sub">'+(R.act===4?'Beyond the Dusk the spire keeps rising, into gardens no one has tended in an age. ':R.act===5?'Above the gardens there is only night, and a throne. ':R.act===6?'Past the broken night the last fire of the Dusk still burns, on a throne of molten iron. ':'')+'You climb higher and catch your breath. Healed '+heal+' HP.</div><div class="oddsL" style="margin:10px 0 0">'+Object.keys(CARDS).filter(k=>{const c=CARDS[k];return c.a===R.act&&(c.k===R.hero||c.k==='n');}).length+' new cards can now turn up as rewards.</div><button class="bt" id="actGo" style="margin-top:24px">Climb On</button>');sfx('chime');$('actGo').onclick=()=>openMap();};
  $('ovl').querySelectorAll('.bossR').forEach(b=>b.onclick=()=>{gainRelic(R,b.dataset.id);sfx('rare');next();});$('brSkip').onclick=next;}
 let laterQ=[];function toastLater(t){laterQ.push(t);setTimeout(()=>{const x=laterQ.shift();if(x)toast(x);},1500);}
-function endRun(win){if(!R)return;if(win)recordWin();else if(!R.winRec)__mgt('l',()=>'Full run: '+R.hero);BT++;const H=R.hero,L=R.dusk;const fl=R.floorsTotal;
+function endRun(win){if(!R)return;if(R.daily){endDaily(false);return;}if(win)recordWin();else if(!R.winRec)__mgt('l',()=>'Full run: '+R.hero);BT++;const H=R.hero,L=R.dusk;const fl=R.floorsTotal;
  const won=win||R.winRec,throne=win&&R.act===6;if(throne)META.stats.throne=(META.stats.throne||0)+1;let emb=Math.round((fl*2+R.stats.kills+R.stats.elites*10+R.stats.bosses*25+(won?60:0)+(throne?150:0))*(1+L*.1)*(1+.1*sl('tithe')))+(hasR('emberjar')?40:0);META.embers+=emb;META.total+=emb;META.stats.best=Math.max(META.stats.best,fl);
  saveMeta();const st=R.stats,deckN=R.deck.length,rel=R.relics.length;clearRun();B=null;show('none');
  mus(win?'adventure':'night');sfx(win?'fanfare':'gong');
@@ -2599,8 +2665,41 @@ function endRun(win){if(!R)return;if(win)recordWin();else if(!R.winRec)__mgt('l'
   '<div class="chip" style="font-size:28px;margin:18px">'+ICX('ember','fire')+'+'+emb+' Embers</div>'+(won&&L<10?'<div class="sub">Dusk level '+(L+1)+' unlocked for '+HEROES[H].n+'.</div>':'')+
   '<div style="display:flex;gap:16px;margin-top:14px"><button class="bt" id="enSan">Sanctum</button><button class="bt dk" id="enTi">Title</button><button class="bt dk" id="enHub">Go back to games</button></div>');
  $('enHub').onclick=goHub;$('enSan').onclick=()=>{closeOvl();openSanctum();};$('enTi').onclick=()=>{closeOvl();openTitle();};}
+/* ---- the Daily Climb: two acts, the same climber, map and twists for everyone that day. Has its own save, so the main climb is never touched ---- */
+const TWG={spark:['Bright Spark','One extra energy every turn.','bolt','gold'],might:['Old Might','Start every fight with 2 Strength.','sword','red'],nimble:['Light Feet','Start every fight with 2 Dexterity.','shield','steel'],hoard:['Full Satchel','Start with a full set of potions and one extra slot.','heart','red'],honed:['Sharp Edges','Every starting card is already upgraded.','up','fire'],relics:['Lost and Found','Start with two uncommon relics.','crown','gold']};
+const TWB={thick:['Thick Hides','Enemies have 20% more HP.','horns','red'],claws:['Long Claws','Every enemy starts with 1 Strength.','sword','purple'],frailty:['Thin Blood','You have 20% less Max HP.','heart','ash'],doubts:['Heavy Heart','Start with 2 Doubt curses.','skull','purple'],broke:['Empty Purse','Start with no gold, and cards cost more to remove.','skull','ash'],nofire:['Cold Night','You heal only half as much after a boss.','flame','ash']};
+function seeded(n){let a=n>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const hasT=k=>!!(R&&R.tw&&R.tw.includes(k));
+const dayKey=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const dayNum=k=>{let h=2166136261;for(const c of k)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
+function dailyPlan(k){const r=seeded(dayNum(k)),H=Object.keys(HEROES),g=Object.keys(TWG),b=Object.keys(TWB);return{hero:H[Math.floor(r()*H.length)],good:g[Math.floor(r()*g.length)],bad:b[Math.floor(r()*b.length)]};}
+const dailyScore=(won)=>R.floorsTotal*10+R.stats.kills*5+R.stats.elites*30+R.stats.bosses*150+Math.floor(R.gold/5)+(won?300+Math.round(R.hp/R.maxhp*200):0);
+function dailyLoad(){RK=RK_DAY;const s=loadRun();if(s&&s.daily===dayKey())return s;if(s)clearRun();return null;}
+function openDaily(){const k=dayKey(),p=dailyPlan(k),H=HEROES[p.hero],D=META.daily;if(D.d!==k){D.d=k;D.best=0;D.won=0;D.tries=0;saveMeta();}
+ R=null;const s=dailyLoad();RK=RK_MAIN;const st=D.last===k||D.last===dayKey(-1)?D.streak:0;
+ const tw=(t,c,l)=>'<div class="panel" style="position:relative;width:270px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;border-color:'+c+'">'+ICX(t[2],t[3],'','style="width:64px;height:64px"')+'<div style="font:13px system-ui;color:'+c+'">'+l+'</div><h3 style="color:#e8c27a">'+t[0]+'</h3><div style="font:15px/1.35 system-ui;color:#c9bfae;text-align:center">'+t[1]+'</div></div>';
+ show('none');ovl(backBtn('dyB')+'<div class="ttl">Daily Climb</div><div class="sub">'+new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})+'. Two acts, two twists, one climber. A new one every day.</div>'+
+  '<div style="display:flex;gap:20px;margin:18px 0;align-items:stretch"><div class="panel" style="position:relative;width:220px;overflow:hidden;padding:0"><canvas id="dyH" width="600" height="980" style="width:220px;height:300px;object-fit:cover;object-position:top"></canvas><div style="position:absolute;left:0;right:0;bottom:0;padding:12px;text-align:center;background:linear-gradient(0deg,rgba(6,4,10,.95) 55%,transparent)"><h3 style="color:'+H.col+'">'+H.n+'</h3></div></div>'+tw(TWG[p.good],'#8ef07a','Helps you')+tw(TWB[p.bad],'#ff9a7a','Hurts you')+'</div>'+
+  '<div style="font:16px system-ui;color:#d6ccbc;text-align:center">Best today: <b>'+(D.best||'none yet')+'</b> &nbsp; Best ever: <b>'+(D.top||'none yet')+'</b> &nbsp; Days in a row won: <b>'+st+'</b></div>'+
+  '<div style="display:flex;gap:16px;margin-top:18px">'+(s?'<button class="bt" id="dyC">Continue</button><button class="bt dk" id="dyG">Start over</button>':'<button class="bt" id="dyG">'+(D.tries?'Climb again':'Begin')+'</button>')+'</div>');
+ heroPortrait($('dyH'),H,false);$('dyB').onclick=()=>{sfx('click');openTitle();};$('dyG').onclick=()=>{sfx('levelup');startDaily();};
+ if(s)$('dyC').onclick=()=>{sfx('click');R=dailyLoad();if(!R){openDaily();return;}UID=1+Math.max(0,...R.deck.map(c=>c.u||0));closeOvl();if(R.cur)runNode();else openMap();};}
+function startDaily(){const k=dayKey(),p=dailyPlan(k);RK=RK_DAY;rndF=seeded(dayNum(k)*31+1);const last=META.last;
+ try{newRun(p.hero,3);R.daily=k;R.tw=[p.good,p.bad];
+  if(hasT('hoard')){R.potions.push(null);R.potions=R.potions.map(q=>q||pick(Object.keys(POTIONS)));}if(hasT('honed'))R.deck.forEach(c=>{if(CARDS[c.id].y!=='c')c.up=1;});if(hasT('relics')){gainRelic(R,pickRelic(R,2));gainRelic(R,pickRelic(R,2));}
+  if(hasT('frailty')){R.maxhp=Math.round(R.maxhp*.8);}if(hasT('doubts')){addDeck(R,'doubt');addDeck(R,'doubt');}if(hasT('broke')){R.gold=0;R.removeCost=125;}R.hp=R.maxhp;
+ }finally{rndF=Math.random;}
+ META.last=last;META.stats.runs--;META.daily.tries++;saveMeta();saveRun();openMap();}
+function endDaily(win){const D=META.daily,k=R.daily,sc=dailyScore(win),st=R.stats,fl=R.floorsTotal;BT++;const first=win&&D.last!==k,rec=sc>D.top;
+ if(D.d===k){D.best=Math.max(D.best,sc);if(win)D.won=1;}D.top=Math.max(D.top,sc);if(first){D.streak=D.last===dayKey(-1)?D.streak+1:1;D.last=k;D.wins++;}
+ const emb=Math.round(fl*1.5+st.kills+st.elites*8+st.bosses*20)+(first?60+Math.min(100,D.streak*10):0);META.embers+=emb;META.total+=emb;saveMeta();
+ if(win)__mgt('w',()=>'Daily Climb');else __mgt('l',()=>'Daily Climb');clearRun();RK=RK_MAIN;B=null;show('none');mus(win?'adventure':'night');sfx(win?'fanfare':'gong');
+ ovl('<div class="ttl" style="font-size:56px">'+(win?'Daily Climb Won':'The Day Ends Here')+'</div><div class="sub">'+(win?(first&&D.streak>1?D.streak+' days in a row. ':'')+'Come back tomorrow for a new climber and new twists.':'You can climb it again as often as you like today.')+'</div>'+
+  '<div class="panel" style="position:relative;margin-top:22px;padding:20px 40px;text-align:center"><div style="font:700 44px Georgia,serif;color:#ffd27a">'+sc+'</div><div class="sub" style="font-size:15px">'+(rec?'Your best score ever':'Best today '+D.best+', best ever '+D.top)+'</div><div class="statl" style="margin-top:12px">Floors climbed: <b>'+fl+'</b><br>Enemies slain: <b>'+st.kills+'</b><br>Elites slain: <b>'+st.elites+'</b><br>Bosses slain: <b>'+st.bosses+'</b></div></div>'+
+  '<div class="chip" style="font-size:28px;margin:18px">'+ICX('ember','fire')+'+'+emb+' Embers</div><div style="display:flex;gap:16px"><button class="bt" id="edA">'+(win?'Climb again':'Try again')+'</button><button class="bt dk" id="edT">Title</button><button class="bt dk" id="edH">Go back to games</button></div>');
+ $('edA').onclick=()=>{sfx('click');openDaily();};$('edT').onclick=()=>{sfx('click');openTitle();};$('edH').onclick=goHub;}
 /* ---- title, heroes, sanctum, codex, settings ---- */
-function openTitle(){closeOvl();R=loadRun();show('title');mus('calm');$('bCont').hidden=!R;$('bBeyond').hidden=!(META.stats.wins>0);$('tEmb').innerHTML=ICX('ember','fire')+META.embers+' Embers';const S=META.stats;$('tRec').textContent=S.runs?S.runs+(S.runs===1?' climb':' climbs')+' started, '+S.wins+' won, highest floor '+S.best:'';checkRareUnlocks();}
+function openTitle(){closeOvl();RK=RK_MAIN;R=loadRun();const dT=META.daily,dK=dayKey();$('bDaily').innerHTML='Daily Climb'+(dT.d===dK&&dT.won?' <small style="font-size:13px;color:#8ef07a">Done</small>':'');show('title');mus('calm');$('bCont').hidden=!R;$('bBeyond').hidden=!(META.stats.wins>0);$('tEmb').innerHTML=ICX('ember','fire')+META.embers+' Embers';const S=META.stats;$('tRec').textContent=S.runs?S.runs+(S.runs===1?' climb':' climbs')+' started, '+S.wins+' won, highest floor '+S.best:'';checkRareUnlocks();}
 function goHub(){sfx('click');try{if(B)snapB();saveMeta();saveRun();}catch(_){}$('pause').hidden=true;if(window.__goHub)window.__goHub();else location.href='index.html';}
 $('bHub').onclick=goHub;$('pHub').onclick=goHub;
 $('bCont').onclick=()=>{sfx('click');R=loadRun();if(!R)return;if(R.beyond&&R.act>=6&&!R.gift6){R.gift6=1;[3,3,3,2,2,2,1,1].forEach((r,i)=>addDeck(R,rollCard(R,r),i%2===0));saveRun();setTimeout(()=>toast('A gift for the Ember Throne: 8 new cards added to your deck'),900);}UID=1+Math.max(0,...R.deck.map(c=>c.u||0));if(R.cur)runNode();else openMap();};
@@ -2616,6 +2715,7 @@ function renderHeroes(){const box=$('heroes');box.innerHTML='';
  $('duskSel').innerHTML=mx?'<button class="bt dk sm" id="dsM">&minus;</button><div style="min-width:170px;text-align:center"><b style="color:#e8c27a">Dusk '+pickD+'</b><div style="font:12px system-ui;color:#a99f92">'+duskDesc(pickD)+'</div></div><button class="bt dk sm" id="dsP">+</button>':'<div class="sub" style="font-size:15px">Win a climb to unlock harder Dusk levels</div>';
  if(mx){$('dsM').onclick=()=>{pickD=Math.max(0,pickD-1);renderHeroes();};$('dsP').onclick=()=>{pickD=Math.min(mx,pickD+1);renderHeroes();};}}
 function duskDesc(l){if(!l)return 'The normal climb';const a=['Enemies are tougher','Start with less gold','','Elites and bosses start stronger','Heal less between acts','Start with less Max HP','','Start with the curse Doubt','',''];let s=[];for(let i=0;i<l;i++)if(a[i])s.push(a[i]);return '+'+(l*6)+'% enemy HP. '+s.slice(-2).join(', ');}
+$('bDaily').onclick=()=>{sfx('click');openDaily();};
 $('bBeyond').onclick=()=>{window.__beyondPick=1;$('bNew').onclick();};$('hsBack').onclick=()=>{window.__beyondPick=0;sfx('click');openTitle();};$('hsGo').onclick=()=>{sfx('levelup');newRun(pickH,pickD);};$('hsBeyond').onclick=()=>{sfx('levelup');newRun(pickH,pickD,6);toastLater('A seasoned climber: 5 energy, upgraded deck, 20 new cards, 8 relics and full potions. The Ember Throne awaits.');};
 function heroPortrait(cv,H,lock){const c=cv.getContext('2d');c.scale(2,2);const col=H.col;
  c.fillStyle=RG(c,150,180,10,320,[[0,shade(col,-.45)],[.6,'#120c18'],[1,'#050308']]);c.fillRect(0,0,300,470);
@@ -2644,7 +2744,7 @@ function optRender(){const o=META.opt;$('optBox').innerHTML=[['music','Music'],[
  $('optBox').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=b.dataset.o;o[k]=!o[k];saveMeta();try{if(k==='music')SND.set('music',o.music);if(k==='sfx')SND.set('sfx',o.sfx);}catch(_){}sfx('click');optRender();});}
 function openPause(){untip();optRender();const inRun=!!(R&&!$('top').hidden);$('pAband').hidden=!inRun;
  $('pTtl').textContent=inRun?'Paused':'Settings';$('pRes').textContent=inRun?'Resume':'Back';$('pNote').hidden=!inRun;
- $('pRun').textContent=inRun?HEROES[R.hero].n+', '+ACTS[R.act].n+', floor '+(R.floorsTotal||0)+(R.dusk?', Dusk '+R.dusk:'')+', rare cards '+Math.round(rareOdds(R))+'%':'';$('pRun').hidden=!inRun;$('pause').hidden=false;}
+ $('pRun').textContent=inRun?HEROES[R.hero].n+', '+ACTS[R.act].n+', floor '+(R.floorsTotal||0)+(R.daily?', Daily Climb':R.dusk?', Dusk '+R.dusk:'')+', rare cards '+Math.round(rareOdds(R))+'%':'';$('pRun').hidden=!inRun;$('pause').hidden=false;}
 $('tPause').onclick=()=>{sfx('click');openPause();};$('bOpt').onclick=()=>{sfx('click');openPause();};
 $('pRes').onclick=()=>{sfx('click');$('pause').hidden=true;};
 $('pAband').onclick=()=>{if(!$('pAband').dataset.arm){$('pAband').dataset.arm=1;$('pAband').textContent='Tap again to abandon';setTimeout(()=>{delete $('pAband').dataset.arm;$('pAband').textContent='Abandon Climb';},2000);return;}
