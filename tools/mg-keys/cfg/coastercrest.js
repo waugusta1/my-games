@@ -1,0 +1,1 @@
+(function(){var on=function(){return K.run&&!K.stack.length;};mgKeys.pointer({when:on});mgKeys({help:[['\u2191 \u2190 \u2193 \u2192','Move the pointer (Shift = faster)'],['Space','Hold to drag a dot'],['Letters','Tools, plots and Ride']]});})();

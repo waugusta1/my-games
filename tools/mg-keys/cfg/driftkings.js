@@ -1,0 +1,1 @@
+(function(){var on=function(){return K.run&&G&&!K.stack.length;},k={};['KeyA','KeyD','ArrowLeft','ArrowRight','KeyJ','KeyL','KeyF','KeyH'].forEach(function(c){k[c]={when:on,down:function(){}};});mgKeys({keys:k,help:[['A D','Turn (player 1). Arrows work too when you are alone'],['\u2190 \u2192','Player 2'],['J L','Player 3'],['F H','Player 4']]});})();
