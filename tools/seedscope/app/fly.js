@@ -2,7 +2,7 @@
 const F3=(()=>{
 const cv=$('#g3'),box=$('#f3');let g=null,VX=null,prog={},buf={},tx={},on=0,ready=0,dead=0;
 const Tm=new Map(),cam={x:0,y:90,z:0,yaw:0,pit:-.4,vx:0,vy:0,vz:0,ground:0};
-const opt=()=>S.opt.f3=Object.assign({time:0,dist:1,sens:1,ghost:0,mode:0,spd:1,br:1},S.opt.f3||{});
+/* always the same object: the settings screen keeps a reference to it while the game reads it every frame */const F3D={time:0,dist:1,sens:1,ghost:0,mode:0,spd:1,br:1};const opt=()=>{const f=S.opt.f3||(S.opt.f3={});for(const k in F3D)if(f[k]===undefined)f[k]=F3D[k];return f};
 const DIST=[128,208,304],DN=['Near','Normal','Far'],SPD=[7,18,55],SPN=['Slow','Normal','Fast'],TIMES=['Morning','Noon','Sunset','Night'];
 /* ---- pictures for the sides, drawn pixel by pixel like the rest ---- */
 const paint=()=>{const src=atlas(),O=new Uint8Array(512*512*4),av=new Uint8Array(32*32*4);const cp=(t,f)=>{const ox=(t%32)*16,oy=(t>>5)*16,s=[0,0,0],n=[0,0];const cnt={};for(let y=0;y<16;y++)for(let x=0;x<16;x++){const c=f(x,y),o=((oy+y)*512+ox+x)*4;O[o]=Math.max(0,Math.min(255,c[0]));O[o+1]=Math.max(0,Math.min(255,c[1]));O[o+2]=Math.max(0,Math.min(255,c[2]));O[o+3]=c[3];if(c[3]){s[0]+=O[o];s[1]+=O[o+1];s[2]+=O[o+2];n[0]++;cnt[c[3]]=(cnt[c[3]]||0)+1}}const k=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];av.set([s[0]/(n[0]||1),s[1]/(n[0]||1),s[2]/(n[0]||1),k?+k[0]:0],t*4)};
