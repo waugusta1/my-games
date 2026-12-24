@@ -22,27 +22,27 @@ If work stops, pick up at the first game below that is not marked **done**.
 | 6 | voltagerun | Voltage Run | One-touch rhythm runner: jump spikes to the beat across 12 levels | in testing (DEV) |
 | 7 | lonewolf | Lone Wolf | 3D wolf life RPG: hunt, find a mate, raise pups, hold your territory | in testing (DEV) |
 | 8 | canopycrash | Canopy Crash | Jungle platformer: barrel cannons, mine carts, animal buddies | in testing (v170, another session) |
-| 9 | thornwake | Thornwake | Top-down action adventure: overworld, dungeons, items, long story | planned |
-| 10 | beringline | Bering Line | Crab fishing boat career: pots, storms, crew, bigger boats | planned |
+| 9 | thornwake | Thornwake | Top-down action adventure: overworld, dungeons, items, long story | in testing (DEV) |
+| 10 | beringline | Bering Line | Crab fishing boat career: pots, storms, crew, bigger boats | in testing (DEV) |
 | 11 | dodgecourt | Dodge Court | 3D dodgeball tournaments | planned |
-| 12 | siegesling | Siege Sling | Catapult physics: knock down castles with the fewest shots | planned |
-| 13 | dustwater | Dustwater | 3D western town: sheriff, quick-draw duels, bounties | planned |
-| 14 | slapshot | Slapshot | Ice hockey career, 3 on 3 | planned |
+| 12 | siegesling | Siege Sling | Catapult physics: knock down castles with the fewest shots | in testing (DEV) |
+| 13 | dustwater | Dustwater | 3D western town: sheriff, quick-draw duels, bounties | in testing (DEV) |
+| 14 | slapshot | Slapshot | Ice hockey career, 3 on 3 | in testing (DEV) |
 | 15 | span | Span | Bridge builder with real stress physics | in testing (DEV) |
 | 16 | shellshock | Shellshock | Turn-based artillery tanks on destructible hills; 2 players | in testing (DEV) |
 | 17 | coastercrest | Coaster Crest | Theme park tycoon with a coaster builder | in testing (DEV) |
-| 18 | grindline | Grindline | Skateboard tricks career | planned |
-| 19 | acesquadron | Ace Squadron | 1917 biplane dogfight career | planned |
-| 20 | casefile | Casefile | Detective cases: search scenes, question suspects, name the culprit | planned |
+| 18 | grindline | Grindline | Skateboard tricks career | in testing (DEV) |
+| 19 | acesquadron | Ace Squadron | 1917 biplane dogfight career | in testing (DEV) |
+| 20 | casefile | Casefile | Detective cases: search scenes, question suspects, name the culprit | in testing (DEV) |
 | 21 | ironfists | Iron Fists | 1v1 fighting game; 2 players on one iPad | in testing (DEV) |
 | 22 | driftkings | Drift Kings | Top-down micro racing, up to 4 players on one iPad | in testing (DEV) |
 | 23 | pixelloom | Pixel Loom | Picture logic puzzles (nonograms) | planned |
-| 24 | reddust | Red Dust | Mars colony management | planned |
-| 25 | longbow | Longbow | Archery tournaments with wind | planned |
+| 24 | reddust | Red Dust | Mars colony management | in testing (DEV) |
+| 25 | longbow | Longbow | Archery tournaments with wind | in testing (DEV) |
 | 26 | ironfront | Ironfront | Real-time strategy: base, units, campaign | in testing (DEV) |
-| 27 | lockbox | Lockbox | Escape room puzzles | planned |
+| 27 | lockbox | Lockbox | Escape room puzzles | in testing (DEV) |
 | 28 | rootkit | Rootkit | Hacking puzzle career | planned |
-| 29 | shadowline | Shadowline | Stealth ninja platformer | planned |
+| 29 | shadowline | Shadowline | Stealth ninja platformer | in testing (DEV) |
 | 30 | sandspike | Sandspike | Beach volleyball; 2 players on one iPad | planned |
 
 ## Log
@@ -53,3 +53,4 @@ If work stops, pick up at the first game below that is not marked **done**.
 - 2026-12-13: Canopy Crash (game 8) built in another chat session and published to Developer mode as v170 (in DEV). Skip it when continuing the plan.
 - 2026-12-15: Two extra games made in a chat session (not from the plan list): Fresh Cut (freshcut, barbershop) and Code Red (codered, ambulance driving), both added to Developer mode (DEV) in v184.
 - 2026-12-24: 12 games built in one chat session and put in Developer mode (v233, v234): sudschrome, bonebed, nightshift, rootworld, voltagerun, shellshock, ironfists, span, coastercrest, ironfront, driftkings, lonewolf. Tested in headless Chromium at iPad and phone size, touch and keyboard. Not tested on the real iPad.
+- 2026-12-24: 12 more games built in one chat session and put in Developer mode (v238): thornwake, dustwater, beringline, casefile, slapshot, grindline, acesquadron, siegesling, shadowline, reddust, longbow, lockbox. Dustwater uses CC0 Quaternius models (assets/dustwater). Tested in headless Chromium at iPad and phone size, touch and keyboard, with Spanish. Not tested on the real iPad.
