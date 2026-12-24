@@ -18,8 +18,14 @@ var H=rd('mg_hub')||{},D=H.dev||{},full=!!(D.on&&D.key==='k3'),jr=!full&&!!D.jr,
 function sample(){if(document.hidden||hold){setTimeout(sample,9000);return;}var n=0,t0=0;raf0(function f(t){if(!t0)t0=t;else n++;if(t-t0<2000&&!document.hidden){raf0(f);return;}if(t-t0>=1900&&!hold){fpsNow=Math.round(n*1000/(t-t0));log(function(g){var a=g.f=g.f||[0,0,999];a[0]++;a[1]+=fpsNow;a[2]=Math.min(a[2],fpsNow);if(a[0]>60){a[1]=Math.round(a[1]/a[0]*30);a[0]=30;}});}setTimeout(sample,13000);});}
 setTimeout(sample,9000);
 if(!full&&!jr||D.nb===0)return;
+/* developer clock: slows down or speeds up the game's own time (frames, timers, performance.now), never the real date */
+var spd=1,pn0=performance.now.bind(performance),cr=pn0(),cv=cr,showF=false,F=null,stepN=0;
+function vt(t){return cv+(t-cr)*spd;}
+function setSpd(k){var t=pn0();cv=vt(t);cr=t;spd=k;}
+if(full){performance.now=function(){return vt(pn0());};var sT=window.setTimeout,sI=window.setInterval;
+ window.setTimeout=function(f,d){var a=[].slice.call(arguments,2);return sT.apply(window,[f,(d||0)/spd].concat(a));};window.setInterval=function(f,d){var a=[].slice.call(arguments,2);return sI.apply(window,[f,(d||0)/spd].concat(a));};}
 /* freeze the game's frames while a note is being written */
-window.requestAnimationFrame=function(cb){return raf0(function(t){if(hold){held.push(cb);return;}cb(t);if(shot){var s=shot;shot=null;s();}});};
+window.requestAnimationFrame=function(cb){return raf0(function(t){if(hold){held.push(cb);return;}cb(full?vt(t):t);if(shot){var s=shot;shot=null;s();}});};
 var K=[['Bug','#ff6b5a'],['Controls','#5ab4ff'],['Looks','#c58bff'],['Too hard','#ff9f43'],['Too easy','#7ee36b'],['Idea','#ffd34d'],['Other','#c9c3dd']],kind='Bug',pic=null,usePic=true,P=null,T=null,pos=rd('mg_dvpos')||{};
 var css='.__dv,.__dv *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;text-shadow:none}'+
 '#__dvt{position:fixed;z-index:2147483000;width:30px;height:64px;padding:0;border:0;background:rgba(16,18,30,.62);color:#fff;display:grid;place-items:center;opacity:.62;touch-action:none;cursor:pointer}#__dvt svg{width:18px;height:18px}#__dvt.l{left:0;border-radius:0 14px 14px 0}#__dvt.r{right:0;border-radius:14px 0 0 14px}#__dvt.d{opacity:1;background:#ffd23a;color:#241a00}'+
@@ -39,10 +45,12 @@ function take(cb){var done=0,fin=function(){if(done)return;done=1;var r=null;try
   [].forEach.call(document.querySelectorAll('canvas'),function(q){var b=q.getBoundingClientRect();if(b.width*b.height<W*HH*.1||!q.width)return;var s=getComputedStyle(q);if(s.display==='none'||s.visibility==='hidden'||s.opacity==='0')return;x.drawImage(q,b.left*k,b.top*k,b.width*k,b.height*k);n++;});
   if(n){c.toBlob(function(b){cb(b);},'image/jpeg',.82);return;}}catch(e){}cb(r);};shot=fin;setTimeout(function(){shot=null;fin();},350);}
 function db(f){try{var r=indexedDB.open('mg-obs',1);r.onupgradeneeded=function(){r.result.createObjectStore('img');};r.onsuccess=function(){f(r.result);};r.onerror=function(){f(null);};}catch(e){f(null);}}
-function draw(msg){var u=P.u||'';P.innerHTML='<div><div class="__h"><div><h2>Note about '+esc(nameOf())+'</h2><p>The game is frozen while you write. Claude reads these notes and fixes them.'+(full?'<br>Speed '+(fpsNow?fpsNow+' frames a second':'not measured yet')+', '+(errN?errN+' error'+(errN>1?'s':''):'no errors')+' since you opened it.':'')+'</p></div><button class="__x" data-a="x" aria-label="Close">'+X+'</button></div>'+
+function draw(msg){var u=P.u||'';P.innerHTML='<div><div class="__h"><div><h2>'+(full?'Developer: ':'Note about ')+esc(nameOf())+'</h2><p>The game is frozen while you write. Claude reads these notes and fixes them.'+(full?'<br>Speed '+(fpsNow?fpsNow+' frames a second':'not measured yet')+', '+(errN?errN+' error'+(errN>1?'s':''):'no errors')+' since you opened it.':'')+'</p></div><button class="__x" data-a="x" aria-label="Close">'+X+'</button></div>'+
+ (full?'<div class="__k" style="align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,210,58,.1)"><b style="font-size:14px;color:#ffd23a;margin-right:4px">Game speed</b>'+[.25,.5,1,2,4].map(function(v){return'<button data-v="'+v+'" class="'+(v===spd?'__on':'')+'">'+(v<1?(v===.25?'1/4':'1/2'):v)+'x</button>';}).join('')+'<button data-a="f" class="'+(showF?'__on':'')+'">Show speed meter</button><button data-a="r">Restart the game</button></div>':'')+
  '<div class="__k">'+K.map(function(k){return'<button data-k="'+k[0]+'" class="'+(k[0]===kind?'__on':'')+'"><i style="background:'+k[1]+'"></i>'+k[0]+'</button>';}).join('')+'</div><textarea maxlength="800" placeholder="What should Claude fix or add?"></textarea>'+
  '<div class="__b">'+(pic?'<button data-a="p" style="padding:6px;min-height:0;background:none" aria-label="Picture on or off"><img alt="" class="'+(usePic?'':'__off')+'" src="'+u+'"></button><span style="font-size:14px;color:#aab0cc">'+(usePic?'This picture goes with the note.<br>Tap it to leave it out.':'No picture. Tap to add it back.')+'</span>':'')+
  '<span style="flex:1"></span>'+(msg?'<span class="__m">'+esc(msg)+'</span>':'')+'<button data-a="x">Keep playing</button><button class="__s" data-a="s">'+PEN.replace('<svg','<svg width="18" height="18"')+'Save note</button></div></div>';}
+function meter(){if(!showF){if(F){F.remove();F=null;}return;}if(F)return;F=document.createElement('div');F.className='__dv';F.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147482999;pointer-events:none;background:rgba(0,0,0,.7);color:#7dff9a;font:700 14px ui-monospace,Menlo,monospace;padding:5px 11px;border-radius:9px;white-space:pre';document.documentElement.appendChild(F);var n=0,t0=pn0(),w=0,lt=t0;(function f(t){if(!F)return;n++;w=Math.max(w,t-lt);lt=t;if(t-t0>500){F.textContent=Math.round(n*1000/(t-t0))+' fps   worst '+Math.round(w)+' ms'+(spd!==1?'   speed '+spd+'x':'')+(errN?'   '+errN+' errors':'');n=0;w=0;t0=t;}raf0(f);})(t0);}
 function open(){if(P)return;take(function(b){if(P)return;pic=b;usePic=!!b;hold=true;P=document.createElement('div');P.id='__dvp';P.className='__dv';P.u=b?URL.createObjectURL(b):'';draw();document.documentElement.appendChild(P);});}
 function close(){if(!P)return;if(P.u)URL.revokeObjectURL(P.u);var a=document.activeElement;if(a&&a.blur)a.blur();P.remove();P=null;pic=null;hold=false;var h=held;held=[];h.forEach(function(cb){window.requestAnimationFrame(cb);});}
 function save(){var t=P.querySelector('textarea'),x=t.value.trim();if(!x&&!(pic&&usePic)){t.placeholder='Type a note first';t.focus();return;}if(!x)x='See the picture';
@@ -50,7 +58,8 @@ function save(){var t=P.querySelector('textarea'),x=t.value.trim();if(!x&&!(pic&
  var b=pic&&usePic?pic:null;if(b)n.im=1;(o[ID]=o[ID]||[]).push(n);if(!wr('mg_hub',h)){draw('Could not save. Storage is full.');P.querySelector('textarea').value=x;return;}
  if(b)db(function(q){if(!q)return;try{q.transaction('img','readwrite').objectStore('img').put(b,T0+'_0');}catch(e){}});pic=null;draw('Saved');setTimeout(close,650);}
 function act(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.k){kind=b.dataset.k;[].forEach.call(P.querySelectorAll('[data-k]'),function(q){q.className=q===b?'__on':'';});return;}
- var a=b.dataset.a;if(a==='x')close();else if(a==='s')save();else if(a==='p'){usePic=!usePic;var v=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v;}}
+ if(b.dataset.v){setSpd(+b.dataset.v);var v0=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v0;return;}
+ var a=b.dataset.a;if(a==='f'){showF=!showF;meter();var v1=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v1;return;}if(a==='r'){rest();location.reload();return;}if(a==='x')close();else if(a==='s')save();else if(a==='p'){usePic=!usePic;var v=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v;}}
 /* this script loads before the game's own, so its listeners run first and the game never sees taps or keys meant for the note */
 var dr=null;
 function gate(e){var t=e.target;if(!t||t.nodeType!==1)return;if(P&&P.contains(t)){e.stopImmediatePropagation();if(e.type==='click')act(e);if(e.type==='keydown'&&e.key==='Escape')close();return;}
@@ -396,6 +405,8 @@ h1,h2,h3{font-family:"Marker Felt","Chalkboard SE","Trebuchet MS",system-ui,sans
 .stb .no{grid-row:1/3;width:32px;height:32px;border-radius:50%;background:#3e6b34;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
 .stb b{font-size:16px}.stb small{grid-column:2;font-size:12px;color:#6a5a3a}.stb .stars{grid-row:1/3;grid-column:3;display:flex;align-items:center}
 .st.locked .stb{opacity:.55}.bossst .stb{border-color:#a8241e}.bossst .stb .no{background:#a8241e}
+.st .stb{min-width:0;padding:8px 9px;column-gap:4px}.hbs{display:flex;flex-direction:column;gap:5px}.hbs .hard{flex:1;min-height:34px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:3px}
+.hard.nm{background:#3a1466!important;border-color:#1c0838!important}
 .hard{background:#a8241e;color:#fff;border-radius:12px;padding:0 12px;font-weight:800;font-size:13px;border:2px solid #5a1a10}
 .crown{display:inline-flex}
 .team{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px}
@@ -830,13 +841,16 @@ const STAGES=[
  {m:5,n:'Street Lights',waves:15,pool:['zanate','perro','raton','zorro','cuca'],tip:'Two streets meet at the corner store. Guard the corner.'},
  {m:5,n:'Dog Pack',waves:17,pool:['perro','zorro','iguana','zanate','perro'],tip:'Big packs of street dogs. Sprinklers slow them so your pets get more hits.'},
  {m:5,n:'Kings of the Night',waves:20,pool:['perro','zorro','iguana','zanate','sapo','hormiga','raton'],boss:'murcielago',boss2:'boa',tip:'The hardest night: El Murciélago, then La Boa. Spread out and save both Supers.'}];
-function stageHP(i,hard){return(1+i*.07)*(hard?1.45:1);}
+function stageHP(i,hard){return(1+i*.07)*(hard===2?2:hard?1.45:1);}
+// nightmare: every stage gets its own twist
+const NIGHT=[{n:'Sugar Rush',d:'Every pest runs 35% faster.',spd:1.35},{n:'Thick Skin',d:'All pests take 25% less damage.',arm:.25},{n:'Empty Pockets',d:'You start with half the treats.',tr:.5},{n:'Second Boss',d:'A boss shows up halfway, and it is not the last one.',mid:1},{n:'Endless Lines',d:'Half again as many pests in every wave.',more:1.5},{n:'No Naps',d:'Supers charge at half speed.',sup:.5}];
+const twist=()=>G&&G.nm?NIGHT[G.idx%NIGHT.length]:null;
 
 // wave generator: a budget of "points" filled with the stage's pests
 const FOE_PTS={cuca:1,raton:1.6,hormiga:.45,sapo:3,zanate:2.2,iguana:7,zorro:5,perro:16};
 function makeWave(opt){// opt: {pool,w,waves,stage,seed,boss,boss2,endless}
   const R=seeded(opt.seed*977+opt.w*131+7);const list=[];
-  const budget=opt.endless?14+opt.w*7+Math.pow(opt.w,1.45):8+opt.w*5+opt.stage*1.2+Math.pow(opt.w,1.32)*(1+opt.stage*.025);
+  const budget=(opt.more||1)*(opt.endless?14+opt.w*7+Math.pow(opt.w,1.45):8+opt.w*5+opt.stage*1.2+Math.pow(opt.w,1.32)*(1+opt.stage*.025));
   const pool=opt.pool.filter(k=>!(k==='perro'&&opt.w<3)&&!(k==='iguana'&&opt.w<2));
   let b=budget,guard=0;const groups=[];
   while(b>0.4&&guard++<60){const k=pool[Math.floor(R()*pool.length)];const pts=FOE_PTS[k];if(pts>b&&k!=='hormiga'&&k!=='cuca')continue;
@@ -844,6 +858,8 @@ function makeWave(opt){// opt: {pool,w,waves,stage,seed,boss,boss2,endless}
     groups.push({k,n,gap:k==='hormiga'?.28:k==='cuca'?.42:k==='perro'?1.6:k==='iguana'?1.3:.75});b-=n*pts;}
   let t=0;groups.forEach((g,gi)=>{for(let i=0;i<g.n;i++){list.push({k:g.k,t});t+=g.gap*(opt.endless?Math.max(.55,1-opt.w*.008):1);}t+=1.1;});
   const last=opt.w===opt.waves-1;
+  if(opt.mid&&opt.w===Math.floor(opt.waves/2)){const bs=['reina','cangrejo','murcielago','boa'];list.push({k:bs[opt.stage%4],t:t+1.5,boss:1});}
+  if(opt.nm&&last&&!opt.boss)list.push({k:['perron','murcielago','boa','cangrejo','reina'][opt.stage%5],t:t+1.5,boss:1});
   if(opt.boss&&last){list.push({k:opt.boss,t:t+1.5,boss:1});if(opt.boss2)list.push({k:opt.boss2,t:t+22,boss:1});}
   if(opt.endless&&opt.w>0&&opt.w%10===9){const bs=['reina','cangrejo','murcielago','boa','perron'];list.push({k:bs[Math.floor(opt.w/10)%bs.length],t:t+1.5,boss:1});}
   return list;}
@@ -874,17 +890,17 @@ function newRun(mode,idx,hard){
   const st=mode==='stage'?STAGES[idx]:null;
   const mi=mode==='stage'?st.m:mode==='daily'?daily.m:(isNightNow()?3:(S.lastMap|0)%4);
   const map=MAPS[mi];
-  G={on:true,mode,idx,hard:!!hard,st,daily,map,mi,
+  G={on:true,mode,idx,hard:hard===2?2:!!hard,nm:hard===2,st,daily,map,mi,
     food:20+2*S.up.food,maxFood:20+2*S.up.food,treats:260+40*S.up.bank+(mode==='endless'?60:mode==='stage'?idx*35:150),
     wave:0,waves:mode==='stage'?st.waves:mode==='daily'?12:Infinity,queue:[],qt:0,waveOn:false,countdown:-1,autoNext:0,
     towers:[],enemies:[],shots:[],fx:[],texts:[],t:0,speed:S.speed||1,paused:false,over:false,sel:null,placing:null,ghost:null,
     supers:{},kills:0,leaks:0,bossSeen:{},bossKilled:0,rain:0,shake:0,flash:0,earned:0,usedSuper:0,
     allowed:daily?daily.allowed:null,seed:mode==='daily'?daily.seed:(idx|0)+1};
-  if(G.hard){G.food=G.maxFood=10+S.up.food;}
+  if(G.hard){G.food=G.maxFood=(G.nm?6:10)+S.up.food;}if(G.nm&&twist().tr)G.treats=Math.round(G.treats*twist().tr);
   PETS.forEach(p=>{G.supers[p.name]=50;});
   buildMapLayer();musicFor(map.time);
   showHUD();
-  toast(mode==='stage'?`${map.n}: ${st.n}`:mode==='daily'?`Daily Patrol: ${map.n}`:'Real Night (endless)',mode==='stage'?st.tip:mode==='daily'?daily.text:'How many waves can you hold?');
+  toast(G.nm?`Nightmare: ${twist().n}`:mode==='stage'?`${map.n}: ${st.n}`:mode==='daily'?`Daily Patrol: ${map.n}`:'Real Night (endless)',G.nm?twist().d:mode==='stage'?st.tip:mode==='daily'?daily.text:'How many waves can you hold?');
   G.countdown=-1;}
 function dailyInfo(){const k=todayKey();let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;
   const m=h%4;const seen=PETS.filter(p=>hoursSince(p.last_seen)<24).map(p=>p.name);
@@ -895,23 +911,23 @@ function dailyInfo(){const k=todayKey();let h=0;for(const ch of k)h=(h*31+ch.cha
     text:`Only the pets the camera saw in the last 24 hours can defend today: ${allowed.join(', ')}.`+(tot>=20?` Busy yard (${tot} visits today): pests are tougher.`:'')};}
 function startWave(){if(G.waveOn||G.over)return;
   if(G.countdown>0&&G.wave>0){const bonus=Math.round(G.countdown*2);if(bonus>0){G.treats+=bonus;floatText(WW/2,80,'+'+bonus+' early bonus','#ffe27a');}}
-  const opt=G.mode==='stage'?{pool:G.st.pool,w:G.wave,waves:G.waves,stage:G.idx,seed:G.seed,boss:G.st.boss,boss2:G.st.boss2}
+  const opt=G.mode==='stage'?{pool:G.st.pool,w:G.wave,waves:G.waves,stage:G.idx,seed:G.seed,boss:G.st.boss,boss2:G.st.boss2,nm:G.nm,mid:G.nm&&twist().mid,more:G.nm&&twist().more}
     :G.mode==='daily'?{pool:G.daily.pool,w:G.wave,waves:12,stage:4+(G.daily.busy?2:0),seed:G.seed}
     :{pool:['cuca','raton','hormiga','sapo','zanate','iguana','zorro','perro'].slice(0,3+Math.min(5,Math.floor(G.wave/3))),w:G.wave,waves:1e9,stage:0,seed:7,endless:1};
   G.queue=makeWave(opt);G.qt=0;G.waveOn=true;G.countdown=-1;sfx('bell',.5);updHUD();}
 function hpMult(){return G.mode==='stage'?stageHP(G.idx,G.hard):G.mode==='daily'?stageHP(5,G.daily.busy)*1.05:(1+G.wave*.085+Math.pow(G.wave,1.6)*.006);}
 function spawn(k,pi,opts){const F=FOES[k];const P=G.map.P[pi==null?Math.floor(Math.random()*G.map.P.length):pi];
   const hp=F.hp*hpMult()*(F.boss&&G.mode==='endless'?.8:1);
-  const e={k,F,P,d:(opts&&opts.d)||0,hp,max:hp,spd:F.spd*(.94+Math.random()*.12),slow:0,slowT:0,stun:0,fear:0,wet:0,hold:0,holdCD:0,held:null,
+  const e={k,F,P,d:(opts&&opts.d)||0,hp,max:hp,spd:F.spd*(.94+Math.random()*.12)*(G.nm&&twist().spd||1),slow:0,slowT:0,stun:0,fear:0,wet:0,hold:0,holdCD:0,held:null,
     x:0,y:0,dir:1,t:Math.random()*10,id:Math.random(),revived:0,dead:0,haste:0,lastHit:0,laserT:0,hopT:Math.random(),bossT:0,lane:(Math.random()-.5)*26};
   const p=pathPos(P,e.d);e.x=p.x;e.y=p.y;G.enemies.push(e);
   if(F.boss&&!G.bossSeen[k]){G.bossSeen[k]=1;bossIntro(k);}
   return e;}
 
 function damage(e,amt,src,o){if(e.dead)return 0;o=o||{};
-  let a=amt;if(e.F.armor&&!o.pierce)a*=1-e.F.armor;if(o.wetBonus&&e.wet>0)a*=1.5;if(e.playDead>0)a*=1.5;
+  let a=amt;if(e.F.armor&&!o.pierce)a*=1-e.F.armor;if(G.nm&&twist().arm)a*=1-twist().arm;if(o.wetBonus&&e.wet>0)a*=1.5;if(e.playDead>0)a*=1.5;
   e.hp-=a;e.lastHit=G.t;G.dmgDone=(G.dmgDone||0)+a;
-  if(src&&src.p)G.supers[src.p.name]=Math.min(100,(G.supers[src.p.name]||0)+a*.012*(1+.1*S.up.nap));
+  if(src&&src.p)G.supers[src.p.name]=Math.min(100,(G.supers[src.p.name]||0)+a*.012*(1+.1*S.up.nap)*(G.nm&&twist().sup||1));
   if(e.hp<=0){
     if(e.F.revive&&!e.revived){e.revived=1;e.hp=e.max*e.F.revive;e.playDead=1.6;floatText(e.x,e.y-40,'playing dead! hit it now!','#d9d2ff');return a;}
     kill(e);}
@@ -977,7 +993,8 @@ function win(){G.over=true;G.waveOn=false;mgt('w',G.mode==='stage'?G.st.n:G.mode
     if(stars>r.stars){bones+=stars-r.stars;r.stars=stars;}
     if(!S.firstCoin['c'+G.idx]){S.firstCoin['c'+G.idx]=1;coins+=20;lines.push('First clear');}
     if(stars===3&&!S.firstCoin['s'+G.idx]){S.firstCoin['s'+G.idx]=1;coins+=20;lines.push('3 stars');}
-    if(G.hard&&!r.hard){r.hard=1;bones+=2;if(!S.firstCoin['h'+G.idx]){S.firstCoin['h'+G.idx]=1;coins+=30;lines.push('Hard mode');}}
+    if(G.hard&&!G.nm&&!r.hard){r.hard=1;bones+=2;if(!S.firstCoin['h'+G.idx]){S.firstCoin['h'+G.idx]=1;coins+=30;lines.push('Hard mode');}}
+    if(G.nm){r.hard=1;const f=!r.nm;r.nm=Math.max(r.nm||0,stars);if(f){bones+=4;mgt('m','nightmare');if(!S.firstCoin['n'+G.idx]){S.firstCoin['n'+G.idx]=1;coins+=60;lines.push('Nightmare');}}}
     S.wins++;}
   else if(G.mode==='daily'){if(S.daily.done!==G.daily.k){S.daily.done=G.daily.k;bones+=3;coins+=40;lines.push('Daily Patrol');}S.wins++;}
   S.bones+=bones;save();if(coins)sendCoins(coins,lines.join(', '));
@@ -1504,12 +1521,12 @@ let homeAnim=0;function homePets(){const cn=$('homePets');if(!cn)return;const c=
   const tick=()=>{if(!document.body.contains(cn))return;const t=(performance.now()-t0)/1000;c.clearRect(0,0,900,220);
     As.forEach((A,i)=>{A.pose=Math.sin(t*.5+i*1.7)>.75?'stand':'sit';A.happy=A.pose==='stand'?1:0;try{drawPet(c,A,t);}catch(e){}});homeAnim=requestAnimationFrame(tick);};tick();}
 function stages(){const cleared=i=>S.stages[i]&&S.stages[i].stars>0;
-  let h=`<div class="hd"><button class="bk" data-go="home">${ic('back',20)} Back</button><h2>Pick a stage</h2><span class="chip">${ic('star',18)}${S.starsTotal}/${STAGES.length*3}</span></div><div class="yards">`;
+  let h=`<div class="hd"><button class="bk" data-go="home">${ic('back',20)} Back</button><h2>Pick a stage</h2><span class="chip">${ic('star',18)}${S.starsTotal}/${STAGES.length*3}</span>${S.hardTotal?`<span class="chip">${ic('moon',18)}Nightmare ${Object.values(S.stages).filter(q=>q.nm).length}/${STAGES.length}</span>`:''}</div><div class="yards">`;
   MAPS.forEach((m,mi)=>{h+=`<section class="yard ${m.time}"><h3>${esc(m.n)}<small>${m.time==='night'?'Night':m.time==='sunset'?'Sunset':'Daytime'}${m.paths.length>1?' · 2 paths':''}</small></h3><div class="sts">`;
     STAGES.forEach((s,i)=>{if(s.m!==mi)return;const open=i===0||cleared(i-1);const r=S.stages[i]||{};
       h+=`<div class="st${open?'':' locked'}${s.boss?' bossst':''}"><button class="stb" ${open?`data-play="${i}"`:''}><span class="no">${i+1}</span><b>${esc(s.n)}</b><small>${s.waves} waves${s.boss?' · BOSS':''}</small>
-       <span class="stars">${[0,1,2].map(k=>ic(k<(r.stars||0)?'star':'star0',18)).join('')}${r.hard?'<i class="crown">'+ic('mvp',18)+'</i>':''}</span>${open?'':ic('lock',26)}</button>
-       ${open&&r.stars?`<button class="hard" data-play="${i}" data-hard="1">Hard${r.hard?' ✓':''}</button>`:''}</div>`;});
+       <span class="stars">${[0,1,2].map(k=>ic(k<(r.stars||0)?'star':'star0',18)).join('')}</span>${open?'':ic('lock',26)}</button>
+       ${open&&r.stars?'<span class="hbs">':''}${open&&r.stars?`<button class="hard" data-play="${i}" data-hard="1">Hard${r.hard?' '+ic('star',13):''}</button>`:''}${open&&r.hard?`<button class="hard nm" data-play="${i}" data-hard="2">${r.nm?ic('star',13)+' ':''}Nightmare</button>`:''}${open&&r.stars?'</span>':''}</div>`;});
     h+='</div></section>';});
   ov(h+'</div>','s-list');}
 function team(){let h=`<div class="hd"><button class="bk" data-go="home">${ic('back',20)} Back</button><h2>Your team</h2></div>${camLine()}<div class="team">`;
@@ -1552,12 +1569,12 @@ function resultScreen(won,stars,bones,coins){if(!G.on)return;hideHUD();
    <div class="rs"><span>${ic('paw',18)} ${G.kills} pests</span><span>${ic('bowl',18)} ${G.food}/${G.maxFood} food left</span><span>${ic('treat',18)} ${fmt(G.earned)} treats</span></div>
    ${mvp?`<div class="mvp">${ic('mvp',20)} <b>Defender of the round: ${esc(mvp.p.name)}</b> <span>${Math.round(mvp.dmg)} damage, ${mvp.kills} pests</span></div>`:''}
    ${bones?`<p class="rw">${ic('bone',20)} +${bones} bones</p>`:''}${coins?`<p class="rw">${ic('coin',20)} +${coins} coins sent to Pet Life</p>`:''}
-   <div class="two">${G.mode==='stage'&&won&&G.idx<11?`<button class="big main" data-go="nextst">${ic('play',22)}<span><b>Next stage</b></span></button>`:''}
-   <button class="big${won&&G.mode==='stage'&&G.idx<11?'':' main'}" data-go="restart">${ic('wave',22)}<span><b>${won?'Play again':'Try again'}</b></span></button></div>
+   <div class="two">${G.mode==='stage'&&won&&G.idx<STAGES.length-1?`<button class="big main" data-go="nextst">${ic('play',22)}<span><b>Next stage</b></span></button>`:''}
+   <button class="big${won&&G.mode==='stage'&&G.idx<STAGES.length-1?'':' main'}" data-go="restart">${ic('wave',22)}<span><b>${won?'Play again':'Try again'}</b></span></button></div>
    <div class="two"><button class="big" data-go="${G.mode==='stage'?'stages':'home'}">${ic('back',22)}<span><b>${G.mode==='stage'?'Stages':'Menu'}</b></span></button><button class="big exit" data-go="exit">${ic('home',22)}<span><b>Go back to games</b></span></button></div></div>`,'s-pause');}
 
 $('ov').addEventListener('click',ev=>{audioUnlock();const b=ev.target.closest('[data-go],[data-play],[data-buy]');if(!b)return;sfx('tap',.35);
-  if(b.dataset.play!=null){S.lastMap=STAGES[+b.dataset.play].m;save();newRun('stage',+b.dataset.play,!!b.dataset.hard);return;}
+  if(b.dataset.play!=null){S.lastMap=STAGES[+b.dataset.play].m;save();newRun('stage',+b.dataset.play,b.dataset.hard==='2'?2:!!b.dataset.hard);return;}
   if(b.dataset.buy){const u=b.dataset.buy,r=S.up[u],c=UPG_COST[r];if(S.bones<c){toast('Not enough bones','');return;}S.bones-=c;S.up[u]++;save();sfx('chime',.5);shed();return;}
   const g=b.dataset.go;
   if(g==='home')home();else if(g==='stages')stages();else if(g==='team')team();else if(g==='shed')shed();else if(g==='how')how();
@@ -1567,7 +1584,7 @@ $('ov').addEventListener('click',ev=>{audioUnlock();const b=ev.target.closest('[
   else if(g==='mtog'){S.music=S.music?0:1;save();if(!S.music)MUS.pause();openPause();}
   else if(g==='stog'){S.sound=S.sound?0:1;save();openPause();}
   else if(g==='restart'){const m=G.mode,i=G.idx,h=G.hard;newRun(m,i,h);}
-  else if(g==='nextst'){newRun('stage',G.idx+1,false);}
+  else if(g==='nextst'){const nx=S.stages[G.idx+1]||{};newRun('stage',G.idx+1,G.nm&&nx.hard?2:G.hard===true&&nx.stars?1:false);}
   else if(g==='quit'){G.on=false;stages();}
   else if(g==='exit'){location.href='index.html';}});
 $('ov').addEventListener('input',ev=>{const r=ev.target.closest('[data-vol]');if(!r)return;const v=r.value/100;if(r.dataset.vol==='mu'){S.vmu=v;MUS.volume=v;}else{S.vfx=v;if(MASTER)MASTER.gain.value=v;}save();});

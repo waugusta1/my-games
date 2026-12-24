@@ -18,8 +18,14 @@ var H=rd('mg_hub')||{},D=H.dev||{},full=!!(D.on&&D.key==='k3'),jr=!full&&!!D.jr,
 function sample(){if(document.hidden||hold){setTimeout(sample,9000);return;}var n=0,t0=0;raf0(function f(t){if(!t0)t0=t;else n++;if(t-t0<2000&&!document.hidden){raf0(f);return;}if(t-t0>=1900&&!hold){fpsNow=Math.round(n*1000/(t-t0));log(function(g){var a=g.f=g.f||[0,0,999];a[0]++;a[1]+=fpsNow;a[2]=Math.min(a[2],fpsNow);if(a[0]>60){a[1]=Math.round(a[1]/a[0]*30);a[0]=30;}});}setTimeout(sample,13000);});}
 setTimeout(sample,9000);
 if(!full&&!jr||D.nb===0)return;
+/* developer clock: slows down or speeds up the game's own time (frames, timers, performance.now), never the real date */
+var spd=1,pn0=performance.now.bind(performance),cr=pn0(),cv=cr,showF=false,F=null,stepN=0;
+function vt(t){return cv+(t-cr)*spd;}
+function setSpd(k){var t=pn0();cv=vt(t);cr=t;spd=k;}
+if(full){performance.now=function(){return vt(pn0());};var sT=window.setTimeout,sI=window.setInterval;
+ window.setTimeout=function(f,d){var a=[].slice.call(arguments,2);return sT.apply(window,[f,(d||0)/spd].concat(a));};window.setInterval=function(f,d){var a=[].slice.call(arguments,2);return sI.apply(window,[f,(d||0)/spd].concat(a));};}
 /* freeze the game's frames while a note is being written */
-window.requestAnimationFrame=function(cb){return raf0(function(t){if(hold){held.push(cb);return;}cb(t);if(shot){var s=shot;shot=null;s();}});};
+window.requestAnimationFrame=function(cb){return raf0(function(t){if(hold){held.push(cb);return;}cb(full?vt(t):t);if(shot){var s=shot;shot=null;s();}});};
 var K=[['Bug','#ff6b5a'],['Controls','#5ab4ff'],['Looks','#c58bff'],['Too hard','#ff9f43'],['Too easy','#7ee36b'],['Idea','#ffd34d'],['Other','#c9c3dd']],kind='Bug',pic=null,usePic=true,P=null,T=null,pos=rd('mg_dvpos')||{};
 var css='.__dv,.__dv *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;text-shadow:none}'+
 '#__dvt{position:fixed;z-index:2147483000;width:30px;height:64px;padding:0;border:0;background:rgba(16,18,30,.62);color:#fff;display:grid;place-items:center;opacity:.62;touch-action:none;cursor:pointer}#__dvt svg{width:18px;height:18px}#__dvt.l{left:0;border-radius:0 14px 14px 0}#__dvt.r{right:0;border-radius:14px 0 0 14px}#__dvt.d{opacity:1;background:#ffd23a;color:#241a00}'+
@@ -39,10 +45,12 @@ function take(cb){var done=0,fin=function(){if(done)return;done=1;var r=null;try
   [].forEach.call(document.querySelectorAll('canvas'),function(q){var b=q.getBoundingClientRect();if(b.width*b.height<W*HH*.1||!q.width)return;var s=getComputedStyle(q);if(s.display==='none'||s.visibility==='hidden'||s.opacity==='0')return;x.drawImage(q,b.left*k,b.top*k,b.width*k,b.height*k);n++;});
   if(n){c.toBlob(function(b){cb(b);},'image/jpeg',.82);return;}}catch(e){}cb(r);};shot=fin;setTimeout(function(){shot=null;fin();},350);}
 function db(f){try{var r=indexedDB.open('mg-obs',1);r.onupgradeneeded=function(){r.result.createObjectStore('img');};r.onsuccess=function(){f(r.result);};r.onerror=function(){f(null);};}catch(e){f(null);}}
-function draw(msg){var u=P.u||'';P.innerHTML='<div><div class="__h"><div><h2>Note about '+esc(nameOf())+'</h2><p>The game is frozen while you write. Claude reads these notes and fixes them.'+(full?'<br>Speed '+(fpsNow?fpsNow+' frames a second':'not measured yet')+', '+(errN?errN+' error'+(errN>1?'s':''):'no errors')+' since you opened it.':'')+'</p></div><button class="__x" data-a="x" aria-label="Close">'+X+'</button></div>'+
+function draw(msg){var u=P.u||'';P.innerHTML='<div><div class="__h"><div><h2>'+(full?'Developer: ':'Note about ')+esc(nameOf())+'</h2><p>The game is frozen while you write. Claude reads these notes and fixes them.'+(full?'<br>Speed '+(fpsNow?fpsNow+' frames a second':'not measured yet')+', '+(errN?errN+' error'+(errN>1?'s':''):'no errors')+' since you opened it.':'')+'</p></div><button class="__x" data-a="x" aria-label="Close">'+X+'</button></div>'+
+ (full?'<div class="__k" style="align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,210,58,.1)"><b style="font-size:14px;color:#ffd23a;margin-right:4px">Game speed</b>'+[.25,.5,1,2,4].map(function(v){return'<button data-v="'+v+'" class="'+(v===spd?'__on':'')+'">'+(v<1?(v===.25?'1/4':'1/2'):v)+'x</button>';}).join('')+'<button data-a="f" class="'+(showF?'__on':'')+'">Show speed meter</button><button data-a="r">Restart the game</button></div>':'')+
  '<div class="__k">'+K.map(function(k){return'<button data-k="'+k[0]+'" class="'+(k[0]===kind?'__on':'')+'"><i style="background:'+k[1]+'"></i>'+k[0]+'</button>';}).join('')+'</div><textarea maxlength="800" placeholder="What should Claude fix or add?"></textarea>'+
  '<div class="__b">'+(pic?'<button data-a="p" style="padding:6px;min-height:0;background:none" aria-label="Picture on or off"><img alt="" class="'+(usePic?'':'__off')+'" src="'+u+'"></button><span style="font-size:14px;color:#aab0cc">'+(usePic?'This picture goes with the note.<br>Tap it to leave it out.':'No picture. Tap to add it back.')+'</span>':'')+
  '<span style="flex:1"></span>'+(msg?'<span class="__m">'+esc(msg)+'</span>':'')+'<button data-a="x">Keep playing</button><button class="__s" data-a="s">'+PEN.replace('<svg','<svg width="18" height="18"')+'Save note</button></div></div>';}
+function meter(){if(!showF){if(F){F.remove();F=null;}return;}if(F)return;F=document.createElement('div');F.className='__dv';F.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147482999;pointer-events:none;background:rgba(0,0,0,.7);color:#7dff9a;font:700 14px ui-monospace,Menlo,monospace;padding:5px 11px;border-radius:9px;white-space:pre';document.documentElement.appendChild(F);var n=0,t0=pn0(),w=0,lt=t0;(function f(t){if(!F)return;n++;w=Math.max(w,t-lt);lt=t;if(t-t0>500){F.textContent=Math.round(n*1000/(t-t0))+' fps   worst '+Math.round(w)+' ms'+(spd!==1?'   speed '+spd+'x':'')+(errN?'   '+errN+' errors':'');n=0;w=0;t0=t;}raf0(f);})(t0);}
 function open(){if(P)return;take(function(b){if(P)return;pic=b;usePic=!!b;hold=true;P=document.createElement('div');P.id='__dvp';P.className='__dv';P.u=b?URL.createObjectURL(b):'';draw();document.documentElement.appendChild(P);});}
 function close(){if(!P)return;if(P.u)URL.revokeObjectURL(P.u);var a=document.activeElement;if(a&&a.blur)a.blur();P.remove();P=null;pic=null;hold=false;var h=held;held=[];h.forEach(function(cb){window.requestAnimationFrame(cb);});}
 function save(){var t=P.querySelector('textarea'),x=t.value.trim();if(!x&&!(pic&&usePic)){t.placeholder='Type a note first';t.focus();return;}if(!x)x='See the picture';
@@ -50,7 +58,8 @@ function save(){var t=P.querySelector('textarea'),x=t.value.trim();if(!x&&!(pic&
  var b=pic&&usePic?pic:null;if(b)n.im=1;(o[ID]=o[ID]||[]).push(n);if(!wr('mg_hub',h)){draw('Could not save. Storage is full.');P.querySelector('textarea').value=x;return;}
  if(b)db(function(q){if(!q)return;try{q.transaction('img','readwrite').objectStore('img').put(b,T0+'_0');}catch(e){}});pic=null;draw('Saved');setTimeout(close,650);}
 function act(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.k){kind=b.dataset.k;[].forEach.call(P.querySelectorAll('[data-k]'),function(q){q.className=q===b?'__on':'';});return;}
- var a=b.dataset.a;if(a==='x')close();else if(a==='s')save();else if(a==='p'){usePic=!usePic;var v=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v;}}
+ if(b.dataset.v){setSpd(+b.dataset.v);var v0=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v0;return;}
+ var a=b.dataset.a;if(a==='f'){showF=!showF;meter();var v1=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v1;return;}if(a==='r'){rest();location.reload();return;}if(a==='x')close();else if(a==='s')save();else if(a==='p'){usePic=!usePic;var v=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v;}}
 /* this script loads before the game's own, so its listeners run first and the game never sees taps or keys meant for the note */
 var dr=null;
 function gate(e){var t=e.target;if(!t||t.nodeType!==1)return;if(P&&P.contains(t)){e.stopImmediatePropagation();if(e.type==='click')act(e);if(e.type==='keydown'&&e.key==='Escape')close();return;}
@@ -203,7 +212,10 @@ h1,h2,h3,h4,.big b,.rt,.mvhead,.mv b{font-family:"Avenir Next Condensed","Futura
 .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.gs{background:var(--panel);border-radius:14px;padding:8px;border:2px solid var(--line);display:flex;flex-direction:column;gap:3px}
 .gs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}.gs.done{opacity:.45}.gs.done img{filter:grayscale(1)}.gs.now{border-color:var(--gold);box-shadow:0 0 16px rgba(242,193,78,.5)}
 .gs.boss{border-color:#8a5cf0}.gs.boss img{filter:saturate(.3) brightness(.55) sepia(1) hue-rotate(220deg)}.gs span{font-size:12px;opacity:.75}
-.gnote{opacity:.85;margin:16px 0 0}
+.gnote{opacity:.85;margin:16px 0 0}.big.survb{background:linear-gradient(#ff8a5a,#a8203a)}
+.srvh{display:grid;grid-template-columns:minmax(0,200px) auto minmax(0,200px);gap:18px;justify-content:center;align-items:center;margin-top:12px;text-align:center}.srvn strong{display:block;font-size:64px;line-height:1;color:var(--gold)}.srvn small{opacity:.8;font-weight:700}.gs.sb{border-color:#ff6a5a}
+.srvg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}.srvg span{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-size:13px}.wrap.srv h4{text-align:center;margin:16px 0 8px}.srv .gnote{text-align:center}.srvp{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pk2{background:var(--panel);color:inherit;font:inherit;border:2px solid var(--gold);border-radius:18px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 6px 18px rgba(0,0,0,.5)}.pk2 b{font-size:18px}.pk2 span{font-size:14px;opacity:.85}.pk2:active{transform:scale(.97)}
 .res{max-width:520px;margin:6vh auto;text-align:center;background:var(--panel);border-radius:24px;padding:18px;border:2px solid var(--gold);box-shadow:0 0 50px rgba(242,193,78,.35)}
 .res.lose{border-color:#555;box-shadow:none}.rt{font-size:54px;font-weight:900;color:var(--gold);line-height:1}.res.lose .rt{color:#c9c9d6}
 .rph img{width:min(260px,60vw);aspect-ratio:1;object-fit:cover;border-radius:20px;border:4px solid var(--pc);margin:14px 0 6px}
@@ -1052,7 +1064,7 @@ function drawHUD(t){
     cx.font='800 11px "Avenir Next",sans-serif';cx.textAlign=left?'left':'right';let tx=left?x:x+bw;
     for(const[tt,tc]of tags){const w=cx.measureText(tt).width;cx.fillStyle=tc;cx.fillText(tt,tx,top+61);tx+=left?w+10:-(w+10);}});
   cx.textAlign='center';cx.fillStyle='#ffd34a';cx.font='900 22px "Avenir Next Condensed","Futura",sans-serif';cx.fillText('ROUND '+Math.max(1,B.round),W/2,narrow?top+92:top+24);
-  if(B.mode==='gauntlet'){cx.font='700 12px sans-serif';cx.fillStyle='#d8c8ff';cx.fillText('GAUNTLET  '+(B.g.i+1)+' / '+B.g.list.length,W/2,narrow?top+110:top+42);}
+  if(B.mode==='gauntlet'){cx.font='700 12px sans-serif';cx.fillStyle='#d8c8ff';cx.fillText(B.g.srv?'SURVIVAL  FIGHT '+(B.g.i+1):'GAUNTLET  '+(B.g.i+1)+' / '+B.g.list.length,W/2,narrow?top+110:top+42);}
 }
 // commentary banner
 let BANNER=null;function banner(text,col,dur){BANNER={text:text.toUpperCase(),col:col||'#ffd34a',t:NOW,dur:dur||1.8};}
@@ -1223,7 +1235,7 @@ async function startBattle(cfg){
   // intros
   F0.alpha=0;F1.alpha=0;F0.dx=-W*.4;F1.dx=W*.4;
   await Promise.race([loadVoice(),wait(4)]);sfx('bell');
-  const g0=cfg.mode==='gauntlet'?(cfg.shadow?'gShadow':cfg.g&&cfg.g.i>0?'gNext':'gWelcome'):'start';
+  const g0=cfg.mode==='gauntlet'&&!(cfg.g&&cfg.g.srv)?(cfg.shadow?'gShadow':cfg.g&&cfg.g.i>0?'gNext':'gWelcome'):'start';
   let vd=voiceSay(g0,F0.name,F1.name,'#ffd34a',2.4,true);await wait(Math.max(1.2,vd));
   await entrance(F0);petTheme(F0.name,F0);vd=voiceSay('intro',F0.name,F1.name,F0.p.color,2,true);await wait(Math.max(.4,vd));
   if(!vd||!S.voice)speak(pick(CATCH[F0.name]||['Let\'s go!']),F0.name);await wait(.6);
@@ -1324,6 +1336,7 @@ async function endBattle(winSide){
     done();return resultScreen({title:'BOSS WINS',sub:bn+' was too strong this time.',pet:Wf.p,gain,lose:true,buttons:[['Try again','bossf:'+id+':'+me.name],['Boss list','boss'],['Arena home','home']]});}
   if(mode==='tourney'){if(youWon)evt('tmatch');tourAdvance(youWon);let note=youWon?me.name+' wins and moves on!':me.name+' is knocked out. Here is how the rest went.';
     const ch=TOUR.rounds[3][0];if(TOUR.r>=3&&ch&&ch.me){S.tw++;treats+=300;const u=grant('f_trophy');note='CHAMPION! The trophy is yours'+(u?' + the Tournament King frame':'')+'.';winEffect(null);}done();return tourneyScreen(note);}
+  if(g&&g.srv)return survEnd(g,youWon,hpLeft,maxA,done,gain,L.p,x=>{treats+=x;});
   if(mode==='gauntlet'){if(youWon){g.i++;if(g.i>=g.list.length){S.gauntClears++;petRec(cfg.a.name).gt=Math.max(petRec(cfg.a.name).gt,g.tier+1);S.ap+=150;treats+=120;mgt('m','gaunt');done();
       if(!vplay(36,true))speak('The Gauntlet is cleared! What a champion!');return resultScreen({title:'GAUNTLET CLEARED',sub:cfg.a.name+' beat everyone, even the Shadow!',pet:cfg.a,gain:gain+150,rankUp:before!==rankOf(S.ap).name?rankOf(S.ap).name:null,buttons:[['Fighters','roster'],['Arena home','home']]});}
       const heal=Math.round(maxA*.4);g.hp=Math.min(maxA,hpLeft+heal);done();return gauntletScreen(g,'+'+heal+' HP rest between fights');}
@@ -1352,7 +1365,8 @@ function go(k){
   if(k==='tower')return towerScreen();if(k==='towernext'){const T=S.brawl.tower;if(T.cur)return towerFight(petByName(T.cur.pet)||PETS[0],T.cur.floor);return towerScreen();}
   if(k==='cards')return cardsHome();if(k==='album')return cardAlbum();
   if(k==='home')return home();if(k==='roster')return roster();if(k==='fight')return pickFighter('quick');if(k==='watch')return pickFighter('watch');if(k==='duo')return pickFighter('duo');
-  if(k==='gauntlet')return pickFighter('gauntlet');if(k==='records')return records();if(k==='exit')return location.href='index.html';
+  if(k==='gauntlet')return pickFighter('gauntlet');if(k==='surv')return pickFighter('surv');if(k.startsWith('surv:')){ac();return startSurv(petByName(k.slice(5)));}
+  if(k==='records')return records();if(k==='exit')return location.href='index.html';
   if(k==='career')return careerPick();if(k==='boss')return bossPick();if(k==='tourney')return tourneyPick();if(k==='locker')return locker();if(k==='trophies')return trophyRoom();
   if(k.startsWith('car:'))return careerMap(petByName(k.slice(4)));
   if(k.startsWith('bossf:')){const[,id,n]=k.split(':');ac();return startBattle({mode:'boss',a:petByName(n),b:makeBoss(id,S.stat.bossW[id]||0),arena:pick(['yard','sunset','pooldeck','storm']),human:[true,false],diff:1,bossId:id});}
@@ -1375,6 +1389,7 @@ function home(){
     <button class="big green" data-go="boss"><b>Boss Fights</b><span>Rooster, toad, zanate, iguana</span></button>
     <button class="big teal" data-go="tourney"><b>Tournament</b><span>8 fighters, 1 trophy</span></button>
     <button class="big purple" data-go="gauntlet"><b>Gauntlet</b><span>Beat all four, then the Shadow</span></button>
+    <button class="big survb" data-go="surv"><em>NEW</em><b>Survival</b><span>${S.surv&&S.surv.best?'Best: '+S.surv.best+' in a row. Go further':'Endless fights, pick a power after each'}</span></button>
     <button class="big blue" data-go="duo"><b>2 Players</b><span>Two trainers, one iPad</span></button>
    </div>
    <div class="menu2"><button data-go="roster">${icon('paw',16)} Fighters</button><button data-go="cards" class="cardsb">${icon('star',16)} Cards${typeof cardsNew==='function'&&cardsNew()?'<i class="dot"></i>':''}</button><button data-go="locker">${icon('locker',16)} Locker</button><button data-go="trophies">${icon('trophy',16)} Trophies</button><button data-go="records">${icon('star',16)} Records</button><button data-go="watch">${icon('cam',16)} Watch</button></div>
@@ -1409,11 +1424,11 @@ function petDetail(p){
 }
 let PICK={};
 function pickFighter(mode){
-  TITLEPETS=null;const t={quick:'PICK YOUR FIGHTER',watch:'PICK THE FIRST FIGHTER',duo:'PLAYER 1, PICK A FIGHTER',gauntlet:'WHO RUNS THE GAUNTLET?'}[mode];
+  TITLEPETS=null;const t={quick:'PICK YOUR FIGHTER',watch:'PICK THE FIRST FIGHTER',duo:'PLAYER 1, PICK A FIGHTER',gauntlet:'WHO RUNS THE GAUNTLET?',surv:'WHO CAN SURVIVE?'}[mode];
   setScreen(topbar(t)+`<div class="wrap"><div class="picks">`+PETS.map(p=>`<button class="pk" data-n="${esc(p.name)}" style="--pc:${p.color}">${photoTag(p)}<b>${esc(p.name)}</b><span>LV ${p.level} · ${esc(p.cls)}</span>
-   ${mode==='gauntlet'&&petRec(p.name).gt?`<em>Cleared x${petRec(p.name).gt}</em>`:''}<div class="chips">${formChips(p)}</div>${powBox(p,1)}</button>`).join('')+
-   (mode!=='gauntlet'?`<button class="pk rnd" data-n="?"><div class="q">?</div><b>Random</b><span>Let the camera decide</span></button>`:'')+`</div></div>`);
-  ui().querySelectorAll('.pk').forEach(b=>b.onclick=()=>{sfx('tap');const p=b.dataset.n==='?'?pick(PETS):petByName(b.dataset.n);mode==='gauntlet'?startGauntlet(p):pickOpponent(mode,p);});
+   ${mode==='surv'&&S.surv&&S.surv.p&&S.surv.p[p.name]?`<em>Best ${S.surv.p[p.name]}</em>`:''}${mode==='gauntlet'&&petRec(p.name).gt?`<em>Cleared x${petRec(p.name).gt}</em>`:''}<div class="chips">${formChips(p)}</div>${powBox(p,1)}</button>`).join('')+
+   (mode!=='gauntlet'&&mode!=='surv'?`<button class="pk rnd" data-n="?"><div class="q">?</div><b>Random</b><span>Let the camera decide</span></button>`:'')+`</div></div>`);
+  ui().querySelectorAll('.pk').forEach(b=>b.onclick=()=>{sfx('tap');const p=b.dataset.n==='?'?pick(PETS):petByName(b.dataset.n);mode==='gauntlet'?startGauntlet(p):mode==='surv'?(ac(),startSurv(p)):pickOpponent(mode,p);});
 }
 function pickOpponent(mode,a){
   const t={quick:'PICK THE OPPONENT',watch:'PICK THE SECOND FIGHTER',duo:'PLAYER 2, PICK A FIGHTER'}[mode];const others=PETS.filter(p=>p.name!==a.name);
@@ -1442,10 +1457,28 @@ function startGauntlet(p){
 function gauntletScreen(g,note){
   TITLEPETS=null;const p=g.a;
   setScreen(topbar('THE GAUNTLET','home')+`<div class="wrap"><div class="gl">${g.list.map((x,i)=>`<div class="gs ${i<g.i?'done':i===g.i?'now':''}${x.boss?' boss':''}">${photoTag(x.pet)}<b>${x.boss?'SHADOW '+esc(x.pet.name.toUpperCase()):esc(x.pet.name)}</b><span>${i<g.i?'Beaten':i===g.i?'Next':x.boss?'Final boss · Tier '+(g.tier+1):'LV '+x.pet.level}</span></div>`).join('')}</div>
-   <p class="gnote">${note?esc(note)+' · ':''}${esc(p.name)} has ${g.hp==null?'full':g.hp+' / '+eff(p).hp} HP${g.list[g.i].boss?' · The Shadow is a stronger copy of '+esc(p.name)+' itself':''}</p>
+   <p class="gnote">${note?esc(note)+' · ':''}${esc(p.name)} has ${g.hp==null?'full':g.hp+' / '+Math.round(eff(p).hp*HP_BOOST)} HP${g.list[g.i].boss?' · The Shadow is a stronger copy of '+esc(p.name)+' itself':''}</p>
    <div class="dbtn"><button class="big purple" id="gNext"><b>Fight ${g.list[g.i].boss?'the Shadow':esc(g.list[g.i].pet.name)}</b></button></div></div>`,'pooldeck');
   $('gNext').onclick=()=>{ac();const x=g.list[g.i];startBattle({mode:'gauntlet',a:p,b:x.pet,shadow:x.shadow,arena:x.boss?'storm':ARENAS[g.i%3].id==='sunset'&&S.ap<100?'yard':ARENAS[g.i%3].id,human:[true,false],g,hpA:g.hp});};
 }
+/* survival: fights never stop, every win gives you a choice of power */
+ICON.shield=ICON.shield||'<path d="M9 1.500 L15.500 3.700 V8.500 C15.500 12.600 12.700 15.500 9 16.800 C5.300 15.500 2.500 12.600 2.500 8.500 V3.700Z" fill="#7ab8ff" stroke="#1c3a66" stroke-width="1"/><path d="M9 3.400 L13.700 5 V8.500 C13.700 11.500 11.700 13.700 9 14.800Z" fill="#fff" opacity=".35"/>';ICON.claw=ICON.claw||'<path d="M3 16 C3.500 10 4.500 6 7 2 C6.800 7 6 12 4.600 16.500Z M7.600 16 C8 10 9 6 11.500 2 C11.300 7 10.500 12 9.200 16.500Z M12.200 16 C12.600 10 13.600 6 16 2 C15.800 7 15 12 13.800 16.500Z" fill="#ff7a5a" stroke="#6a1a10" stroke-width=".7" stroke-linejoin="round"/>';
+const PERKS=[{k:'heal',i:'heart',n:'Big Nap',d:'Heal 70% of your HP',f:g=>{g.heal=.7;}},{k:'atk',i:'claw',n:'Sharp Claws',d:'+15% attack for the whole run',f:g=>{g.m.atk*=1.15;}},{k:'def',i:'shield',n:'Thick Fur',d:'+18% defense for the whole run',f:g=>{g.m.def*=1.18;}},{k:'spd',i:'zoom',n:'Zoomies',d:'+18% speed for the whole run',f:g=>{g.m.spd*=1.18;}},{k:'spc',i:'moon',n:'Wild Magic',d:'+18% special for the whole run',f:g=>{g.m.spc*=1.18;}},{k:'hp',i:'heart',n:'Second Breakfast',d:'+20% max HP and heal that much',f:g=>{g.m.hp*=1.2;g.heal=.2;}},{k:'pw',i:'fire',n:'Charged Up',d:'Start every fight with 45% more power',f:g=>{g.pw=Math.min(100,(g.pw||0)+45);}},{k:'rest',i:'sleepy',n:'Long Rest',d:'Rest 12% more after every fight',f:g=>{g.rest+=.12;}},{k:'all',i:'trophy',n:'Yard Hero',d:'+7% to everything',f:g=>{for(const k in g.m)g.m[k]*=1.07;}},{k:'treat',i:'treat',n:'Lucky Bowl',d:'Win double treats this run',f:g=>{g.tr*=2;},once:1}];
+const survS=()=>S.surv||(S.surv={best:0,p:{},runs:0});
+const survClone=(p,m)=>{const st={};for(const k in p.stats)st[k]=Math.round(p.stats[k]*(m[k]||m.all||1));return Object.assign({},p,{stats:st});};
+function survFoe(g){const n=g.i,boss=n%4===3;if(boss)return makeBoss(BOSS_ORDER[Math.floor(n/4)%BOSS_ORDER.length],Math.floor(n/3));const o=PETS.filter(x=>x.name!==g.a.name);const q=o.length?o[(n+g.sd)%o.length]:g.a;const f=survClone(q,{all:.86+n*.045});f.level=q.level+n;return f;}
+function startSurv(p){survS().runs++;save();const g={srv:1,a:p,i:0,sd:Math.floor(Math.random()*9),m:{hp:1,atk:1,def:1,spd:1,spc:1},hp:null,rest:.22,pw:0,tr:1,got:[],list:[]};g.foe=survFoe(g);survScreen(g,null,null);}
+function survFight(g){ac();const me=survClone(g.a,g.m);startBattle({mode:'gauntlet',a:me,b:g.foe,arena:['yard','pooldeck','storm','yard'][g.i%4],human:[true,false],g,hpA:g.hp});if(g.pw&&B)B.f[0].pw=Math.max(B.f[0].pw||0,Math.min(95,g.pw));}
+function survScreen(g,note,perks){TITLEPETS=null;const p=g.a,mx=Math.round(eff(survClone(p,g.m)).hp*HP_BOOST),f=g.foe,b=survS();
+  setScreen(topbar('SURVIVAL','home')+`<div class="wrap srv"><div class="srvh"><div class="gs now">${photoTag(p)}<b>${esc(p.name)}</b><span>${g.hp==null?mx:g.hp} / ${mx} HP</span></div><div class="srvn"><small>FIGHT</small><strong>${g.i+1}</strong><small>Best ${b.best}</small></div><div class="gs${f.boss?' sb':''}">${photoTag(f)}<b>${esc(f.name)}</b><span>${f.boss?'BOSS':'LV '+f.level}</span></div></div>
+   ${note?`<p class="gnote">${esc(note)}</p>`:''}${g.got.length?`<div class="srvg">${g.got.map(k=>{const q=PERKS.find(x=>x.k===k);return`<span>${icon(q.i,14)} ${q.n}</span>`;}).join('')}</div>`:''}
+   ${perks?`<h4>PICK ONE POWER</h4><div class="srvp">${perks.map((q,i)=>`<button class="pk2" data-p="${i}">${icon(q.i,34)}<b>${q.n}</b><span>${q.d}</span></button>`).join('')}</div>`:`<div class="dbtn"><button class="big survb" id="gNext"><b>Fight ${esc(f.name)}</b></button></div>`}</div>`,'pooldeck');
+  if($('gNext'))$('gNext').onclick=()=>survFight(g);ui().querySelectorAll('.pk2').forEach(e=>e.onclick=()=>{sfx('tap');const q=perks[+e.dataset.p];const m0=Math.round(eff(survClone(p,g.m)).hp*HP_BOOST);g.heal=0;q.f(g);g.got.push(q.k);const m1=Math.round(eff(survClone(p,g.m)).hp*HP_BOOST);if(g.heal)g.hp=Math.min(m1,(g.hp==null?m0:g.hp)+Math.round(m1*g.heal));else if(g.hp!=null)g.hp=Math.min(m1,g.hp);survScreen(g,q.n+': '+q.d,null);});}
+function survEnd(g,won,hpLeft,maxA,done,gain,foe,addT){const b=survS();
+  if(won){g.i++;const was=b.best;b.best=Math.max(b.best,g.i);b.p[g.a.name]=Math.max(b.p[g.a.name]||0,g.i);const mile={5:100,10:250,15:400,20:700,30:1500}[g.i]||0;addT((4+g.i*3)*g.tr+(g.i>was?mile:0));mgt('m','surv',1);const heal=Math.round(maxA*g.rest);g.hp=Math.min(maxA,hpLeft+heal);done();const wasBoss=g.foe.boss;g.foe=survFoe(g);
+    const pool=PERKS.filter(q=>!(q.once&&g.got.includes(q.k))&&!(q.k==='pw'&&g.pw>=95)&&!(q.k==='heal'&&g.hp>=maxA*.85)),ch=[];while(ch.length<3&&pool.length)ch.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+    return survScreen(g,(g.i>was&&mile?'New record! +'+mile+' treats. ':'')+(wasBoss?'Boss down! ':'')+'+'+heal+' HP rest',ch);}
+  done();mgt('e','Survival',g.i);return resultScreen({title:'RUN OVER',sub:g.a.name+' survived '+g.i+(g.i===1?' fight':' fights')+'. Best ever: '+b.best+'.',pet:foe,gain,lose:true,buttons:[['Try again','surv:'+g.a.name],['Arena home','home']]});}
 function resultScreen(o){
   cv.hidden=false;$('hud').hidden=true;
   ui().innerHTML=`<div class="res${o.lose?' lose':''}"><div class="rt">${o.title}</div><div class="rph" style="--pc:${o.pet.color}">${photoTag(o.pet)}</div><div class="rs">${esc(o.sub)}</div>
@@ -3103,6 +3136,7 @@ const _resultX=resultScreen;resultScreen=function(o){const h=RESHOOK;RESHOOK=nul
     const st=S.story,hero=petByName(st.hero)||PETS[0];addTreats(r.rw,'story');storyTalk(r.post,hero,h.cfg.b,()=>{if(r.last){if(r.pack)openPack(PACKS.find(x=>x.id===r.pack));else storyScreen();toast(`${icon('book',18)} <b>Chapter finished!</b>`,'#7dff9a');checkTrophies();}else storyFight();});return;}
   _resultX(o);};
 const _goX=go;go=function(k){if(k==='ranked')return rankedScreen();if(k==='story')return storyScreen();if(k==='storyfight')return storyFight();if(k==='moments')return momentsScreen();if(k==='replays')return replaysScreen();if(k==='wallet')return walletScreen();return _goX(k);};
+TROPHIES.push({id:'surv5',n:'Still Standing',d:'Survive 5 fights in Survival',tr:'silver',ok:()=>!!(S.surv&&S.surv.best>=5)},{id:'surv12',n:'Unbreakable',d:'Survive 12 fights in Survival',tr:'gold',ok:()=>!!(S.surv&&S.surv.best>=12)},{id:'surv25',n:'Last Pet Standing',d:'Survive 25 fights in Survival',tr:'special',ok:()=>!!(S.surv&&S.surv.best>=25)});
 TROPHIES.push({id:'story',n:'King of the Yard',d:'Finish the Yard Saga story',tr:'gold',ok:()=>!!(S.story&&S.story.done[2])},{id:'gold_rk',n:'Gold Ranked',d:'Reach Gold in a ranked season',tr:'silver',ok:()=>S.rk&&S.rk.best>=450},
   {id:'master',n:'Master Trainer',d:'Reach Master in a ranked season',tr:'special',ok:()=>S.rk&&S.rk.best>=1500},{id:'mom10',n:'Real Moments',d:'Collect 10 Real Moment cards',tr:'silver',ok:()=>(S.momN||0)>=10},{id:'weekly',n:'Week Warrior',d:'Finish all 3 weekly challenges',tr:'gold',ok:()=>(S.wkDone||0)>=1});
 
