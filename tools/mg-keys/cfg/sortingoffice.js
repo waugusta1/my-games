@@ -1,0 +1,1 @@
+(function(){var on=function(){return K.run&&P&&!K.stack.length;};mgKeys({items:'.pc_',keys:{Enter:{when:on,down:function(){ACT.send();}},Space:{when:on,down:function(){ACT.mix();}},Backspace:{when:on,down:function(){ACT.clr();}}},help:[['1 - 9 0, letters','Pick a parcel'],['Enter','Sort'],['Space','Mix'],['Backspace','Clear'],['Esc','Pause']]});})();
