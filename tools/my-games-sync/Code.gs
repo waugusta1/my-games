@@ -8,6 +8,7 @@
  *   POST {a:'out', tok}               -> signs this device out
  * Play reports from a signed-in device use ?who=<account report id> and go to the
  *   account's own file (the script owner's email keeps "My Games play report.txt").
+ * - Loro alerts: a push notification when a friend writes, see the end of this file
  * - Loro (friends chat): POST {a:'chat.*', tok, ...}, see the chat section at the end
  * Saves live in the Drive folder "My Games Accounts", one file per account.
  */
@@ -25,22 +26,25 @@ function doPost(e) {
     if (j.a === 'verify') return out_(verify_(j));
     if (j.a === 'sync') return out_(sync_(j));
     if (j.a === 'out') return out_(signOut_(j));
-    if (typeof j.a === 'string' && j.a.indexOf('chat.') === 0) return out_(chat_(j));
-    if (j.a === 'ping') return out_({ ok: 1, acct: 1, chat: 1 });
+    if (typeof j.a === 'string' && j.a.indexOf('chat.') === 0) return out_(pushFlush_(chat_(j)));
+    if (j.a === 'ping') return out_({ ok: 1, acct: 1, chat: 1, push: 1 });
   } catch (err) {
     return out_({ ok: 0, err: 'server', msg: String(err && err.message || err).slice(0, 200) });
   }
   return out_({ ok: 0, err: 'bad' });
 }
 
-function doGet() { return out_({ ok: 1, acct: 1, chat: 1 }); }
+function doGet() { return out_({ ok: 1, acct: 1, chat: 1, push: 1 }); }
 
 /* Run this once from the editor (select setup, tap Run) so Google asks for
-   permission to send the sign-in emails. It emails you a test message. */
+   permission to send the sign-in emails and the Loro alerts. It emails you a test message.
+   Do this BEFORE you deploy a new version, or the site can't reach the script until you do. */
 function setup() {
   var me = Session.getEffectiveUser().getEmail();
   MailApp.sendEmail(me, 'My Games Sync is ready', 'Accounts and cloud saves are set up. You can close this email.');
   folder_();
+  pushKey_();
+  UrlFetchApp.fetch('https://waugusta1.github.io/my-games/manifest.json', { muteHttpExceptions: true });
 }
 
 /* ---------- play report (same as before) ---------- */
@@ -288,6 +292,9 @@ function chat_(j) {
     if (v && v === j.v) return { ok: 1, same: 1, on: online_(j.who) };
     return state_(email, uid, j);
   }
+  if (act === 'away') { if (uid) cache.remove('cs:' + uid); return { ok: 1 }; }
+  if (act === 'pushkey') return { ok: 1, key: pushKey_().pub };
+  if (act === 'pushon' || act === 'pushoff' || act === 'pushtest') return pushSet_(act, uid, j);
   if (act === 'pic') return chatPic_(uid, j);
   if (act === 'admin') return isOwner_(email) ? chatAdmin_() : { ok: 0, err: 'no' };
   var lock = LockService.getScriptLock();
@@ -308,14 +315,15 @@ function chat_(j) {
       if (friends_(P, uid, hit)) return { ok: 0, err: 'already' };
       delete me.bl[hit];
       if (P.u[hit].bl[uid]) return { ok: 1, sent: 1 };            /* a blocked person is not told */
-      if (me.rq[hit]) { join_(P, uid, hit); chatWrite_('people', P); bump_([uid, hit]); return { ok: 1, friend: 1 }; }
+      if (me.rq[hit]) { join_(P, uid, hit); chatWrite_('people', P); bump_([uid, hit]); pushAdd_(hit, { k: 'acc', id: uid, n: me.u }); return { ok: 1, friend: 1 }; }
+      if (!P.u[hit].rq[uid]) pushAdd_(hit, { k: 'req', id: uid, n: me.u });
       P.u[hit].rq[uid] = Date.now();
       chatWrite_('people', P); bump_([uid, hit]);
       return { ok: 1, sent: 1 };
     }
     if (act === 'answer') {
       if (!me.rq[id] || !o) return { ok: 0, err: 'gone' };
-      if (j.yes) join_(P, uid, id); else delete me.rq[id];
+      if (j.yes) { join_(P, uid, id); pushAdd_(id, { k: 'acc', id: uid, n: me.u }); } else delete me.rq[id];
       chatWrite_('people', P); bump_([uid, id]);
       return { ok: 1 };
     }
@@ -404,6 +412,7 @@ function chatSend_(P, uid, id, j) {
   C.n = d.n; C.t = m.t; C.s = uid; C.x = pic ? 'pic' : st ? 'sticker' : x.slice(0, 60); C.k = pic || st ? 1 : 0; C.r[uid] = d.n;
   if (pic) C.x = '\u0001pic'; else if (st) C.x = '\u0001stk';
   chatWrite_('chat ' + key, d); chatWrite_('people', P); bump_([uid, id]);
+  pushAdd_(id, { k: pic ? 'pic' : st ? 'stk' : 'msg', id: uid, n: P.u[uid].u, x: x.slice(0, 200) });
   return { ok: 1, i: m.i };
 }
 function trash_(id) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} }
@@ -439,4 +448,230 @@ function chatKick_(P, id) {
   x.ban = x.ban ? 0 : 1;
   chatWrite_('people', P); bump_([id].concat(Object.keys(x.f)));
   return { ok: 1, ban: x.ban };
+}
+
+/* ---------- Loro alerts (web push) ----------
+ * A device that turns alerts on gives us an address at Apple, Google, Mozilla or Microsoft. When a friend writes, we send
+ * a small message there, encrypted so that only that device can read it (RFC 8291 + VAPID). Apps Script has no
+ * elliptic curve or AES tools, so they are written out below. Keys are made once and stay in the script's own settings.
+ * Devices are kept in the property "ps:<user id>": [{e address, p key, a secret, tok sign-in, x show text, l language}].
+ */
+var PUSHQ = [], PUSH_MAX = 8, HERE_MS = 12000;
+var PUSH_HOSTS = /^https:\/\/([a-z0-9-]+\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
+
+function pushAdd_(uid, d) { PUSHQ.push({ u: uid, d: d }); }
+function pushSubs_(uid) { try { return JSON.parse(props_().getProperty('ps:' + uid) || '[]'); } catch (e) { return []; } }
+function pushSave_(uid, l) { if (l.length) props_().setProperty('ps:' + uid, JSON.stringify(l)); else props_().deleteProperty('ps:' + uid); }
+
+function pushSet_(act, uid, j) {
+  if (!uid) return { ok: 0, err: 'noname' };
+  var e = String(j.e || '');
+  if (act === 'pushtest') {
+    if (!chatRate_(uid, 'pt', 10)) return { ok: 0, err: 'slow' };
+    var mine = pushSubs_(uid).filter(function (s) { return s.e === e; });
+    if (!mine.length) return { ok: 0, err: 'nosub' };
+    var c = pushSend_([{ u: uid, s: mine[0], d: { k: 'test' } }])[0];
+    return { ok: c >= 200 && c < 300 ? 1 : 0, err: 'push', code: c };
+  }
+  if (e.length > 700 || (act === 'pushon' && !PUSH_HOSTS.test(e))) return { ok: 0, err: 'push' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var l = pushSubs_(uid).filter(function (s) { return s.e !== e; });
+    if (act === 'pushon') {
+      var p = unb64_(j.p), a = unb64_(j.k);
+      if (p.length !== 65 || p[0] !== 4 || a.length !== 16 || !onCurve_(point_(p))) return { ok: 0, err: 'push' };
+      l.push({ e: e, p: b64_(p), a: b64_(a), tok: String(j.tok), x: j.x ? 1 : 0, l: j.l === 'es' ? 'es' : 'en' });
+      while (l.length > PUSH_MAX) l.shift();
+    }
+    pushSave_(uid, l);
+  } finally { lock.releaseLock(); }
+  return { ok: 1 };
+}
+
+/* runs after the chat lock is released. A problem here must never stop a message from being sent */
+function pushFlush_(res) {
+  var q = PUSHQ;
+  PUSHQ = [];
+  if (!q.length || !res || !res.ok) return res;
+  try {
+    var jobs = [], c = CacheService.getScriptCache(), now = Date.now(), p = props_();
+    q.forEach(function (o) {
+      if (now - (+(c.get('cs:' + o.u) || 0)) < HERE_MS) return;      /* they have Loro open right now */
+      pushSubs_(o.u).forEach(function (s) {
+        var em = p.getProperty('t:' + s.tok);
+        if (!em || p.getProperty('uid:' + em) !== o.u) return pushDrop_(o.u, s.e);      /* signed out on that device */
+        var d = { k: o.d.k, id: o.d.id, n: o.d.n, l: s.l };
+        if (s.x && o.d.x) d.x = o.d.x;
+        jobs.push({ u: o.u, s: s, d: d });
+      });
+    });
+    if (jobs.length) pushSend_(jobs);
+  } catch (e) { try { console.error('push: ' + (e && e.stack || e)); } catch (e2) {} }
+  return res;
+}
+function pushDrop_(uid, e) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return;
+  try { pushSave_(uid, pushSubs_(uid).filter(function (s) { return s.e !== e; })); } finally { lock.releaseLock(); }
+}
+function pushReq_(s, d) {
+  var h = { TTL: '86400', Urgency: 'high', Authorization: pushAuth_(s.e) }, r = { url: s.e, method: 'post', headers: h, muteHttpExceptions: true };
+  if (d) { h['Content-Encoding'] = 'aes128gcm'; r.contentType = 'application/octet-stream'; r.payload = signed_(seal_(utf8_(JSON.stringify(d)), unb64_(s.p), unb64_(s.a))); }
+  return r;
+}
+function pushSend_(jobs) {
+  var codes = UrlFetchApp.fetchAll(jobs.map(function (o) { return pushReq_(o.s, o.d); })).map(function (r) { return r.getResponseCode(); });
+  jobs.forEach(function (o, i) {
+    if (codes[i] === 404 || codes[i] === 410) pushDrop_(o.u, o.s.e);      /* the device turned alerts off */
+    else if (codes[i] >= 400 && codes[i] < 500 && codes[i] !== 429) {
+      /* the text was refused: send an empty alert, the device then shows "New message" */
+      console.warn('push ' + codes[i]);
+      codes[i] = UrlFetchApp.fetch(o.s.e, pushReq_(o.s, null)).getResponseCode();
+    }
+  });
+  return codes;
+}
+function pushKey_() {
+  var p = props_(), v = p.getProperty('vapid');
+  if (v) return JSON.parse(v);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    v = p.getProperty('vapid');
+    if (v) return JSON.parse(v);
+    var k = scalar_(), o = { d: k.toString(16), pub: b64_(bytes_(mul_(G_(), k))) };
+    p.setProperty('vapid', JSON.stringify(o));
+    return o;
+  } finally { lock.releaseLock(); }
+}
+function pushAuth_(url) {
+  var aud = /^https:\/\/[^\/]+/.exec(url)[0], c = CacheService.getScriptCache(), k = pushKey_(), v = c.get('vj:' + aud);
+  if (v) return v;
+  var t = b64_(utf8_('{"typ":"JWT","alg":"ES256"}')) + '.' + b64_(utf8_(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://waugusta1.github.io/my-games/' })));
+  v = 'vapid t=' + t + '.' + b64_(sign_(sha_(utf8_(t)), BigInt('0x' + k.d))) + ', k=' + k.pub;
+  c.put('vj:' + aud, v, 21600);
+  return v;
+}
+
+/* bytes */
+function signed_(a) { return a.map(function (b) { return b > 127 ? b - 256 : b; }); }
+function plain_(a) { return Array.prototype.map.call(a, function (b) { return b & 255; }); }
+function utf8_(s) { return plain_(Utilities.newBlob(s).getBytes()); }
+function b64_(a) { return Utilities.base64EncodeWebSafe(signed_(a)).replace(/=+$/, ''); }
+function unb64_(s) {
+  s = String(s || '').replace(/-/g, '+').replace(/_/g, '/').replace(/[^A-Za-z0-9+\/]/g, '');
+  if (!s || s.length % 4 === 1) return [];
+  while (s.length % 4) s += '=';
+  return plain_(Utilities.base64Decode(s));
+}
+function sha_(a) { return plain_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, signed_(a))); }
+function hmac_(key, a) { return plain_(Utilities.computeHmacSha256Signature(signed_(a), signed_(key))); }
+function rand_() { var s = ''; for (var i = 0; i < 4; i++) s += Utilities.getUuid(); return sha_(utf8_(s)); }
+function toInt_(a) { return BigInt('0x' + a.map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('')); }
+function int32_(n) { var h = ('0000000000000000000000000000000000000000000000000000000000000000' + n.toString(16)).slice(-64), o = []; for (var i = 0; i < 64; i += 2) o.push(parseInt(h.substr(i, 2), 16)); return o; }
+
+/* the P-256 curve. Points are [x, y, z] in Jacobian form, z = 0 is the point at infinity */
+var EC_ = null;
+function ec_() {
+  return EC_ || (EC_ = { p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'), n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'), b: BigInt('0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b'),
+    g: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5'), BigInt(1)], 0: BigInt(0), 1: BigInt(1), 2: BigInt(2), 3: BigInt(3), 4: BigInt(4), 8: BigInt(8) });
+}
+function G_() { return ec_().g; }
+function mod_(a, m) { var r = a % m; return r < ec_()[0] ? r + m : r; }
+function inv_(a, m) { var E = ec_(), r0 = m, r1 = mod_(a, m), t0 = E[0], t1 = E[1], q, x; while (r1 > E[0]) { q = r0 / r1; x = r0 - q * r1; r0 = r1; r1 = x; x = t0 - q * t1; t0 = t1; t1 = x; } return mod_(t0, m); }
+function dbl_(P) {
+  var E = ec_(), p = E.p, X = P[0], Y = P[1], Z = P[2];
+  if (Z === E[0]) return P;
+  var d = Z * Z % p, g = Y * Y % p, b = X * g % p, a = mod_(E[3] * (X - d) * (X + d), p), x = mod_(a * a - E[8] * b, p);
+  return [x, mod_(a * (E[4] * b - x) - E[8] * g * g, p), mod_(E[2] * Y * Z, p)];
+}
+function add_(P, Q) {
+  var E = ec_(), p = E.p;
+  if (P[2] === E[0]) return Q;
+  if (Q[2] === E[0]) return P;
+  var a = P[2] * P[2] % p, b = Q[2] * Q[2] % p, u1 = P[0] * b % p, u2 = Q[0] * a % p, s1 = P[1] * Q[2] % p * b % p, s2 = Q[1] * P[2] % p * a % p, h = mod_(u2 - u1, p), r = mod_(s2 - s1, p);
+  if (h === E[0]) return r === E[0] ? dbl_(P) : [E[1], E[1], E[0]];
+  var h2 = h * h % p, h3 = h2 * h % p, v = u1 * h2 % p, x = mod_(r * r - h3 - E[2] * v, p);
+  return [x, mod_(r * (v - x) - s1 * h3, p), h * P[2] % p * Q[2] % p];
+}
+function mul_(P, k) {
+  var E = ec_(), R = [E[1], E[1], E[0]], s = k.toString(2);
+  for (var i = 0; i < s.length; i++) { R = dbl_(R); if (s.charAt(i) === '1') R = add_(R, P); }
+  var z = inv_(R[2], E.p), z2 = z * z % E.p;
+  return [R[0] * z2 % E.p, R[1] * z2 % E.p * z % E.p, E[1]];
+}
+function onCurve_(P) { var E = ec_(), p = E.p; return P[0] < p && P[1] < p && mod_(P[1] * P[1] - (P[0] * P[0] * P[0] - E[3] * P[0] + E.b), p) === E[0]; }
+function point_(a) { return [toInt_(a.slice(1, 33)), toInt_(a.slice(33, 65)), ec_()[1]]; }
+function bytes_(P) { return [4].concat(int32_(P[0]), int32_(P[1])); }
+function scalar_() { var E = ec_(); for (;;) { var k = toInt_(rand_()); if (k > E[0] && k < E.n) return k; } }
+function sign_(hash, d) {
+  var E = ec_(), n = E.n, e = toInt_(hash);
+  for (;;) {
+    var k = scalar_(), r = mod_(mul_(E.g, k)[0], n);
+    if (r === E[0]) continue;
+    var s = mod_(inv_(k, n) * (e + r * d), n);
+    if (s !== E[0]) return int32_(r).concat(int32_(s));
+  }
+}
+
+/* the encrypted message (RFC 8188, one record) */
+function seal_(text, ua, auth) {
+  var k = scalar_(), me = bytes_(mul_(G_(), k)), sh = int32_(mul_(point_(ua), k)[0]), salt = rand_().slice(0, 16);
+  var ikm = hmac_(hmac_(auth, sh), utf8_('WebPush: info').concat([0], ua, me, [1])), prk = hmac_(salt, ikm);
+  var key = hmac_(prk, utf8_('Content-Encoding: aes128gcm').concat([0, 1])).slice(0, 16), iv = hmac_(prk, utf8_('Content-Encoding: nonce').concat([0, 1])).slice(0, 12);
+  return salt.concat([0, 0, 16, 0, 65], me, gcm_(key, iv, text.concat([2])));
+}
+var SB_ = null;
+function sbox_() {
+  if (SB_) return SB_;
+  var s = [], p = 1, q = 1;
+  do {
+    p = (p ^ (p << 1) ^ (p & 128 ? 0x11b : 0)) & 255;
+    q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 128) q ^= 9;
+    s[p] = (q ^ (q << 1 | q >> 7) ^ (q << 2 | q >> 6) ^ (q << 3 | q >> 5) ^ (q << 4 | q >> 4)) & 255 ^ 99;
+  } while (p !== 1);
+  s[0] = 99;
+  return SB_ = s;
+}
+function aesKey_(key) {
+  var S = sbox_(), w = key.slice(), rc = 1;
+  for (var i = 16; i < 176; i += 4) {
+    var t = w.slice(i - 4, i);
+    if (i % 16 === 0) { t = [S[t[1]] ^ rc, S[t[2]], S[t[3]], S[t[0]]]; rc = (rc << 1 ^ (rc & 128 ? 0x11b : 0)) & 255; }
+    for (var j = 0; j < 4; j++) w.push(w[i - 16 + j] ^ t[j]);
+  }
+  return w;
+}
+function aes_(w, b) {
+  var S = sbox_(), s = b.map(function (v, i) { return v ^ w[i]; }), x2 = function (v) { return (v << 1 ^ (v & 128 ? 0x11b : 0)) & 255; };
+  for (var r = 1; r <= 10; r++) {
+    var t = [], i;
+    for (i = 0; i < 16; i++) t[i] = S[s[(i + 4 * (i % 4)) % 16]];
+    if (r < 10) for (i = 0; i < 16; i += 4) {
+      var a = t[i], c = t[i + 1], d = t[i + 2], e = t[i + 3], m = a ^ c ^ d ^ e;
+      t[i] = a ^ m ^ x2(a ^ c); t[i + 1] = c ^ m ^ x2(c ^ d); t[i + 2] = d ^ m ^ x2(d ^ e); t[i + 3] = e ^ m ^ x2(e ^ a);
+    }
+    s = t.map(function (v, q) { return v ^ w[r * 16 + q]; });
+  }
+  return s;
+}
+function gcm_(key, iv, text) {
+  var w = aesKey_(key), E = ec_(), R = BigInt('0xe1000000000000000000000000000000'), H = toInt_(aes_(w, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])), y = E[0], out = [], i;
+  var ctr = function (n) { return aes_(w, iv.concat([n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255])); };
+  var mix = function (b) {
+    while (b.length < 16) b.push(0);
+    var x = (y ^ toInt_(b)).toString(2), v = H, z = E[0];
+    while (x.length < 128) x = '0' + x;
+    for (var q = 0; q < 128; q++) { if (x.charAt(q) === '1') z = z ^ v; v = (v & E[1]) === E[1] ? (v >> E[1]) ^ R : v >> E[1]; }
+    y = z;
+  };
+  for (i = 0; i < text.length; i += 16) {
+    var ks = ctr(2 + i / 16), c = text.slice(i, i + 16).map(function (v, q) { return v ^ ks[q]; });
+    out = out.concat(c); mix(c);
+  }
+  var L = text.length * 8;
+  mix([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, L >>> 24 & 255, L >>> 16 & 255, L >>> 8 & 255, L & 255]);
+  var tag = int32_(y).slice(16), k0 = ctr(1);
+  return out.concat(tag.map(function (v, q) { return v ^ k0[q]; }));
 }
