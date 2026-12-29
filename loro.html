@@ -19,7 +19,7 @@ var CFG=[{map:{}},{map:{}}],O={};
 /* mgPad({A:['k:Space','Jump'],RT:['#fire','Fire'],ls:'wasd',rs:{look:'#c',s:1}, ...}) ; p2:{...} for a second controller */
 var OPT={ls:1,rs:1,dp:1};
 function take(c,o){for(var k in o){if(N.indexOf(k)>=0){var v=o[k];c.map[k]=Array.isArray(v)?{d:v[0],l:v[1]||'',g:v[2]}:{d:v,l:''};}else if(OPT[k])c[k]=o[k];}}
-W.mgPad=function(o){take(CFG[0],o);if(o.p2)take(CFG[1],o.p2);['play','ui','help','extra','ignore','items','esc','enter','pause','note','speed','every','noCursor','ready','scroll','free','off','hover','lsl','rsl','tools','tools2','ptr','fresh','okA'].forEach(function(k){if(k in o)O[k]=o[k];});};
+W.mgPad=function(o){take(CFG[0],o);if(o.p2)take(CFG[1],o.p2);['play','ui','help','extra','ignore','items','esc','enter','pause','note','speed','every','noCursor','ready','scroll','free','off','hover','lsl','rsl','tools','tools2','ptr','fresh','okA','mix'].forEach(function(k){if(k in o)O[k]=o[k];});};
 /* ---------- small helpers ---------- */
 function $$(s){try{return Array.prototype.slice.call(D.querySelectorAll(s));}catch(e){return[];}}
 function ro(el){return el.getBoundingClientRect();}
@@ -227,7 +227,7 @@ function one(p,g,dt,t){var b=[],i;for(i=0;i<16;i++){var q=g.buttons[i];b[i]=!!q&
   for(i=0;i<16;i++)pr[i]=b[i]?(pr[i]||1):0;}
 function G2(){return false;}
 function tabs(d){var t=T.filter(function(e){return e.matches('[role=tab],.tab,[data-tab],[class*="tab"]');});if(t.length<2)return;var i=-1;t.forEach(function(e,k){if(e.getAttribute('aria-selected')==='true'||/(^|\s)(on|active|sel|cur|act)(\s|$)/.test(clsn(e)))i=k;});var n=t[(i+d+t.length)%t.length];tap(n);scan=0;setTimeout(function(){T=targets();if(T.indexOf(n)>=0)focusOn({el:n});},60);}
-addEventListener('pointerdown',function(e){if(!e.__pad&&e.isTrusted&&on)setOn(false);},true);
+addEventListener('pointerdown',function(e){if(!e.__pad&&e.isTrusted&&on&&!(O.mix&&play&&O.mix()))setOn(false);},true);
 addEventListener('keydown',function(e){if(!e.__pad&&e.isTrusted&&on)setOn(false);},true);
 addEventListener('gamepadconnected',function(){try{var h=JSON.parse(localStorage.getItem('mg_pad')||'null')||set;h.seen=Date.now();localStorage.setItem('mg_pad',JSON.stringify(h));}catch(e){}});
 addEventListener('gamepaddisconnected',function(){if(!pads().length){var P=play&&pauseBtn();if(on&&P)tap(P);setOn(false);}});
@@ -236,6 +236,38 @@ W.mgPadPtr=function(){return on&&!!O.ptr;};
 mgPad.state=function(){var g=last&&pads().filter(function(q){return q.index===last.index;})[0]||pads()[0];return g?{b:Array.prototype.map.call(g.buttons,function(q){return q.value||(q.pressed?1:0);}),a:Array.prototype.slice.call(g.axes),id:g.id,n:pads().length}:null;};mgPad.focus=function(s){var e=first(s);if(e){T=targets();focusOn({el:e});cur.vis=false;}};mgPad.on=function(){return on;};mgPad.keep=keep;
 W.__mgp=function(){return{on:on,play:play,foc:cur.foc&&cur.foc.el?label(cur.foc.el)||cur.foc.el.id:cur.foc?'pt':null,n:T.length,x:cur.x,y:cur.y,card:!!cardEl,cfg:Object.keys(CFG[0].map),ui:UI()};};
 RAF(frame);
+})();</script><script>/*mg-lang*/(function(){
+/* Spanish mode. The hub setting is localStorage mg_lang ('es'). Word lists: lang/es.js (all games) and lang/es-<game>.js.
+   Text is swapped as it appears, in the page and on canvas. Numbers become # and * stands for anything (names).
+   Anything inside [data-nt] (chat messages, names people typed) is never touched. */
+var L='';try{L=localStorage.getItem('mg_lang')||'';}catch(e){}
+window.mgLang=L;window.mgEn=function(s){return s;};if(L!=='es')return;
+var id=(location.pathname.split('/').pop()||'index').replace('.html','')||'index',M=new Map(),P=[],C=new Map(),R=new Map(),miss=window.__mgMiss={};
+document.documentElement.lang='es';
+window.mgES=function(o){for(var k in o){if(k.indexOf('*')>=0)P.push([new RegExp('^'+k.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'(.+?)').replace(/#/g,'(\\d[\\d.,]*)')+'$'),o[k]]);else M.set(k,o[k]);}C.clear();};
+function look(s){var v=M.get(s);if(v!==undefined)return v;var n=[],k=s.replace(/\d[\d.,]*\d|\d/g,function(x){n.push(x);return'#';});
+  if(n.length){v=M.get(k);if(v!==undefined){var i=0;return v.replace(/#/g,function(){return n[i++];});}}
+  if(s.length<260)for(var j=0;j<P.length;j++){var m=P[j][0].exec(s);if(m){var q=1;return P[j][1].replace(/[*#]/g,function(){var w=m[q++]||'',t=M.get(w);return t===undefined?w:t;});}}
+  /* same words in capitals, or with a colon at the end */
+  if(s.length>2&&s===s.toUpperCase()&&/[A-Z]{2}/.test(s)){var low=s.charAt(0)+s.slice(1).toLowerCase();v=M.get(low);if(v!==undefined)return v.toUpperCase();}
+  var e=/^(.*?)(\s?[:.!?,\u00b7]+)$/.exec(s);if(e&&(v=M.get(e[1]))!==undefined)return(e[2].indexOf('!')>=0&&v.charAt(0)!=='\u00a1'?'\u00a1':'')+v+e[2];return undefined;}
+function tr(s){if(!s||s.length>1500)return s;var c=C.get(s);if(c!==undefined)return c;var out=s;if(/[A-Za-z]{2}/.test(s)&&!R.has(s.trim())){var a=/^\s*/.exec(s)[0],b=/\s*$/.exec(s)[0],t=s.trim().replace(/\s+/g,' ').replace(/\u2019/g,"'"),v=look(t);if(v!==undefined){out=a+v+b;if(R.size>4000)R.clear();R.set(out.trim(),t);}else if(window.__mgLog)miss[t]=(miss[t]||0)+1;}
+  if(C.size>6000)C.clear();C.set(s,out);return out;}
+window.mgT=tr;window.mgEn=function(s){return R.get(s)||s;};
+var SK={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
+function skip(e){return !e||SK[e.nodeName]||(e.closest&&e.closest('[data-nt]'));}
+function text(n){var v=n.nodeValue;if(!v||n.__t===v)return;if(skip(n.parentNode))return;var o=tr(v);n.__t=o;if(o!==v)n.nodeValue=o;}
+var AT=['placeholder','aria-label','title','alt'];
+function attrs(e){for(var i=0;i<4;i++){var v=e.getAttribute(AT[i]);if(v){var o=tr(v);if(o!==v&&!skip(e.nodeName==='TEXTAREA'?e.parentNode:e))e.setAttribute(AT[i],o);}}}
+function walk(r){if(r.nodeType===3)return text(r);if(r.nodeType!==1&&r.nodeType!==9)return;if(r.nodeType===1){if(SK[r.nodeName]&&r.nodeName!=='TEXTAREA')return;attrs(r);}
+  var w=document.createTreeWalker(r,5),n;while(n=w.nextNode())n.nodeType===3?text(n):attrs(n);}
+function go(){walk(document.documentElement);document.title=tr(document.title);
+  new MutationObserver(function(q){for(var i=0;i<q.length;i++){var m=q[i];if(m.type==='characterData')text(m.target);else if(m.type==='attributes'){if(m.target.getAttribute(m.attributeName))attrs(m.target);}else for(var j=0;j<m.addedNodes.length;j++)walk(m.addedNodes[j]);}}).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:AT});}
+/* canvas text: translated, and squeezed a little if the Spanish is much longer */
+try{var X=CanvasRenderingContext2D.prototype,mt=X.measureText;['fillText','strokeText'].forEach(function(f){var o=X[f];X[f]=function(s,x,y,w){s=String(s);var t=tr(s);if(t===s)return w===undefined?o.call(this,s,x,y):o.call(this,s,x,y,w);var a=mt.call(this,s).width*1.35+8;return o.call(this,t,x,y,w===undefined?a:Math.min(w,a));};});
+  X.measureText=function(s){return mt.call(this,tr(String(s)));};}catch(e){}
+document.write('<script src="lang/es.js"><\/script>'+(' acesquadron backseat beringline bonebed boostball casefile coastercrest crosstown driftkings dustwater fevermap fritanga grindline huellitas index ironfists ironfront lockbox lonewolf longbow longway loosethread loro nightshift nightwindows ninemasks reddust roomservice rootworld seedscope shadowline shellshock siegesling slapshot sortingoffice soupoftheday span sudschrome thornwake voltagerun '.indexOf(' '+id+' ')>=0?'<script src="lang/es-'+id+'.js"><\/script>':''));
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();</script>
 <script>/*mg-keys*/(function(){
 if(window.mgKeys)return;
@@ -425,39 +457,7 @@ addEventListener('pointerdown',function(e){if(e.isTrusted&&e.pointerType==='touc
 setInterval(function(){if(!kb){if(window.mgPadOn&&C.sticks.length)stickTick();return;}if(!document.hidden)draw();if(GR.length)gdraw();if(C.sticks.length)stickTick();},280);
 addEventListener('resize',function(){if(kb)draw();});
 })();</script>
-<script>/*mg-lang*/(function(){
-/* Spanish mode. The hub setting is localStorage mg_lang ('es'). Word lists: lang/es.js (all games) and lang/es-<game>.js.
-   Text is swapped as it appears, in the page and on canvas. Numbers become # and * stands for anything (names).
-   Anything inside [data-nt] (chat messages, names people typed) is never touched. */
-var L='';try{L=localStorage.getItem('mg_lang')||'';}catch(e){}
-window.mgLang=L;window.mgEn=function(s){return s;};if(L!=='es')return;
-var id=(location.pathname.split('/').pop()||'index').replace('.html','')||'index',M=new Map(),P=[],C=new Map(),R=new Map(),miss=window.__mgMiss={};
-document.documentElement.lang='es';
-window.mgES=function(o){for(var k in o){if(k.indexOf('*')>=0)P.push([new RegExp('^'+k.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'(.+?)').replace(/#/g,'(\\d[\\d.,]*)')+'$'),o[k]]);else M.set(k,o[k]);}C.clear();};
-function look(s){var v=M.get(s);if(v!==undefined)return v;var n=[],k=s.replace(/\d[\d.,]*\d|\d/g,function(x){n.push(x);return'#';});
-  if(n.length){v=M.get(k);if(v!==undefined){var i=0;return v.replace(/#/g,function(){return n[i++];});}}
-  if(s.length<260)for(var j=0;j<P.length;j++){var m=P[j][0].exec(s);if(m){var q=1;return P[j][1].replace(/[*#]/g,function(){var w=m[q++]||'',t=M.get(w);return t===undefined?w:t;});}}
-  /* same words in capitals, or with a colon at the end */
-  if(s.length>2&&s===s.toUpperCase()&&/[A-Z]{2}/.test(s)){var low=s.charAt(0)+s.slice(1).toLowerCase();v=M.get(low);if(v!==undefined)return v.toUpperCase();}
-  var e=/^(.*?)(\s?[:.!?,\u00b7]+)$/.exec(s);if(e&&(v=M.get(e[1]))!==undefined)return(e[2].indexOf('!')>=0&&v.charAt(0)!=='\u00a1'?'\u00a1':'')+v+e[2];return undefined;}
-function tr(s){if(!s||s.length>1500)return s;var c=C.get(s);if(c!==undefined)return c;var out=s;if(/[A-Za-z]{2}/.test(s)&&!R.has(s.trim())){var a=/^\s*/.exec(s)[0],b=/\s*$/.exec(s)[0],t=s.trim().replace(/\s+/g,' ').replace(/\u2019/g,"'"),v=look(t);if(v!==undefined){out=a+v+b;if(R.size>4000)R.clear();R.set(out.trim(),t);}else if(window.__mgLog)miss[t]=(miss[t]||0)+1;}
-  if(C.size>6000)C.clear();C.set(s,out);return out;}
-window.mgT=tr;window.mgEn=function(s){return R.get(s)||s;};
-var SK={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
-function skip(e){return !e||SK[e.nodeName]||(e.closest&&e.closest('[data-nt]'));}
-function text(n){var v=n.nodeValue;if(!v||n.__t===v)return;if(skip(n.parentNode))return;var o=tr(v);n.__t=o;if(o!==v)n.nodeValue=o;}
-var AT=['placeholder','aria-label','title','alt'];
-function attrs(e){for(var i=0;i<4;i++){var v=e.getAttribute(AT[i]);if(v){var o=tr(v);if(o!==v&&!skip(e.nodeName==='TEXTAREA'?e.parentNode:e))e.setAttribute(AT[i],o);}}}
-function walk(r){if(r.nodeType===3)return text(r);if(r.nodeType!==1&&r.nodeType!==9)return;if(r.nodeType===1){if(SK[r.nodeName]&&r.nodeName!=='TEXTAREA')return;attrs(r);}
-  var w=document.createTreeWalker(r,5),n;while(n=w.nextNode())n.nodeType===3?text(n):attrs(n);}
-function go(){walk(document.documentElement);document.title=tr(document.title);
-  new MutationObserver(function(q){for(var i=0;i<q.length;i++){var m=q[i];if(m.type==='characterData')text(m.target);else if(m.type==='attributes'){if(m.target.getAttribute(m.attributeName))attrs(m.target);}else for(var j=0;j<m.addedNodes.length;j++)walk(m.addedNodes[j]);}}).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:AT});}
-/* canvas text: translated, and squeezed a little if the Spanish is much longer */
-try{var X=CanvasRenderingContext2D.prototype,mt=X.measureText;['fillText','strokeText'].forEach(function(f){var o=X[f];X[f]=function(s,x,y,w){s=String(s);var t=tr(s);if(t===s)return w===undefined?o.call(this,s,x,y):o.call(this,s,x,y,w);var a=mt.call(this,s).width*1.35+8;return o.call(this,t,x,y,w===undefined?a:Math.min(w,a));};});
-  X.measureText=function(s){return mt.call(this,tr(String(s)));};}catch(e){}
-document.write('<script src="lang/es.js"><\/script>'+(' fritanga huellitas index loro '.indexOf(' '+id+' ')>=0?'<script src="lang/es-'+id+'.js"><\/script>':''));
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
-})();</script>
+
 <!-- no mg-fit here: a chat has to work upright on a phone, so the page adapts by itself --><meta name="theme-color" content="#0e3328">
 <script>(function(){try{var id=(location.pathname.split('/').pop()||'').replace('.html','');if(!id||id==='index')return;var K='mg_stats',t0=Date.now(),seen={},ended=0;function L(){var s;try{s=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(e){s={};}s.g=s.g||{};s.d=s.d||{};var g=s.g[id]=s.g[id]||{};g.w=g.w||{};g.l=g.l||{};g.e=g.e||{};g.m=g.m||{};return s;}function W(s){try{localStorage.setItem(K,JSON.stringify(s));}catch(e){}}function V(x){try{return typeof x==='function'?x():x;}catch(e){if(window.__mgterr)window.__mgterr.push(String(e));return null;}}window.__mgt=function(r,w,sc){try{w=V(w);w=(w==null?'':String(w)).replace(/<[^>]+>/g,'').replace(/[←-⯿\uD800-\uDFFF️]+/g,' ').replace(/\s+/g,' ').trim().slice(0,40)||'General';var now=Date.now(),k=r+w;if(r!=='m'&&seen[k]&&now-seen[k]<1200)return;seen[k]=now;var s=L(),g=s.g[id],b=g[r];if(!b)return;if(!(w in b)&&Object.keys(b).length>=50)w='Other';b[w]=(b[w]||0)+1;if(r!=='m')g.r=((g.r||'')+r).slice(-30);if(r==='e'){sc=V(sc);if(typeof sc==='number'&&isFinite(sc)){sc=Math.round(sc);g.sc=g.sc||[];g.sc.push(sc);if(g.sc.length>20)g.sc.shift();g.b=Math.max(g.b||0,sc);}}W(s);}catch(e){}};var s0=L();s0.g[id].s=(s0.g[id].s||0)+1;W(s0);setInterval(function(){if(document.hidden)return;try{var s=L(),n=new Date(),d=n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2);s.d[d]=s.d[d]||{};s.d[d][id]=(s.d[d][id]||0)+15;var ks=Object.keys(s.d).sort();while(ks.length>60)delete s.d[ks.shift()];W(s);}catch(e){}},15000);function SY(){try{var u=localStorage.getItem('mg_sync');if(!u||navigator.onLine===false)return;var n=Date.now(),h=localStorage.getItem('mg_hub')||'{}',st=localStorage.getItem(K)||'{}',sig=h.length+':'+st.length+':'+h.slice(-40)+st.slice(-40);if(n-(window.__mgA||0)<4000||localStorage.getItem('mg_sync_s3')===sig)return;window.__mgA=n;var b='{"v":1,"at":"'+new Date(n).toISOString()+'","from":"'+id+'","hub":'+h+',"stats":'+st+'}';try{fetch(u,{method:'POST',mode:'no-cors',credentials:'omit',keepalive:b.length<60000,headers:{'Content-Type':'text/plain'},body:b}).then(function(){try{localStorage.setItem('mg_sync_t',n);localStorage.setItem('mg_sync_s3',sig);}catch(e){}},function(){});}catch(e){navigator.sendBeacon(u,b);}}catch(e){}}document.addEventListener('visibilitychange',function(){if(document.hidden)SY();});setTimeout(SY,1500);addEventListener('pagehide',function(){SY();if(ended)return;ended=1;try{if(Date.now()-t0<45000){var s=L();s.g[id].q=(s.g[id].q||0)+1;W(s);}}catch(e){}});}catch(e){}})();</script><script>(function(){var n=function(e){e.preventDefault();};["gesturestart","gesturechange","gestureend","dblclick"].forEach(function(t){document.addEventListener(t,n,{passive:false});});document.addEventListener("touchmove",function(e){if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});})();</script><script>(function(){try{var id='loro',k='mg_hub',h=JSON.parse(localStorage.getItem(k)||'{}')||{};h.plays=h.plays||{};h.last=h.last||{};h.time=h.time||{};h.plays[id]=(h.plays[id]||0)+1;h.last[id]=Date.now();localStorage.setItem(k,JSON.stringify(h));setInterval(function(){if(document.hidden)return;try{var h2=JSON.parse(localStorage.getItem(k)||'{}')||{};h2.time=h2.time||{};h2.time[id]=(h2.time[id]||0)+15;h2.last=h2.last||{};h2.last[id]=Date.now();localStorage.setItem(k,JSON.stringify(h2));}catch(e){}},15000);}catch(e){}})();</script><script>window.__BACKMODE='own'</script>
 <style>

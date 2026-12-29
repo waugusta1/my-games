@@ -17,7 +17,13 @@ addEventListener('unhandledrejection',function(e){var r=e&&e.reason;err(r&&r.mes
 var H=rd('mg_hub')||{},D=H.dev||{},full=!!(D.on&&D.key==='k3'),jr=!full&&!!D.jr,hold=false,held=[],shot=null;
 function sample(){if(document.hidden||hold){setTimeout(sample,9000);return;}var n=0,t0=0;raf0(function f(t){if(!t0)t0=t;else n++;if(t-t0<2000&&!document.hidden){raf0(f);return;}if(t-t0>=1900&&!hold){fpsNow=Math.round(n*1000/(t-t0));log(function(g){var a=g.f=g.f||[0,0,999];a[0]++;a[1]+=fpsNow;a[2]=Math.min(a[2],fpsNow);if(a[0]>60){a[1]=Math.round(a[1]/a[0]*30);a[0]=30;}});}setTimeout(sample,13000);});}
 setTimeout(sample,9000);
+/* a save copy waiting to be loaded goes back before the game starts */
+if(full)try{var ql=sessionStorage.getItem('mg_qload');if(ql===ID){sessionStorage.removeItem('mg_qload');var qs=rd('mg_qs_'+ID);if(qs)for(var qk in qs.d)localStorage.setItem(qk,qs.d[qk]);}}catch(e){}
 if(!full&&!jr||D.nb===0)return;
+var errL=[],hud=false;addEventListener('error',function(e){if(e&&e.message)errL.push(e.message.slice(0,140)+' ('+(String(e.filename||'').split('/').pop())+':'+(e.lineno||0)+')');errL=errL.slice(-6);});
+function qkeys(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.toLowerCase().indexOf(ID.toLowerCase())>=0&&k.indexOf('mg_')!==0)o[k]=localStorage.getItem(k);}return o;}
+function tools(){var q=rd('mg_qs_'+ID);return'<div class="__k" style="align-items:center;padding:10px 12px;border-radius:14px;background:rgba(87,240,142,.09)"><b style="font-size:14px;color:#57f08e;margin-right:4px">Tools</b><button data-a="n">Next frame</button><button data-a="h" class="'+(hud?'__on':'')+'">Hide the buttons</button><button data-a="qs">Keep this save</button><button data-a="ql"'+(q?'':' disabled style="opacity:.4"')+'>'+(q?'Load the save from '+new Date(q.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'No save kept')+'</button>'+(errL.length?'<div style="flex-basis:100%;font:12px ui-monospace,Menlo,monospace;color:#ff9a8a;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(errL.join('\n'))+'</div>':'')+'</div>';}
+function hudSet(){var e=document.getElementById('__dvh');if(!hud){if(e)e.remove();return;}if(e)return;e=document.createElement('style');e.id='__dvh';e.textContent='body *{visibility:hidden!important}body canvas{visibility:visible!important}';document.head.appendChild(e);}
 /* developer clock: slows down or speeds up the game's own time (frames, timers, performance.now), never the real date */
 var spd=1,pn0=performance.now.bind(performance),cr=pn0(),cv=cr,showF=false,F=null,stepN=0;
 function vt(t){return cv+(t-cr)*spd;}
@@ -46,7 +52,7 @@ function take(cb){var done=0,fin=function(){if(done)return;done=1;var r=null;try
   if(n){c.toBlob(function(b){cb(b);},'image/jpeg',.82);return;}}catch(e){}cb(r);};shot=fin;setTimeout(function(){shot=null;fin();},350);}
 function db(f){try{var r=indexedDB.open('mg-obs',1);r.onupgradeneeded=function(){r.result.createObjectStore('img');};r.onsuccess=function(){f(r.result);};r.onerror=function(){f(null);};}catch(e){f(null);}}
 function draw(msg){var u=P.u||'';P.innerHTML='<div><div class="__h"><div><h2>'+(full?'Developer: ':'Note about ')+esc(nameOf())+'</h2><p>The game is frozen while you write. Claude reads these notes and fixes them.'+(full?'<br>Speed '+(fpsNow?fpsNow+' frames a second':'not measured yet')+', '+(errN?errN+' error'+(errN>1?'s':''):'no errors')+' since you opened it.':'')+'</p></div><button class="__x" data-a="x" aria-label="Close">'+X+'</button></div>'+
- (full?'<div class="__k" style="align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,210,58,.1)"><b style="font-size:14px;color:#ffd23a;margin-right:4px">Game speed</b>'+[.25,.5,1,2,4].map(function(v){return'<button data-v="'+v+'" class="'+(v===spd?'__on':'')+'">'+(v<1?(v===.25?'1/4':'1/2'):v)+'x</button>';}).join('')+'<button data-a="f" class="'+(showF?'__on':'')+'">Show speed meter</button><button data-a="r">Restart the game</button></div>':'')+
+ (full?'<div class="__k" style="align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,210,58,.1)"><b style="font-size:14px;color:#ffd23a;margin-right:4px">Game speed</b>'+[.25,.5,1,2,4].map(function(v){return'<button data-v="'+v+'" class="'+(v===spd?'__on':'')+'">'+(v<1?(v===.25?'1/4':'1/2'):v)+'x</button>';}).join('')+'<button data-a="f" class="'+(showF?'__on':'')+'">Show speed meter</button><button data-a="r">Restart the game</button></div>'+tools():'')+
  '<div class="__k">'+K.map(function(k){return'<button data-k="'+k[0]+'" class="'+(k[0]===kind?'__on':'')+'"><i style="background:'+k[1]+'"></i>'+k[0]+'</button>';}).join('')+'</div><textarea maxlength="800" placeholder="What should Claude fix or add?"></textarea>'+
  '<div class="__b">'+(pic?'<button data-a="p" style="padding:6px;min-height:0;background:none" aria-label="Picture on or off"><img alt="" class="'+(usePic?'':'__off')+'" src="'+u+'"></button><span style="font-size:14px;color:#aab0cc">'+(usePic?'This picture goes with the note.<br>Tap it to leave it out.':'No picture. Tap to add it back.')+'</span>':'')+
  '<span style="flex:1"></span>'+(msg?'<span class="__m">'+esc(msg)+'</span>':'')+'<button data-a="x">Keep playing</button><button class="__s" data-a="s">'+PEN.replace('<svg','<svg width="18" height="18"')+'Save note</button></div></div>';}
@@ -59,7 +65,7 @@ function save(){var t=P.querySelector('textarea'),x=t.value.trim();if(!x&&!(pic&
  if(b)db(function(q){if(!q)return;try{q.transaction('img','readwrite').objectStore('img').put(b,T0+'_0');}catch(e){}});pic=null;draw('Saved');setTimeout(close,650);}
 function act(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.k){kind=b.dataset.k;[].forEach.call(P.querySelectorAll('[data-k]'),function(q){q.className=q===b?'__on':'';});return;}
  if(b.dataset.v){setSpd(+b.dataset.v);var v0=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v0;return;}
- var a=b.dataset.a;if(a==='f'){showF=!showF;meter();var v1=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v1;return;}if(a==='r'){rest();location.reload();return;}if(a==='x')close();else if(a==='s')save();else if(a==='p'){usePic=!usePic;var v=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v;}}
+ var a=b.dataset.a,tx0=P.querySelector('textarea').value,again=function(m){draw(m);P.querySelector('textarea').value=tx0;};if(a==='n'){var h1=held;held=[];hold=false;h1.forEach(function(cb){window.requestAnimationFrame(cb);});take(function(q){hold=true;if(!P)return;if(P.u)URL.revokeObjectURL(P.u);pic=q;usePic=!!q;P.u=q?URL.createObjectURL(q):'';again('One frame later');});return;}if(a==='h'){hud=!hud;hudSet();again(hud?'Only the game picture. Same button brings them back':'');return;}if(a==='qs'){var kd=qkeys();if(!Object.keys(kd).length){again('This game has not saved anything yet');return;}again(wr('mg_qs_'+ID,{t:Date.now(),d:kd})?'Kept':'Storage is full');return;}if(a==='ql'){try{sessionStorage.setItem('mg_qload',ID);}catch(_){}rest();location.reload();return;}if(a==='f'){showF=!showF;meter();var v1=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v1;return;}if(a==='r'){rest();location.reload();return;}if(a==='x')close();else if(a==='s')save();else if(a==='p'){usePic=!usePic;var v=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v;}}
 /* this script loads before the game's own, so its listeners run first and the game never sees taps or keys meant for the note */
 var dr=null;
 function gate(e){var t=e.target;if(!t||t.nodeType!==1)return;if(P&&P.contains(t)){e.stopImmediatePropagation();if(e.type==='click')act(e);if(e.type==='keydown'&&e.key==='Escape')close();return;}
@@ -92,7 +98,7 @@ var CFG=[{map:{}},{map:{}}],O={};
 /* mgPad({A:['k:Space','Jump'],RT:['#fire','Fire'],ls:'wasd',rs:{look:'#c',s:1}, ...}) ; p2:{...} for a second controller */
 var OPT={ls:1,rs:1,dp:1};
 function take(c,o){for(var k in o){if(N.indexOf(k)>=0){var v=o[k];c.map[k]=Array.isArray(v)?{d:v[0],l:v[1]||'',g:v[2]}:{d:v,l:''};}else if(OPT[k])c[k]=o[k];}}
-W.mgPad=function(o){take(CFG[0],o);if(o.p2)take(CFG[1],o.p2);['play','ui','help','extra','ignore','items','esc','enter','pause','note','speed','every','noCursor','ready','scroll','free','off','hover','lsl','rsl','tools','tools2','ptr','fresh','okA'].forEach(function(k){if(k in o)O[k]=o[k];});};
+W.mgPad=function(o){take(CFG[0],o);if(o.p2)take(CFG[1],o.p2);['play','ui','help','extra','ignore','items','esc','enter','pause','note','speed','every','noCursor','ready','scroll','free','off','hover','lsl','rsl','tools','tools2','ptr','fresh','okA','mix'].forEach(function(k){if(k in o)O[k]=o[k];});};
 /* ---------- small helpers ---------- */
 function $$(s){try{return Array.prototype.slice.call(D.querySelectorAll(s));}catch(e){return[];}}
 function ro(el){return el.getBoundingClientRect();}
@@ -300,7 +306,7 @@ function one(p,g,dt,t){var b=[],i;for(i=0;i<16;i++){var q=g.buttons[i];b[i]=!!q&
   for(i=0;i<16;i++)pr[i]=b[i]?(pr[i]||1):0;}
 function G2(){return false;}
 function tabs(d){var t=T.filter(function(e){return e.matches('[role=tab],.tab,[data-tab],[class*="tab"]');});if(t.length<2)return;var i=-1;t.forEach(function(e,k){if(e.getAttribute('aria-selected')==='true'||/(^|\s)(on|active|sel|cur|act)(\s|$)/.test(clsn(e)))i=k;});var n=t[(i+d+t.length)%t.length];tap(n);scan=0;setTimeout(function(){T=targets();if(T.indexOf(n)>=0)focusOn({el:n});},60);}
-addEventListener('pointerdown',function(e){if(!e.__pad&&e.isTrusted&&on)setOn(false);},true);
+addEventListener('pointerdown',function(e){if(!e.__pad&&e.isTrusted&&on&&!(O.mix&&play&&O.mix()))setOn(false);},true);
 addEventListener('keydown',function(e){if(!e.__pad&&e.isTrusted&&on)setOn(false);},true);
 addEventListener('gamepadconnected',function(){try{var h=JSON.parse(localStorage.getItem('mg_pad')||'null')||set;h.seen=Date.now();localStorage.setItem('mg_pad',JSON.stringify(h));}catch(e){}});
 addEventListener('gamepaddisconnected',function(){if(!pads().length){var P=play&&pauseBtn();if(on&&P)tap(P);setOn(false);}});
@@ -339,7 +345,7 @@ function go(){walk(document.documentElement);document.title=tr(document.title);
 /* canvas text: translated, and squeezed a little if the Spanish is much longer */
 try{var X=CanvasRenderingContext2D.prototype,mt=X.measureText;['fillText','strokeText'].forEach(function(f){var o=X[f];X[f]=function(s,x,y,w){s=String(s);var t=tr(s);if(t===s)return w===undefined?o.call(this,s,x,y):o.call(this,s,x,y,w);var a=mt.call(this,s).width*1.35+8;return o.call(this,t,x,y,w===undefined?a:Math.min(w,a));};});
   X.measureText=function(s){return mt.call(this,tr(String(s)));};}catch(e){}
-document.write('<script src="lang/es.js"><\/script>'+(' fritanga huellitas index loro '.indexOf(' '+id+' ')>=0?'<script src="lang/es-'+id+'.js"><\/script>':''));
+document.write('<script src="lang/es.js"><\/script>'+(' acesquadron backseat beringline bonebed boostball casefile coastercrest crosstown driftkings dustwater fevermap fritanga grindline huellitas index ironfists ironfront lockbox lonewolf longbow longway loosethread loro nightshift nightwindows ninemasks reddust roomservice rootworld seedscope shadowline shellshock siegesling slapshot sortingoffice soupoftheday span sudschrome thornwake voltagerun '.indexOf(' '+id+' ')>=0?'<script src="lang/es-'+id+'.js"><\/script>':''));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();</script><script>/*mg-scroll*/(function(){
 /* Keeps a scrolling list where it was when a game redraws the same screen after a tap (buy, plant, equip...). */
@@ -1656,6 +1662,38 @@ EVENTS.push(
   ch:[{l:'Take the sword: <em>gain a rare card</em>',f:R=>{const c=rollCard(R,3);addDeck(R,c);return 'The blade becomes '+CARDS[c].n+' in your hand.';}},
       {l:'Kneel with them: <em>upgrade 2 random cards</em>, <em>heal 15 HP</em>',f:R=>{upRandom(R,2);healR(R,15);return 'For a moment you are one of them.';}}]},
 );
+/* ===== winter update: new cards, relics, potions and events ===== */
+Object.assign(CARDS,{
+emberstep:{n:'Emberstep',c:1,y:'s',r:1,k:'n',i:'flame',p:'fire',v:{b:7},u:{b:10},ds:'Gain {b} block. Apply 1 <em>Burn</em> to ALL enemies.',f:(B,v)=>{B.block(v.b);B.foes2().forEach(f=>B.apply(f,'burn',1,1));}},
+lastlight:{n:'Last Light',c:1,y:'a',r:2,k:'n',t:'e',i:'sun',p:'gold',v:{d:9},u:{d:13},ds:'Deal {d} damage. Heal 2 HP.',f:(B,v,T)=>{B.hit(T,v.d);B.heal(2);}},
+lanternoil:{n:'Lantern Oil',c:0,y:'s',r:1,k:'n',i:'potion',p:'gold',v:{n:1},u:{n:2},x:{ex:1},ds:'Gain {n} energy. Draw 1 card. Exhaust.',f:(B,v)=>{B.gainE(v.n);B.draw(1);}},
+gravestone:{n:'Gravestone',c:2,y:'s',r:2,k:'n',i:'stone',p:'ash',v:{b:14,n:1},u:{b:18,n:2},ds:'Gain {b} block. Apply {n} <em>Weak</em> to ALL enemies.',f:(B,v)=>{B.block(v.b);B.foes2().forEach(f=>B.apply(f,'weak',v.n));}},
+coldsnap:{n:'Cold Snap',c:1,y:'a',r:1,k:'n',t:'e',i:'drop',p:'blue',v:{d:6,n:1},u:{d:8,n:2},ds:'Deal {d} damage. Apply {n} <em>Weak</em>.',f:(B,v,T)=>{B.hit(T,v.d);B.apply(T,'weak',v.n);}},
+bellringer:{n:'Bellringer',c:2,y:'a',r:3,k:'n',i:'horn',p:'gold',v:{d:12,n:1},u:{d:16,n:2},ds:'Deal {d} damage to ALL enemies. Apply {n} <em>Vulnerable</em> to ALL enemies.',f:(B,v)=>{B.hitAll(v.d);B.foes2().forEach(f=>B.apply(f,'vul',v.n));}}
+});
+Object.assign(RELICS,{
+ warmgloves:{n:'Warm Gloves',r:1,i:'shield',p:'red',d:'Start each combat with 4 block and heal 1 HP.'},
+ frostpin:{n:'Frost Pin',r:1,i:'drop',p:'blue',d:'At the start of combat, apply 1 Weak to ALL enemies.'},
+ pilgrimboots:{n:'Pilgrim Boots',r:2,i:'feather',p:'gold',d:'Draw 1 extra card and gain 1 energy on your first turn of each combat.'},
+ snowglobe:{n:'Snow Globe',r:2,i:'eye',p:'blue',d:'Start each combat with 1 Dexterity and 1 Strength.'}
+});
+Object.assign(POTIONS,{
+ cocoa:{n:'Hot Cocoa',p:'red',d:'Heal 10% of your Max HP and draw 2 cards.',f:B=>{B.heal(Math.ceil(B.R.maxhp*.1));B.draw(2);}},
+ frost:{n:'Bottled Frost',p:'blue',d:'Apply 3 Weak to ALL enemies.',f:B=>B.foes2().forEach(e=>B.apply(e,'weak',3))}
+});
+EVENTS.push(
+ {id:'snowroom',n:'The Room Where It Snows',art:'drop',p:'blue',t:'Snow falls from a ceiling you cannot see. In the middle stands a small table, set for two.',
+  ch:[{l:'Sit and eat: <em>heal 25% HP</em>',f:R=>{healR(R,Math.ceil(R.maxhp*.25));return 'The soup is still hot. The other chair stays empty.';}},
+      {l:'Take the silver spoon: <em>gain 60 gold</em>, <i>lose 5 HP</i>',ok:R=>R.hp>6,f:R=>{R.gold+=60;R.hp-=5;return 'The spoon is so cold it burns. It is worth it.';}},
+      {l:'Leave a coat for the other guest: <i>lose 40 gold</i>, <em>gain a relic</em>',ok:R=>R.gold>=40,f:R=>{R.gold-=40;const r=gainRelic(R,pickRelic(R,1));return 'When you look back, the coat is gone and '+RELICS[r].n+' lies on the chair.';}}]},
+ {id:'bellkeeper',n:'The Bell Keeper',art:'horn',p:'gold',t:'An old man polishes a bell as tall as a house. "Ring it with me," he says. "Once for luck, twice for courage."',
+  ch:[{l:'Ring it once: <em>upgrade a random card</em>',f:R=>{const c=upRandom(R,1);return c?'The sound goes through your bones, and through your '+CARDS[c].n+'.':'The sound goes through your bones.';}},
+      {l:'Ring it twice: <em>upgrade 2 random cards</em>, <i>lose 8 HP</i>',ok:R=>R.hp>9,f:R=>{upRandom(R,2);R.hp-=8;return 'Your ears ring for an hour. Your hands are steady.';}}]},
+ {id:'mapseller',n:'The Map Seller',art:'scroll',p:'purple',t:'She sells maps of places that are not built yet. One of them shows this room, with you in it.',
+  ch:[{l:'Buy that map: <i>Lose 45 gold</i>, <em>gain a rare card</em>',ok:R=>R.gold>=45,f:R=>{R.gold-=45;const c=rollCard(R,3);addDeck(R,c);return 'On the back someone wrote: '+CARDS[c].n+'.';}},
+      {l:'Tell her where you came from: <em>gain 35 gold</em>',f:R=>{R.gold+=35;return 'She writes it all down and pays you like a scholar.';}},
+      {l:'Burn the map: <em>remove a card</em>',ok:R=>R.deck.length>5,f:R=>{R.pendingRemove=1;return 'The room is a little smaller now. Choose a card to remove.';}}]}
+);
 function reap(f){if(!B||f.hp<=0)return;const y=BASE_Y-HT[f.d.art]*f.d.sz*ESC;float(f.x,y-30,'Reaped','#d8b0ff',true);burst(f.x,BASE_Y-HT[f.d.art]*f.d.sz*ESC*.55,'#b080ff',34,260);FX.flashScreen=Math.max(FX.flashScreen||0,.2);sfx('gong');dmgFoe(f,f.hp,'reap');}
 function doomMark(c,x,y,w,f,t){const d=f.st.doom,full=d>=f.hp,fr=Math.min(1,d/Math.max(1,f.maxhp));c.save();c.fillStyle=full?'rgba(200,140,255,'+(.55+.35*Math.sin(t*8))+')':'rgba(160,90,240,.85)';c.fillRect(x+1,y+10,(w-2)*fr,3);
  const hx=x+(w-2)*Math.min(1,f.hp/Math.max(1,f.maxhp));c.strokeStyle='#e0c0ff';c.lineWidth=1.5;c.beginPath();c.moveTo(x+1+(w-2)*fr,y-2);c.lineTo(x+1+(w-2)*fr,y+16);c.stroke();
@@ -2514,6 +2552,10 @@ async function startCombat(enc,kind){BT++;ending=false;$('hand').innerHTML='';ha
  // combat start relics
  const P=B.P;
  if(hasR('anchor')){B.block(10,1);flashRelic('anchor');}
+ if(hasR('warmgloves')){B.block(4,1);B.heal(1);flashRelic('warmgloves');}
+ if(hasR('frostpin')){B.foes2().forEach(f=>B.apply(f,'weak',1));flashRelic('frostpin');}
+ if(hasR('pilgrimboots'))flashRelic('pilgrimboots');
+ if(hasR('snowglobe')){B.apply(P,'dex',1);B.apply(P,'str',1);flashRelic('snowglobe');}
  if(hasR('idol')){B.apply(P,'str',1);flashRelic('idol');}
  if(hasR('riverstone')){B.apply(P,'dex',1);flashRelic('riverstone');}
  if(hasR('bramble')){B.apply(P,'thorns',3);flashRelic('bramble');}
@@ -2545,9 +2587,9 @@ async function startTurn(){const P=B.P;B.turn++;B.phase='start';B.busy=true;
  if(P.st.stormlord)B.foes2().forEach(f=>B.apply(f,'static',P.st.stormlord));
  if(hasR('deathbell')){B.foes2().forEach(f=>B.doom(f,3));flashRelic('deathbell');}
  if(checkEnd())return;
- const carry=hasR('urn')?B.energy:0;B.energy=B.maxE+carry+(P.st.innerflame||0)+(B.turn===1&&hasR('lantern')?1:0)+(B.turn===3&&hasR('lunarbell')?2:0)+(B.turn===2&&hasR('tallow')?1:0)+(P.st.overload||0);delete P.st.overload;
+ const carry=hasR('urn')?B.energy:0;B.energy=B.maxE+carry+(P.st.innerflame||0)+(B.turn===1&&hasR('lantern')?1:0)+(B.turn===1&&hasR('pilgrimboots')?1:0)+(B.turn===3&&hasR('lunarbell')?2:0)+(B.turn===2&&hasR('tallow')?1:0)+(P.st.overload||0);delete P.st.overload;
  B.atkTurn=0;B.sklTurn=0;B.cardTurn=0;
- const n=5+(P.st.study||0)+(hasR('ringx')?1:0)+(hasR('grandtome')?2:0)-(hasR('voidlens')?1:0)+(B.turn===1&&hasR('starmap')?2:0)+(B.turn===2&&hasR('tallow')?1:0);
+ const n=5+(P.st.study||0)+(hasR('ringx')?1:0)+(hasR('grandtome')?2:0)-(hasR('voidlens')?1:0)+(B.turn===1&&hasR('starmap')?2:0)+(B.turn===1&&hasR('pilgrimboots')?1:0)+(B.turn===2&&hasR('tallow')?1:0);
  B.draw(n);
  if(P.st.knives)for(let i=0;i<P.st.knives;i++)B.addCard('shiv','hand');
  if(B.turn===1&&hasR('viperfang')){B.addCard('shiv','hand');B.addCard('shiv','hand');flashRelic('viperfang');}

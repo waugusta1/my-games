@@ -17,7 +17,13 @@ addEventListener('unhandledrejection',function(e){var r=e&&e.reason;err(r&&r.mes
 var H=rd('mg_hub')||{},D=H.dev||{},full=!!(D.on&&D.key==='k3'),jr=!full&&!!D.jr,hold=false,held=[],shot=null;
 function sample(){if(document.hidden||hold){setTimeout(sample,9000);return;}var n=0,t0=0;raf0(function f(t){if(!t0)t0=t;else n++;if(t-t0<2000&&!document.hidden){raf0(f);return;}if(t-t0>=1900&&!hold){fpsNow=Math.round(n*1000/(t-t0));log(function(g){var a=g.f=g.f||[0,0,999];a[0]++;a[1]+=fpsNow;a[2]=Math.min(a[2],fpsNow);if(a[0]>60){a[1]=Math.round(a[1]/a[0]*30);a[0]=30;}});}setTimeout(sample,13000);});}
 setTimeout(sample,9000);
+/* a save copy waiting to be loaded goes back before the game starts */
+if(full)try{var ql=sessionStorage.getItem('mg_qload');if(ql===ID){sessionStorage.removeItem('mg_qload');var qs=rd('mg_qs_'+ID);if(qs)for(var qk in qs.d)localStorage.setItem(qk,qs.d[qk]);}}catch(e){}
 if(!full&&!jr||D.nb===0)return;
+var errL=[],hud=false;addEventListener('error',function(e){if(e&&e.message)errL.push(e.message.slice(0,140)+' ('+(String(e.filename||'').split('/').pop())+':'+(e.lineno||0)+')');errL=errL.slice(-6);});
+function qkeys(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.toLowerCase().indexOf(ID.toLowerCase())>=0&&k.indexOf('mg_')!==0)o[k]=localStorage.getItem(k);}return o;}
+function tools(){var q=rd('mg_qs_'+ID);return'<div class="__k" style="align-items:center;padding:10px 12px;border-radius:14px;background:rgba(87,240,142,.09)"><b style="font-size:14px;color:#57f08e;margin-right:4px">Tools</b><button data-a="n">Next frame</button><button data-a="h" class="'+(hud?'__on':'')+'">Hide the buttons</button><button data-a="qs">Keep this save</button><button data-a="ql"'+(q?'':' disabled style="opacity:.4"')+'>'+(q?'Load the save from '+new Date(q.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'No save kept')+'</button>'+(errL.length?'<div style="flex-basis:100%;font:12px ui-monospace,Menlo,monospace;color:#ff9a8a;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(errL.join('\n'))+'</div>':'')+'</div>';}
+function hudSet(){var e=document.getElementById('__dvh');if(!hud){if(e)e.remove();return;}if(e)return;e=document.createElement('style');e.id='__dvh';e.textContent='body *{visibility:hidden!important}body canvas{visibility:visible!important}';document.head.appendChild(e);}
 /* developer clock: slows down or speeds up the game's own time (frames, timers, performance.now), never the real date */
 var spd=1,pn0=performance.now.bind(performance),cr=pn0(),cv=cr,showF=false,F=null,stepN=0;
 function vt(t){return cv+(t-cr)*spd;}
@@ -46,7 +52,7 @@ function take(cb){var done=0,fin=function(){if(done)return;done=1;var r=null;try
   if(n){c.toBlob(function(b){cb(b);},'image/jpeg',.82);return;}}catch(e){}cb(r);};shot=fin;setTimeout(function(){shot=null;fin();},350);}
 function db(f){try{var r=indexedDB.open('mg-obs',1);r.onupgradeneeded=function(){r.result.createObjectStore('img');};r.onsuccess=function(){f(r.result);};r.onerror=function(){f(null);};}catch(e){f(null);}}
 function draw(msg){var u=P.u||'';P.innerHTML='<div><div class="__h"><div><h2>'+(full?'Developer: ':'Note about ')+esc(nameOf())+'</h2><p>The game is frozen while you write. Claude reads these notes and fixes them.'+(full?'<br>Speed '+(fpsNow?fpsNow+' frames a second':'not measured yet')+', '+(errN?errN+' error'+(errN>1?'s':''):'no errors')+' since you opened it.':'')+'</p></div><button class="__x" data-a="x" aria-label="Close">'+X+'</button></div>'+
- (full?'<div class="__k" style="align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,210,58,.1)"><b style="font-size:14px;color:#ffd23a;margin-right:4px">Game speed</b>'+[.25,.5,1,2,4].map(function(v){return'<button data-v="'+v+'" class="'+(v===spd?'__on':'')+'">'+(v<1?(v===.25?'1/4':'1/2'):v)+'x</button>';}).join('')+'<button data-a="f" class="'+(showF?'__on':'')+'">Show speed meter</button><button data-a="r">Restart the game</button></div>':'')+
+ (full?'<div class="__k" style="align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,210,58,.1)"><b style="font-size:14px;color:#ffd23a;margin-right:4px">Game speed</b>'+[.25,.5,1,2,4].map(function(v){return'<button data-v="'+v+'" class="'+(v===spd?'__on':'')+'">'+(v<1?(v===.25?'1/4':'1/2'):v)+'x</button>';}).join('')+'<button data-a="f" class="'+(showF?'__on':'')+'">Show speed meter</button><button data-a="r">Restart the game</button></div>'+tools():'')+
  '<div class="__k">'+K.map(function(k){return'<button data-k="'+k[0]+'" class="'+(k[0]===kind?'__on':'')+'"><i style="background:'+k[1]+'"></i>'+k[0]+'</button>';}).join('')+'</div><textarea maxlength="800" placeholder="What should Claude fix or add?"></textarea>'+
  '<div class="__b">'+(pic?'<button data-a="p" style="padding:6px;min-height:0;background:none" aria-label="Picture on or off"><img alt="" class="'+(usePic?'':'__off')+'" src="'+u+'"></button><span style="font-size:14px;color:#aab0cc">'+(usePic?'This picture goes with the note.<br>Tap it to leave it out.':'No picture. Tap to add it back.')+'</span>':'')+
  '<span style="flex:1"></span>'+(msg?'<span class="__m">'+esc(msg)+'</span>':'')+'<button data-a="x">Keep playing</button><button class="__s" data-a="s">'+PEN.replace('<svg','<svg width="18" height="18"')+'Save note</button></div></div>';}
@@ -59,7 +65,7 @@ function save(){var t=P.querySelector('textarea'),x=t.value.trim();if(!x&&!(pic&
  if(b)db(function(q){if(!q)return;try{q.transaction('img','readwrite').objectStore('img').put(b,T0+'_0');}catch(e){}});pic=null;draw('Saved');setTimeout(close,650);}
 function act(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.k){kind=b.dataset.k;[].forEach.call(P.querySelectorAll('[data-k]'),function(q){q.className=q===b?'__on':'';});return;}
  if(b.dataset.v){setSpd(+b.dataset.v);var v0=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v0;return;}
- var a=b.dataset.a;if(a==='f'){showF=!showF;meter();var v1=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v1;return;}if(a==='r'){rest();location.reload();return;}if(a==='x')close();else if(a==='s')save();else if(a==='p'){usePic=!usePic;var v=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v;}}
+ var a=b.dataset.a,tx0=P.querySelector('textarea').value,again=function(m){draw(m);P.querySelector('textarea').value=tx0;};if(a==='n'){var h1=held;held=[];hold=false;h1.forEach(function(cb){window.requestAnimationFrame(cb);});take(function(q){hold=true;if(!P)return;if(P.u)URL.revokeObjectURL(P.u);pic=q;usePic=!!q;P.u=q?URL.createObjectURL(q):'';again('One frame later');});return;}if(a==='h'){hud=!hud;hudSet();again(hud?'Only the game picture. Same button brings them back':'');return;}if(a==='qs'){var kd=qkeys();if(!Object.keys(kd).length){again('This game has not saved anything yet');return;}again(wr('mg_qs_'+ID,{t:Date.now(),d:kd})?'Kept':'Storage is full');return;}if(a==='ql'){try{sessionStorage.setItem('mg_qload',ID);}catch(_){}rest();location.reload();return;}if(a==='f'){showF=!showF;meter();var v1=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v1;return;}if(a==='r'){rest();location.reload();return;}if(a==='x')close();else if(a==='s')save();else if(a==='p'){usePic=!usePic;var v=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v;}}
 /* this script loads before the game's own, so its listeners run first and the game never sees taps or keys meant for the note */
 var dr=null;
 function gate(e){var t=e.target;if(!t||t.nodeType!==1)return;if(P&&P.contains(t)){e.stopImmediatePropagation();if(e.type==='click')act(e);if(e.type==='keydown'&&e.key==='Escape')close();return;}
@@ -92,7 +98,7 @@ var CFG=[{map:{}},{map:{}}],O={};
 /* mgPad({A:['k:Space','Jump'],RT:['#fire','Fire'],ls:'wasd',rs:{look:'#c',s:1}, ...}) ; p2:{...} for a second controller */
 var OPT={ls:1,rs:1,dp:1};
 function take(c,o){for(var k in o){if(N.indexOf(k)>=0){var v=o[k];c.map[k]=Array.isArray(v)?{d:v[0],l:v[1]||'',g:v[2]}:{d:v,l:''};}else if(OPT[k])c[k]=o[k];}}
-W.mgPad=function(o){take(CFG[0],o);if(o.p2)take(CFG[1],o.p2);['play','ui','help','extra','ignore','items','esc','enter','pause','note','speed','every','noCursor','ready','scroll','free','off','hover','lsl','rsl','tools','tools2','ptr','fresh','okA'].forEach(function(k){if(k in o)O[k]=o[k];});};
+W.mgPad=function(o){take(CFG[0],o);if(o.p2)take(CFG[1],o.p2);['play','ui','help','extra','ignore','items','esc','enter','pause','note','speed','every','noCursor','ready','scroll','free','off','hover','lsl','rsl','tools','tools2','ptr','fresh','okA','mix'].forEach(function(k){if(k in o)O[k]=o[k];});};
 /* ---------- small helpers ---------- */
 function $$(s){try{return Array.prototype.slice.call(D.querySelectorAll(s));}catch(e){return[];}}
 function ro(el){return el.getBoundingClientRect();}
@@ -300,7 +306,7 @@ function one(p,g,dt,t){var b=[],i;for(i=0;i<16;i++){var q=g.buttons[i];b[i]=!!q&
   for(i=0;i<16;i++)pr[i]=b[i]?(pr[i]||1):0;}
 function G2(){return false;}
 function tabs(d){var t=T.filter(function(e){return e.matches('[role=tab],.tab,[data-tab],[class*="tab"]');});if(t.length<2)return;var i=-1;t.forEach(function(e,k){if(e.getAttribute('aria-selected')==='true'||/(^|\s)(on|active|sel|cur|act)(\s|$)/.test(clsn(e)))i=k;});var n=t[(i+d+t.length)%t.length];tap(n);scan=0;setTimeout(function(){T=targets();if(T.indexOf(n)>=0)focusOn({el:n});},60);}
-addEventListener('pointerdown',function(e){if(!e.__pad&&e.isTrusted&&on)setOn(false);},true);
+addEventListener('pointerdown',function(e){if(!e.__pad&&e.isTrusted&&on&&!(O.mix&&play&&O.mix()))setOn(false);},true);
 addEventListener('keydown',function(e){if(!e.__pad&&e.isTrusted&&on)setOn(false);},true);
 addEventListener('gamepadconnected',function(){try{var h=JSON.parse(localStorage.getItem('mg_pad')||'null')||set;h.seen=Date.now();localStorage.setItem('mg_pad',JSON.stringify(h));}catch(e){}});
 addEventListener('gamepaddisconnected',function(){if(!pads().length){var P=play&&pauseBtn();if(on&&P)tap(P);setOn(false);}});
@@ -339,7 +345,7 @@ function go(){walk(document.documentElement);document.title=tr(document.title);
 /* canvas text: translated, and squeezed a little if the Spanish is much longer */
 try{var X=CanvasRenderingContext2D.prototype,mt=X.measureText;['fillText','strokeText'].forEach(function(f){var o=X[f];X[f]=function(s,x,y,w){s=String(s);var t=tr(s);if(t===s)return w===undefined?o.call(this,s,x,y):o.call(this,s,x,y,w);var a=mt.call(this,s).width*1.35+8;return o.call(this,t,x,y,w===undefined?a:Math.min(w,a));};});
   X.measureText=function(s){return mt.call(this,tr(String(s)));};}catch(e){}
-document.write('<script src="lang/es.js"><\/script>'+(' fritanga huellitas index loro '.indexOf(' '+id+' ')>=0?'<script src="lang/es-'+id+'.js"><\/script>':''));
+document.write('<script src="lang/es.js"><\/script>'+(' acesquadron backseat beringline bonebed boostball casefile coastercrest crosstown driftkings dustwater fevermap fritanga grindline huellitas index ironfists ironfront lockbox lonewolf longbow longway loosethread loro nightshift nightwindows ninemasks reddust roomservice rootworld seedscope shadowline shellshock siegesling slapshot sortingoffice soupoftheday span sudschrome thornwake voltagerun '.indexOf(' '+id+' ')>=0?'<script src="lang/es-'+id+'.js"><\/script>':''));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();</script><script>/*mg-scroll*/(function(){
 /* Keeps a scrolling list where it was when a game redraws the same screen after a tap (buy, plant, equip...). */
@@ -719,6 +725,19 @@ const ROSTER=[
  {n:'Zoe',j:'Age 5, first visit',a:'kid',sk:5,h:'curly',hc:'black',sh:'#ffd34d',q:'Is the chair a rocket?'},
  {n:'Don Felipe',j:'Cigar maker',a:'elder',sk:2,h:'bald',hc:'grey',sh:'#a0673f',q:'I promise I am quitting the coffee.',bd:'mustache',gl:1},
  {n:'Rebeca',j:'Surf instructor',a:'adult',sk:4,h:'long',hc:'auburn',sh:'#3fb6e0',q:'Saltwater is fine for teeth, right?'}];
+/* travelers (winter update) */ROSTER.push(
+ {n:'Gael',j:'Age 8, on a road trip',a:'kid',sk:3,h:'spiky',hc:'brown',sh:'#e8a13a',q:'We have been in the car for nine hours. Nine.'},
+ {n:'Yolanda',j:'Long distance bus driver',a:'adult',sk:3,h:'pony',hc:'black',sh:'#2f7a9a',q:'I have forty people waiting outside. No pressure.'},
+ {n:'Mr. Whitcomb',j:'Map collector, always lost',a:'elder',sk:0,h:'bald',hc:'white',sh:'#8a7a4a',q:'I was looking for the museum, actually.',bd:'beard',gl:1},
+ {n:'Ximena',j:'Hot air balloon pilot',a:'adult',sk:2,h:'curly',hc:'auburn',sh:'#e0566c',q:'I am fine with heights. Needles, not so much.'},
+ {n:'Tito Ramos',j:'Taco truck owner',a:'adult',sk:3,h:'short',hc:'black',sh:'#d8762c',q:'My salsa took the enamel off a spoon once.',bd:'mustache'},
+ {n:'Birgit',j:'Mountain guide',a:'adult',sk:0,h:'pony',hc:'blond',sh:'#3a8a6a',q:'I opened a can with my tooth. At the top. Alone.'},
+ {n:'Omari',j:'Age 6, collects bottle caps',a:'kid',sk:5,h:'buzz',hc:'black',sh:'#5a9ae0',q:'I can open them with my teeth! Mom said come here.'},
+ {n:'Dona Chayo',j:'Has a remedy for everything',a:'elder',sk:4,h:'bun',hc:'grey',sh:'#7a4a9a',q:'Clove. Garlic. A prayer. And now, you.',ear:1},
+ {n:'Kenji Ito',j:'Train engineer',a:'adult',sk:1,h:'short',hc:'black',sh:'#3a4a7a',q:'You are two minutes late. I counted.',gl:1},
+ {n:'Fernanda',j:'Trumpet player in a marching band',a:'adult',sk:2,h:'bob',hc:'dark',sh:'#c03a5a',q:'I play with this mouth on Saturday. Please.',ear:1},
+ {n:'Old Mac Tavish',j:'Lighthouse keeper',a:'elder',sk:1,h:'long',hc:'white',sh:'#2a5a7a',q:'You are the first person I have seen since May.',bd:'beard'},
+ {n:'Dani',j:'Skateboarder, age 12',a:'kid',sk:2,h:'curly',hc:'brown',sh:'#7ac05a',q:'The rail won.'});
 const BOSSES=[
  {n:'Grandpa Gumbo',j:'Legend patient: has not seen a dentist since 1974',a:'elder',sk:2,h:'bald',hc:'white',sh:'#8a6a4a',q:'My teeth are older than your clinic, kid.',bd:'beard',gl:1},
  {n:'Madame Molarine',j:'Legend patient: opera diva',a:'adult',sk:1,h:'bun',hc:'auburn',sh:'#b0306a',q:'My high C depends on you, darling.',ear:1,ac:'tiara'},
@@ -770,6 +789,7 @@ const BUD=[
  ['Mustache Max',1,'white','mustache'],['Party Pearl',1,'sun','shades'],['Beatbox Bite',1,'peach','headphones'],['Graduate Gums',1,'mint','grad'],
  ['Astro Enamel',2,'white','helmet'],['Wizard Wisdom',2,'lav','wizard'],['Princess Pearl',2,'pink','tiara'],['King Molar',2,'sun','crown'],['Ninja Nibble',2,'night','ninja'],['Robo Tooth',2,'steel','antenna'],['Pirate Queen',2,'lav','pirate'],['Space Cadet',2,'sky','helmet'],
  ['Golden Grin',3,'gold','crown'],['Diamond Dent',3,'dia','none'],['The Tooth Fairy',3,'white','wings'],['Rainbow Smile',3,'rain','party']];
+BUD.push(['Roadtrip Rudy',0,'sun','shades'],['Minty Miles',0,'mint','headphones'],['Sleepy Snack',0,'lav','beanie'],['Trucker Tooth',1,'steel','cap'],['Tropical Tina',1,'peach','flower'],['Night Driver',2,'night','shades'],['Captain Comet',2,'gold','helmet'],['Aurora Enamel',3,'rain','crown']);
 const RAR=[['Common','#9fc4bd',20],['Rare','#4da3ff',50],['Epic','#a06cf0',120],['Legendary','#f0b232',300]];
 const RANKS=[[0,'Dental Student'],[5,'Intern'],[10,'Associate Dentist'],[15,'Senior Dentist'],[20,'Specialist'],[25,'Chief Dentist'],[30,'Smile Legend'],[36,'Root Canal Pro'],[45,'Clinic Director'],[52,'Dental Hero'],[60,'Grand Smile Legend'],[70,'Master Dentist'],[80,'Dental Wizard'],[90,'Smile Royalty']];
 const rankName=()=>{let r=RANKS[0][1];for(const [d,n] of RANKS)if(S.cleared>=d)r=n;return r;};
@@ -812,6 +832,7 @@ const THEMES=[
  {k:'volcano',n:'Volcano View',c:600,w:['#fff0d9','#ffd9a8'],ws:'#ffe2b8',ln:'#f0bf80',f:['#8d6a4d','#6f523a'],t:['#ffeccf','#ffd49c']},
  {k:'lodge',n:'Winter Lodge',c:900,xm:1,w:['#f4ead8','#e6d3b4'],ws:'#b5402f',ln:'#8a2a20',f:['#9a6a42','#74492a'],t:['#f1e6d2','#dcc7a4']},
  {k:'night',n:'Night Shift',c:700,w:['#2c3a5a','#1f2a44'],ws:'#33456b',ln:'#465a85',f:['#5a4a3c','#463a2f'],t:['#33415f','#232f4a'],dark:1}];
+THEMES.push({k:'beach',n:'Beach Hut',c:500,w:['#fff4d8','#ffe6b0'],ws:'#9fdce0',ln:'#7cc4cc',f:['#e8cfa0','#cfb07c'],t:['#fdf0d2','#f2dcae']},{k:'cocoa',n:'Hot Cocoa',c:650,w:['#f0dfd0','#dcc0a6'],ws:'#8a5a42',ln:'#6e4430',f:['#7a5038','#5c3a28'],t:['#ecd8c6','#d4b498']},{k:'galaxy',n:'Galaxy',c:1200,w:['#2a2350','#191538'],ws:'#3a3070',ln:'#5a4aa0',f:['#3a3450','#2a2640'],t:['#322a5c','#221c44'],dark:1});
 const TH=()=>THEMES.find(t=>t.k===S.theme)||THEMES[0];
 const CHT=[
  {k:'pat',n:'Treat {g} patients',g:[4,6,9],r:40},
@@ -851,7 +872,7 @@ const TRO=[
  ['Stitch Master','Stitch 10 sockets',()=>C('stitch')>=10,150],['Hollywood Smile','Bond 40 veneers',()=>C('veneer')>=40,200],['Laser Focus','Laser 25 gum bumps',()=>C('laser')>=25,200],['Bling Bling','Place 10 tooth gems',()=>C('gem')>=10,150],
  ['Clear Choice','Fit 10 aligners',()=>C('aligner')>=10,200],['VIP Lounge','Treat 10 VIP patients',()=>C('vip')>=10,250],['Master Dentist','Finish day 75',()=>S.cleared>=75,400],['Smile Royalty','Finish day 90',()=>S.cleared>=90,1000],['Season 3 Stars','Earn 60 stars in season 3',()=>totStars3()>=60,500],
  ['First Hire','Hire your first staff member',()=>STAFF.some(x=>SF(x.k)),80],['Dream Team','Hire Lina, Marco, Elena and Bruno',()=>['assist','hyg','nurse','recep'].every(k=>SF(k)),250],['Best Clinic Ever','Max out Lina, Marco, Elena and Bruno',()=>['assist','hyg','nurse','recep'].every(k=>SF(k)>=3),600],
- ['Buddy Up','Collect 10 tooth buddies',()=>Object.keys(S.bud).length>=10,100],['Buddy Collector','Collect 25 tooth buddies',()=>Object.keys(S.bud).length>=25,250],['Complete Album','Collect all 40 tooth buddies',()=>Object.keys(S.bud).length>=40,800],['Lucky Find','Find a legendary buddy',()=>BUD.some((b,i)=>b[1]===3&&S.bud[i]),300],
+ ['Buddy Up','Collect 10 tooth buddies',()=>Object.keys(S.bud).length>=10,100],['Buddy Collector','Collect 25 tooth buddies',()=>Object.keys(S.bud).length>=25,250],['Complete Album','Collect 40 tooth buddies',()=>Object.keys(S.bud).length>=40,800],['Lucky Find','Find a legendary buddy',()=>BUD.some((b,i)=>b[1]===3&&S.bud[i]),300],
  ['Legend Slayer','Beat a legend patient with 2 stars',()=>Object.values(S.boss).some(v=>v>=2),150],['Legend Hunter','Beat 5 legend patients',()=>Object.values(S.boss).filter(v=>v>=2).length>=5,400],['Hall of Legends','Beat all 9 legend patients',()=>Object.values(S.boss).filter(v=>v>=2).length>=9,1000],
  ['Animal Friend','Treat your first animal patient',()=>Object.keys(S.zoo).length>=1,80],['Zoo Keeper','Treat 5 different animals',()=>Object.keys(S.zoo).length>=5,200],['Zoo Dentist','Give all 8 animals a perfect smile',()=>ANIMALS.every((a,i)=>S.zoo[i]>=3),600]];
 function C(k){return(S.cnt&&S.cnt[k])||0;}
@@ -870,6 +891,7 @@ function pcol(a){if(a[0]==='#'){const n=parseInt(a.slice(1),16);return[n>>16,n>>
 function hexMix(a,b,t){const pa=pcol(a),pb=pcol(b);return'rgb('+Math.round(lerp(pa[0],pb[0],t))+','+Math.round(lerp(pa[1],pb[1],t))+','+Math.round(lerp(pa[2],pb[2],t))+')';}
 function shade(hex,f){return f>0?hexMix(hex,'#ffffff',f):hexMix(hex,'#000000',-f);}
 /* ================= audio ================= */
+TRO.push(['Rest Stop','Treat all 12 travelers',()=>ROSTER.reduce((a,_,i)=>a+(i>=36&&S.book[i]?1:0),0)>=12,400],['Two Thousand Smiles','Treat 2000 patients',()=>C('pat')>=2000,2000],['Full House','Collect all 48 tooth buddies',()=>Object.keys(S.bud).length>=48,1200],['Decorator for Hire','Own 8 clinic themes',()=>Object.keys(S.themes).length>=8,500]);
 const AU={c:null};
 function auInit(){musKick();if(AU.c){if(AU.c.state==='suspended')AU.c.resume();return;}try{const C=window.AudioContext||window.webkitAudioContext;const c=new C();AU.c=c;AU.m=c.createGain();AU.m.gain.value=.7;AU.m.connect(c.destination);const len=c.sampleRate*2,b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.nb=b;
  const nv=(type,f,q)=>{const s=c.createBufferSource();s.buffer=b;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(AU.m);s.start();return{g,fl};};

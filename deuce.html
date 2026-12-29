@@ -17,7 +17,13 @@ addEventListener('unhandledrejection',function(e){var r=e&&e.reason;err(r&&r.mes
 var H=rd('mg_hub')||{},D=H.dev||{},full=!!(D.on&&D.key==='k3'),jr=!full&&!!D.jr,hold=false,held=[],shot=null;
 function sample(){if(document.hidden||hold){setTimeout(sample,9000);return;}var n=0,t0=0;raf0(function f(t){if(!t0)t0=t;else n++;if(t-t0<2000&&!document.hidden){raf0(f);return;}if(t-t0>=1900&&!hold){fpsNow=Math.round(n*1000/(t-t0));log(function(g){var a=g.f=g.f||[0,0,999];a[0]++;a[1]+=fpsNow;a[2]=Math.min(a[2],fpsNow);if(a[0]>60){a[1]=Math.round(a[1]/a[0]*30);a[0]=30;}});}setTimeout(sample,13000);});}
 setTimeout(sample,9000);
+/* a save copy waiting to be loaded goes back before the game starts */
+if(full)try{var ql=sessionStorage.getItem('mg_qload');if(ql===ID){sessionStorage.removeItem('mg_qload');var qs=rd('mg_qs_'+ID);if(qs)for(var qk in qs.d)localStorage.setItem(qk,qs.d[qk]);}}catch(e){}
 if(!full&&!jr||D.nb===0)return;
+var errL=[],hud=false;addEventListener('error',function(e){if(e&&e.message)errL.push(e.message.slice(0,140)+' ('+(String(e.filename||'').split('/').pop())+':'+(e.lineno||0)+')');errL=errL.slice(-6);});
+function qkeys(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.toLowerCase().indexOf(ID.toLowerCase())>=0&&k.indexOf('mg_')!==0)o[k]=localStorage.getItem(k);}return o;}
+function tools(){var q=rd('mg_qs_'+ID);return'<div class="__k" style="align-items:center;padding:10px 12px;border-radius:14px;background:rgba(87,240,142,.09)"><b style="font-size:14px;color:#57f08e;margin-right:4px">Tools</b><button data-a="n">Next frame</button><button data-a="h" class="'+(hud?'__on':'')+'">Hide the buttons</button><button data-a="qs">Keep this save</button><button data-a="ql"'+(q?'':' disabled style="opacity:.4"')+'>'+(q?'Load the save from '+new Date(q.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'No save kept')+'</button>'+(errL.length?'<div style="flex-basis:100%;font:12px ui-monospace,Menlo,monospace;color:#ff9a8a;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(errL.join('\n'))+'</div>':'')+'</div>';}
+function hudSet(){var e=document.getElementById('__dvh');if(!hud){if(e)e.remove();return;}if(e)return;e=document.createElement('style');e.id='__dvh';e.textContent='body *{visibility:hidden!important}body canvas{visibility:visible!important}';document.head.appendChild(e);}
 /* developer clock: slows down or speeds up the game's own time (frames, timers, performance.now), never the real date */
 var spd=1,pn0=performance.now.bind(performance),cr=pn0(),cv=cr,showF=false,F=null,stepN=0;
 function vt(t){return cv+(t-cr)*spd;}
@@ -46,7 +52,7 @@ function take(cb){var done=0,fin=function(){if(done)return;done=1;var r=null;try
   if(n){c.toBlob(function(b){cb(b);},'image/jpeg',.82);return;}}catch(e){}cb(r);};shot=fin;setTimeout(function(){shot=null;fin();},350);}
 function db(f){try{var r=indexedDB.open('mg-obs',1);r.onupgradeneeded=function(){r.result.createObjectStore('img');};r.onsuccess=function(){f(r.result);};r.onerror=function(){f(null);};}catch(e){f(null);}}
 function draw(msg){var u=P.u||'';P.innerHTML='<div><div class="__h"><div><h2>'+(full?'Developer: ':'Note about ')+esc(nameOf())+'</h2><p>The game is frozen while you write. Claude reads these notes and fixes them.'+(full?'<br>Speed '+(fpsNow?fpsNow+' frames a second':'not measured yet')+', '+(errN?errN+' error'+(errN>1?'s':''):'no errors')+' since you opened it.':'')+'</p></div><button class="__x" data-a="x" aria-label="Close">'+X+'</button></div>'+
- (full?'<div class="__k" style="align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,210,58,.1)"><b style="font-size:14px;color:#ffd23a;margin-right:4px">Game speed</b>'+[.25,.5,1,2,4].map(function(v){return'<button data-v="'+v+'" class="'+(v===spd?'__on':'')+'">'+(v<1?(v===.25?'1/4':'1/2'):v)+'x</button>';}).join('')+'<button data-a="f" class="'+(showF?'__on':'')+'">Show speed meter</button><button data-a="r">Restart the game</button></div>':'')+
+ (full?'<div class="__k" style="align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,210,58,.1)"><b style="font-size:14px;color:#ffd23a;margin-right:4px">Game speed</b>'+[.25,.5,1,2,4].map(function(v){return'<button data-v="'+v+'" class="'+(v===spd?'__on':'')+'">'+(v<1?(v===.25?'1/4':'1/2'):v)+'x</button>';}).join('')+'<button data-a="f" class="'+(showF?'__on':'')+'">Show speed meter</button><button data-a="r">Restart the game</button></div>'+tools():'')+
  '<div class="__k">'+K.map(function(k){return'<button data-k="'+k[0]+'" class="'+(k[0]===kind?'__on':'')+'"><i style="background:'+k[1]+'"></i>'+k[0]+'</button>';}).join('')+'</div><textarea maxlength="800" placeholder="What should Claude fix or add?"></textarea>'+
  '<div class="__b">'+(pic?'<button data-a="p" style="padding:6px;min-height:0;background:none" aria-label="Picture on or off"><img alt="" class="'+(usePic?'':'__off')+'" src="'+u+'"></button><span style="font-size:14px;color:#aab0cc">'+(usePic?'This picture goes with the note.<br>Tap it to leave it out.':'No picture. Tap to add it back.')+'</span>':'')+
  '<span style="flex:1"></span>'+(msg?'<span class="__m">'+esc(msg)+'</span>':'')+'<button data-a="x">Keep playing</button><button class="__s" data-a="s">'+PEN.replace('<svg','<svg width="18" height="18"')+'Save note</button></div></div>';}
@@ -59,7 +65,7 @@ function save(){var t=P.querySelector('textarea'),x=t.value.trim();if(!x&&!(pic&
  if(b)db(function(q){if(!q)return;try{q.transaction('img','readwrite').objectStore('img').put(b,T0+'_0');}catch(e){}});pic=null;draw('Saved');setTimeout(close,650);}
 function act(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.k){kind=b.dataset.k;[].forEach.call(P.querySelectorAll('[data-k]'),function(q){q.className=q===b?'__on':'';});return;}
  if(b.dataset.v){setSpd(+b.dataset.v);var v0=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v0;return;}
- var a=b.dataset.a;if(a==='f'){showF=!showF;meter();var v1=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v1;return;}if(a==='r'){rest();location.reload();return;}if(a==='x')close();else if(a==='s')save();else if(a==='p'){usePic=!usePic;var v=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v;}}
+ var a=b.dataset.a,tx0=P.querySelector('textarea').value,again=function(m){draw(m);P.querySelector('textarea').value=tx0;};if(a==='n'){var h1=held;held=[];hold=false;h1.forEach(function(cb){window.requestAnimationFrame(cb);});take(function(q){hold=true;if(!P)return;if(P.u)URL.revokeObjectURL(P.u);pic=q;usePic=!!q;P.u=q?URL.createObjectURL(q):'';again('One frame later');});return;}if(a==='h'){hud=!hud;hudSet();again(hud?'Only the game picture. Same button brings them back':'');return;}if(a==='qs'){var kd=qkeys();if(!Object.keys(kd).length){again('This game has not saved anything yet');return;}again(wr('mg_qs_'+ID,{t:Date.now(),d:kd})?'Kept':'Storage is full');return;}if(a==='ql'){try{sessionStorage.setItem('mg_qload',ID);}catch(_){}rest();location.reload();return;}if(a==='f'){showF=!showF;meter();var v1=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v1;return;}if(a==='r'){rest();location.reload();return;}if(a==='x')close();else if(a==='s')save();else if(a==='p'){usePic=!usePic;var v=P.querySelector('textarea').value;draw();P.querySelector('textarea').value=v;}}
 /* this script loads before the game's own, so its listeners run first and the game never sees taps or keys meant for the note */
 var dr=null;
 function gate(e){var t=e.target;if(!t||t.nodeType!==1)return;if(P&&P.contains(t)){e.stopImmediatePropagation();if(e.type==='click')act(e);if(e.type==='keydown'&&e.key==='Escape')close();return;}
@@ -92,7 +98,7 @@ var CFG=[{map:{}},{map:{}}],O={};
 /* mgPad({A:['k:Space','Jump'],RT:['#fire','Fire'],ls:'wasd',rs:{look:'#c',s:1}, ...}) ; p2:{...} for a second controller */
 var OPT={ls:1,rs:1,dp:1};
 function take(c,o){for(var k in o){if(N.indexOf(k)>=0){var v=o[k];c.map[k]=Array.isArray(v)?{d:v[0],l:v[1]||'',g:v[2]}:{d:v,l:''};}else if(OPT[k])c[k]=o[k];}}
-W.mgPad=function(o){take(CFG[0],o);if(o.p2)take(CFG[1],o.p2);['play','ui','help','extra','ignore','items','esc','enter','pause','note','speed','every','noCursor','ready','scroll','free','off','hover','lsl','rsl','tools','tools2','ptr','fresh','okA'].forEach(function(k){if(k in o)O[k]=o[k];});};
+W.mgPad=function(o){take(CFG[0],o);if(o.p2)take(CFG[1],o.p2);['play','ui','help','extra','ignore','items','esc','enter','pause','note','speed','every','noCursor','ready','scroll','free','off','hover','lsl','rsl','tools','tools2','ptr','fresh','okA','mix'].forEach(function(k){if(k in o)O[k]=o[k];});};
 /* ---------- small helpers ---------- */
 function $$(s){try{return Array.prototype.slice.call(D.querySelectorAll(s));}catch(e){return[];}}
 function ro(el){return el.getBoundingClientRect();}
@@ -300,7 +306,7 @@ function one(p,g,dt,t){var b=[],i;for(i=0;i<16;i++){var q=g.buttons[i];b[i]=!!q&
   for(i=0;i<16;i++)pr[i]=b[i]?(pr[i]||1):0;}
 function G2(){return false;}
 function tabs(d){var t=T.filter(function(e){return e.matches('[role=tab],.tab,[data-tab],[class*="tab"]');});if(t.length<2)return;var i=-1;t.forEach(function(e,k){if(e.getAttribute('aria-selected')==='true'||/(^|\s)(on|active|sel|cur|act)(\s|$)/.test(clsn(e)))i=k;});var n=t[(i+d+t.length)%t.length];tap(n);scan=0;setTimeout(function(){T=targets();if(T.indexOf(n)>=0)focusOn({el:n});},60);}
-addEventListener('pointerdown',function(e){if(!e.__pad&&e.isTrusted&&on)setOn(false);},true);
+addEventListener('pointerdown',function(e){if(!e.__pad&&e.isTrusted&&on&&!(O.mix&&play&&O.mix()))setOn(false);},true);
 addEventListener('keydown',function(e){if(!e.__pad&&e.isTrusted&&on)setOn(false);},true);
 addEventListener('gamepadconnected',function(){try{var h=JSON.parse(localStorage.getItem('mg_pad')||'null')||set;h.seen=Date.now();localStorage.setItem('mg_pad',JSON.stringify(h));}catch(e){}});
 addEventListener('gamepaddisconnected',function(){if(!pads().length){var P=play&&pauseBtn();if(on&&P)tap(P);setOn(false);}});
@@ -309,6 +315,38 @@ W.mgPadPtr=function(){return on&&!!O.ptr;};
 mgPad.state=function(){var g=last&&pads().filter(function(q){return q.index===last.index;})[0]||pads()[0];return g?{b:Array.prototype.map.call(g.buttons,function(q){return q.value||(q.pressed?1:0);}),a:Array.prototype.slice.call(g.axes),id:g.id,n:pads().length}:null;};mgPad.focus=function(s){var e=first(s);if(e){T=targets();focusOn({el:e});cur.vis=false;}};mgPad.on=function(){return on;};mgPad.keep=keep;
 W.__mgp=function(){return{on:on,play:play,foc:cur.foc&&cur.foc.el?label(cur.foc.el)||cur.foc.el.id:cur.foc?'pt':null,n:T.length,x:cur.x,y:cur.y,card:!!cardEl,cfg:Object.keys(CFG[0].map),ui:UI()};};
 RAF(frame);
+})();</script><script>/*mg-lang*/(function(){
+/* Spanish mode. The hub setting is localStorage mg_lang ('es'). Word lists: lang/es.js (all games) and lang/es-<game>.js.
+   Text is swapped as it appears, in the page and on canvas. Numbers become # and * stands for anything (names).
+   Anything inside [data-nt] (chat messages, names people typed) is never touched. */
+var L='';try{L=localStorage.getItem('mg_lang')||'';}catch(e){}
+window.mgLang=L;window.mgEn=function(s){return s;};if(L!=='es')return;
+var id=(location.pathname.split('/').pop()||'index').replace('.html','')||'index',M=new Map(),P=[],C=new Map(),R=new Map(),miss=window.__mgMiss={};
+document.documentElement.lang='es';
+window.mgES=function(o){for(var k in o){if(k.indexOf('*')>=0)P.push([new RegExp('^'+k.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'(.+?)').replace(/#/g,'(\\d[\\d.,]*)')+'$'),o[k]]);else M.set(k,o[k]);}C.clear();};
+function look(s){var v=M.get(s);if(v!==undefined)return v;var n=[],k=s.replace(/\d[\d.,]*\d|\d/g,function(x){n.push(x);return'#';});
+  if(n.length){v=M.get(k);if(v!==undefined){var i=0;return v.replace(/#/g,function(){return n[i++];});}}
+  if(s.length<260)for(var j=0;j<P.length;j++){var m=P[j][0].exec(s);if(m){var q=1;return P[j][1].replace(/[*#]/g,function(){var w=m[q++]||'',t=M.get(w);return t===undefined?w:t;});}}
+  /* same words in capitals, or with a colon at the end */
+  if(s.length>2&&s===s.toUpperCase()&&/[A-Z]{2}/.test(s)){var low=s.charAt(0)+s.slice(1).toLowerCase();v=M.get(low);if(v!==undefined)return v.toUpperCase();}
+  var e=/^(.*?)(\s?[:.!?,\u00b7]+)$/.exec(s);if(e&&(v=M.get(e[1]))!==undefined)return(e[2].indexOf('!')>=0&&v.charAt(0)!=='\u00a1'?'\u00a1':'')+v+e[2];return undefined;}
+function tr(s){if(!s||s.length>1500)return s;var c=C.get(s);if(c!==undefined)return c;var out=s;if(/[A-Za-z]{2}/.test(s)&&!R.has(s.trim())){var a=/^\s*/.exec(s)[0],b=/\s*$/.exec(s)[0],t=s.trim().replace(/\s+/g,' ').replace(/\u2019/g,"'"),v=look(t);if(v!==undefined){out=a+v+b;if(R.size>4000)R.clear();R.set(out.trim(),t);}else if(window.__mgLog)miss[t]=(miss[t]||0)+1;}
+  if(C.size>6000)C.clear();C.set(s,out);return out;}
+window.mgT=tr;window.mgEn=function(s){return R.get(s)||s;};
+var SK={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
+function skip(e){return !e||SK[e.nodeName]||(e.closest&&e.closest('[data-nt]'));}
+function text(n){var v=n.nodeValue;if(!v||n.__t===v)return;if(skip(n.parentNode))return;var o=tr(v);n.__t=o;if(o!==v)n.nodeValue=o;}
+var AT=['placeholder','aria-label','title','alt'];
+function attrs(e){for(var i=0;i<4;i++){var v=e.getAttribute(AT[i]);if(v){var o=tr(v);if(o!==v&&!skip(e.nodeName==='TEXTAREA'?e.parentNode:e))e.setAttribute(AT[i],o);}}}
+function walk(r){if(r.nodeType===3)return text(r);if(r.nodeType!==1&&r.nodeType!==9)return;if(r.nodeType===1){if(SK[r.nodeName]&&r.nodeName!=='TEXTAREA')return;attrs(r);}
+  var w=document.createTreeWalker(r,5),n;while(n=w.nextNode())n.nodeType===3?text(n):attrs(n);}
+function go(){walk(document.documentElement);document.title=tr(document.title);
+  new MutationObserver(function(q){for(var i=0;i<q.length;i++){var m=q[i];if(m.type==='characterData')text(m.target);else if(m.type==='attributes'){if(m.target.getAttribute(m.attributeName))attrs(m.target);}else for(var j=0;j<m.addedNodes.length;j++)walk(m.addedNodes[j]);}}).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:AT});}
+/* canvas text: translated, and squeezed a little if the Spanish is much longer */
+try{var X=CanvasRenderingContext2D.prototype,mt=X.measureText;['fillText','strokeText'].forEach(function(f){var o=X[f];X[f]=function(s,x,y,w){s=String(s);var t=tr(s);if(t===s)return w===undefined?o.call(this,s,x,y):o.call(this,s,x,y,w);var a=mt.call(this,s).width*1.35+8;return o.call(this,t,x,y,w===undefined?a:Math.min(w,a));};});
+  X.measureText=function(s){return mt.call(this,tr(String(s)));};}catch(e){}
+document.write('<script src="lang/es.js"><\/script>'+(' acesquadron backseat beringline bonebed boostball casefile coastercrest crosstown driftkings dustwater fevermap fritanga grindline huellitas index ironfists ironfront lockbox lonewolf longbow longway loosethread loro nightshift nightwindows ninemasks reddust roomservice rootworld seedscope shadowline shellshock siegesling slapshot sortingoffice soupoftheday span sudschrome thornwake voltagerun '.indexOf(' '+id+' ')>=0?'<script src="lang/es-'+id+'.js"><\/script>':''));
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();</script>
 <script>/*mg-keys*/(function(){
 if(window.mgKeys)return;
@@ -498,39 +536,7 @@ addEventListener('pointerdown',function(e){if(e.isTrusted&&e.pointerType==='touc
 setInterval(function(){if(!kb){if(window.mgPadOn&&C.sticks.length)stickTick();return;}if(!document.hidden)draw();if(GR.length)gdraw();if(C.sticks.length)stickTick();},280);
 addEventListener('resize',function(){if(kb)draw();});
 })();</script>
-<script>/*mg-lang*/(function(){
-/* Spanish mode. The hub setting is localStorage mg_lang ('es'). Word lists: lang/es.js (all games) and lang/es-<game>.js.
-   Text is swapped as it appears, in the page and on canvas. Numbers become # and * stands for anything (names).
-   Anything inside [data-nt] (chat messages, names people typed) is never touched. */
-var L='';try{L=localStorage.getItem('mg_lang')||'';}catch(e){}
-window.mgLang=L;window.mgEn=function(s){return s;};if(L!=='es')return;
-var id=(location.pathname.split('/').pop()||'index').replace('.html','')||'index',M=new Map(),P=[],C=new Map(),R=new Map(),miss=window.__mgMiss={};
-document.documentElement.lang='es';
-window.mgES=function(o){for(var k in o){if(k.indexOf('*')>=0)P.push([new RegExp('^'+k.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'(.+?)').replace(/#/g,'(\\d[\\d.,]*)')+'$'),o[k]]);else M.set(k,o[k]);}C.clear();};
-function look(s){var v=M.get(s);if(v!==undefined)return v;var n=[],k=s.replace(/\d[\d.,]*\d|\d/g,function(x){n.push(x);return'#';});
-  if(n.length){v=M.get(k);if(v!==undefined){var i=0;return v.replace(/#/g,function(){return n[i++];});}}
-  if(s.length<260)for(var j=0;j<P.length;j++){var m=P[j][0].exec(s);if(m){var q=1;return P[j][1].replace(/[*#]/g,function(){var w=m[q++]||'',t=M.get(w);return t===undefined?w:t;});}}
-  /* same words in capitals, or with a colon at the end */
-  if(s.length>2&&s===s.toUpperCase()&&/[A-Z]{2}/.test(s)){var low=s.charAt(0)+s.slice(1).toLowerCase();v=M.get(low);if(v!==undefined)return v.toUpperCase();}
-  var e=/^(.*?)(\s?[:.!?,\u00b7]+)$/.exec(s);if(e&&(v=M.get(e[1]))!==undefined)return(e[2].indexOf('!')>=0&&v.charAt(0)!=='\u00a1'?'\u00a1':'')+v+e[2];return undefined;}
-function tr(s){if(!s||s.length>1500)return s;var c=C.get(s);if(c!==undefined)return c;var out=s;if(/[A-Za-z]{2}/.test(s)&&!R.has(s.trim())){var a=/^\s*/.exec(s)[0],b=/\s*$/.exec(s)[0],t=s.trim().replace(/\s+/g,' ').replace(/\u2019/g,"'"),v=look(t);if(v!==undefined){out=a+v+b;if(R.size>4000)R.clear();R.set(out.trim(),t);}else if(window.__mgLog)miss[t]=(miss[t]||0)+1;}
-  if(C.size>6000)C.clear();C.set(s,out);return out;}
-window.mgT=tr;window.mgEn=function(s){return R.get(s)||s;};
-var SK={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
-function skip(e){return !e||SK[e.nodeName]||(e.closest&&e.closest('[data-nt]'));}
-function text(n){var v=n.nodeValue;if(!v||n.__t===v)return;if(skip(n.parentNode))return;var o=tr(v);n.__t=o;if(o!==v)n.nodeValue=o;}
-var AT=['placeholder','aria-label','title','alt'];
-function attrs(e){for(var i=0;i<4;i++){var v=e.getAttribute(AT[i]);if(v){var o=tr(v);if(o!==v&&!skip(e.nodeName==='TEXTAREA'?e.parentNode:e))e.setAttribute(AT[i],o);}}}
-function walk(r){if(r.nodeType===3)return text(r);if(r.nodeType!==1&&r.nodeType!==9)return;if(r.nodeType===1){if(SK[r.nodeName]&&r.nodeName!=='TEXTAREA')return;attrs(r);}
-  var w=document.createTreeWalker(r,5),n;while(n=w.nextNode())n.nodeType===3?text(n):attrs(n);}
-function go(){walk(document.documentElement);document.title=tr(document.title);
-  new MutationObserver(function(q){for(var i=0;i<q.length;i++){var m=q[i];if(m.type==='characterData')text(m.target);else if(m.type==='attributes'){if(m.target.getAttribute(m.attributeName))attrs(m.target);}else for(var j=0;j<m.addedNodes.length;j++)walk(m.addedNodes[j]);}}).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:AT});}
-/* canvas text: translated, and squeezed a little if the Spanish is much longer */
-try{var X=CanvasRenderingContext2D.prototype,mt=X.measureText;['fillText','strokeText'].forEach(function(f){var o=X[f];X[f]=function(s,x,y,w){s=String(s);var t=tr(s);if(t===s)return w===undefined?o.call(this,s,x,y):o.call(this,s,x,y,w);var a=mt.call(this,s).width*1.35+8;return o.call(this,t,x,y,w===undefined?a:Math.min(w,a));};});
-  X.measureText=function(s){return mt.call(this,tr(String(s)));};}catch(e){}
-document.write('<script src="lang/es.js"><\/script>'+(' fritanga huellitas index loro '.indexOf(' '+id+' ')>=0?'<script src="lang/es-'+id+'.js"><\/script>':''));
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
-})();</script><script>/*mg-scroll*/(function(){
+<script>/*mg-scroll*/(function(){
 /* Keeps a scrolling list where it was when a game redraws the same screen after a tap (buy, plant, equip...). */
 var set=[],snap=[],mo=null,tm=0;
 function can(e){var s=getComputedStyle(e);return(/auto|scroll/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+2)||(/auto|scroll/.test(s.overflowX)&&e.scrollWidth>e.clientWidth+2);}
