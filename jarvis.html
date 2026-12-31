@@ -665,7 +665,7 @@ dialog .acts{display:flex;justify-content:flex-end;gap:12px;margin-top:22px}
 /* ===== Jarvis control panel =====
    On GitHub Pages this is a demo with made-up data. Served from the Raspberry Pi it uses the API in JARVIS_API.md.
    Everything the API sends is put on the page as text nodes (see h()). Nothing from the API is ever parsed as HTML. */
-const REAL='http://waugustaspi5.local:8080',HUB='https://waugusta1.github.io/my-games/';
+const HUB='https://waugusta1.github.io/my-games/';
 const GH=/(^|\.)github\.io$/.test(location.hostname),DEMO=GH||location.protocol==='file:'||/[?&]demo\b/.test(location.search);
 const $=i=>document.getElementById(i),V=$('view');
 /* ---------- small helpers ---------- */
@@ -687,6 +687,19 @@ function until(ms){const m=Math.max(0,Math.round(ms/6e4));if(m<1)return'now';con
 const WD=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],mon0=d=>(d.getDay()+6)%7;
 let tT;function toast(t,bad){const e=$('toast');e.textContent=t;e.className='on'+(bad?' bad':'');clearTimeout(tT);tT=setTimeout(()=>e.className='',bad?5000:2600);}
 function ask(title,text,yes,safe){return new Promise(r=>{const D=$('dlg');let ok=false;D.replaceChildren(h('h2',{},title),h('p',{},text),h('div.acts',{},h('button.btn',{type:'button',onclick:()=>D.close()},'Cancel'),h('button.btn.pri'+(safe?'':'.bad'),{type:'button',onclick:()=>{ok=true;D.close();}},yes)));D.onclose=()=>r(ok);D.showModal();});}
+
+/* ---------- the address of the real Jarvis ----------
+   It is private: never write it in this file or anywhere else in the repo. It is asked for once and kept only in this browser,
+   under a key that the hub leaves out of accounts, backups and reports. */
+const AK='mg_jarvis_url';let addr='';
+const cleanAddr=t=>{t=str(t).trim().replace(/^https?:\/\//i,'');if(!t||/[\s@\\]/.test(t))return'';try{const u=new URL('https://'+t);return u.protocol==='https:'&&/^(\[[0-9a-f:.]+\]|[a-z0-9.-]*[a-z0-9])$/i.test(u.hostname)?u.origin:'';}catch(e){return'';}};
+const getAddr=()=>{try{return cleanAddr(localStorage.getItem(AK))||addr;}catch(e){return addr;}};
+function setAddr(a){addr=a;try{a?localStorage.setItem(AK,a):localStorage.removeItem(AK);return true;}catch(e){return false;}}
+function openReal(){const a=getAddr();if(a)location.href=a;else askAddr(true);}
+function askAddr(first){const D=$('dlg'),er=h('p.er',{role:'alert'}),i=h('input.in',{type:'text',inputmode:'url','aria-label':"Your Jarvis's address",autocomplete:'off',autocapitalize:'off',autocorrect:'off',spellcheck:'false',placeholder:'name.local:port',value:getAddr().replace('https://','')});i.oninput=()=>er.textContent='';
+  D.replaceChildren(h('h2',{},first?'Where is your Jarvis?':"Change Jarvis's address"),h('p',{css:{'margin-bottom':'14px'}},'Type the address of your Raspberry Pi. It is saved only on this device, and it always opens with https.'),
+    h('form',{onsubmit:e=>{e.preventDefault();const a=cleanAddr(i.value);if(!a){er.textContent=i.value.trim()?'That does not look like an address. Check it for typos.':'Type the address first.';i.focus();return;}const ok=setAddr(a);D.close();if(first)location.href=a;else{toast(ok?'Address saved on this device':'This browser would not save it, so it will ask again next time.',!ok);if(cur==='settings')go('settings');}}},i,er,
+      h('div.acts',{css:{'margin-top':'8px'}},h('button.btn',{type:'button',onclick:()=>D.close()},'Cancel'),h('button.btn.pri',{type:'submit'},first?'Save and open':'Save'))));D.onclose=null;D.showModal();i.focus();}
 
 /* ---------- talking to the Pi ---------- */
 class Err extends Error{constructor(kind,msg,st){super(msg);this.kind=kind;this.st=st;}}
@@ -789,7 +802,7 @@ SCR.home=()=>{H={};const ro=(k,icn,label,to)=>{const o=H[k]={v:h('div.v'),s:h('d
   H.t=h('div.t');H.d=h('div.dt');H.cv=h('canvas',{role:'img','aria-label':'Jarvis'});H.b=h('b');H.p=h('p.mut');H.cw=h('div.cw',{},H.cv);
   H.w=document.createElementNS(NSV,'svg');H.w.id='wires';H.w.setAttribute('aria-hidden','true');
   H.dev=DEVS.map(d=>{const s=h('small'),e=h('div.dv.na',{},ic(d[0]),h('div',{},h('b',{},d[1]),s));return{k:d[0],e,s};});
-  H.root=h('div.home',{},H.w,h('div.clk',{},H.t,H.d,h('div.r',{},DEMO?h('span.demo',{},'Demo'):null,DEMO?h('a.btn.pri',{href:REAL,rel:'noreferrer'},ic('link'),'Open my real Jarvis'):null,h('a.btn',{href:DEMO?'index.html':HUB,'data-back':'1'},ic('back'),'My Games'))),
+  H.root=h('div.home',{},H.w,h('div.clk',{},H.t,H.d,h('div.r',{},DEMO?h('span.demo',{},'Demo'):null,DEMO?h('button.btn.pri',{type:'button',onclick:openReal},ic('link'),'Open my real Jarvis'):null,h('a.btn',{href:DEMO?'index.html':HUB,'data-back':'1'},ic('back'),'My Games'))),
     h('div.col',{},ro('alarm','alarm','Next alarm','alarms'),ro('q','ask','Questions left')),
     h('div.core',{},H.cw,h('div.say',{role:'status','aria-live':'polite'},H.b,H.p)),
     h('div.col',{},ro('money','money','Used this month'),ro('temp','temp','Pi temperature')),
@@ -901,7 +914,7 @@ SCR.settings=async()=>{const my=vid,sc=h('div.sc',{},loading());V.append(head('S
   const set=b=>api('PATCH','/api/settings',b),tg=(k,n,d)=>h('div.tg',{},h('div',{},h('b',{},n),h('p',{},d)),sw(s[k],n,async v=>{await set({[k]:v});s[k]=v;}));let vol=num(s.volume,50);const vv=h('span.num',{css:{'font-size':'22px'}},vol);
   sc.replaceChildren(h('div.set',{},h('div.f',{css:{margin:'6px 0 8px'}},h('div.lb',{},h('b',{css:{color:'var(--ink)','font-weight':600,'font-size':'17px'}},"Jarvis's volume"),vv),slider(vol,"Jarvis's volume",v=>vv.textContent=v,async(v,i)=>{try{await set({volume:v});vol=v;}catch(e){i.value=vol;i.style.setProperty('--p',vol+'%');vv.textContent=vol;oops(e);}})),
     tg('follow_up','Follow-up mode','After he answers, he keeps listening for a moment, so you can ask again without saying his name.'),tg('got_it','"Got it" sound','A short sound when he hears his name.'),tg('save_chats','Save chats','Keep what you say in Chats and Summary. When this is off, new talks are not saved. Old ones stay until you delete them.'),
-    DEMO?[h('h2',{},'This is the demo'),h('p.mut',{},'Everything here is made up. Your real Jarvis only opens at home, on the same Wi-Fi as the Raspberry Pi and with the Pi turned on.'),h('div.acts',{},h('a.btn.pri',{href:REAL,rel:'noreferrer'},ic('link'),'Open my real Jarvis'),h('button.btn',{type:'button',onclick:async()=>{if(await ask('Reset the demo?','The made-up chats, alarms and reminders go back to how they started.','Reset',1)){demoReset();toast('Demo reset');go('settings');}}},'Reset the demo'))]
+    DEMO?[h('h2',{},'This is the demo'),h('p.mut',{},'Everything here is made up. Your real Jarvis only opens at home, on the same Wi-Fi as the Raspberry Pi and with the Pi turned on.'),h('div.acts',{},h('button.btn.pri',{type:'button',onclick:openReal},ic('link'),'Open my real Jarvis'),h('button.btn',{type:'button',onclick:async()=>{if(await ask('Reset the demo?','The made-up chats, alarms and reminders go back to how they started.','Reset',1)){demoReset();toast('Demo reset');go('settings');}}},'Reset the demo')),h('h2',{},'Address of the real Jarvis'),h('p.mut',{},getAddr()?'Saved only on this device: '+getAddr():'Not set. It asks you the first time you open him.'),h('div.acts',{},h('button.btn',{type:'button',onclick:()=>askAddr(false)},getAddr()?'Change address':'Set address'),getAddr()?h('button.btn.bad',{type:'button',onclick:async()=>{if(!await ask('Forget the address?','You will have to type it again the next time you open the real Jarvis.','Forget'))return;setAddr('');toast('Address forgotten');go('settings');}},ic('trash'),'Forget it'):null)]
     :[h('h2',{},'About'),h('p.mut',{},'Connected to '+location.host+(S&&S.version?', Jarvis '+str(S.version):'')+'. Chats stay on the Raspberry Pi. This page does not keep a copy.')]));};
 
 /* ===== demo: the same API with made-up data, kept in this browser ===== */

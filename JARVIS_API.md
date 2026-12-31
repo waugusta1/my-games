@@ -5,11 +5,13 @@
 - **Demo**: on `*.github.io`, as a `file://`, or with `?demo` in the address. Made-up data, no requests to the Pi.
 - **Live**: any other address. It calls the API below **on the same address the page came from**.
 
-The panel is tested against a stand-in server that follows this document. All data here is made up. Never commit real chats, codes or keys: this repo is public.
+The panel is tested against a stand-in server that follows this document. All data here is made up. This repo is public: never commit real chats, codes, keys, certificates or the address of the Pi.
+
+The demo does not know where the real Jarvis is. It asks for the address the first time and keeps it only in that browser. The address always opens with `https`.
 
 ## Rules for every call
 
-- The Pi serves `jarvis.html` at `/` (and `/jarvis.html`) as `text/html; charset=utf-8`, port 8080. Loading the page needs no login. Every `/api/` call except login does.
+- The Pi serves `jarvis.html` at `/` (and `/jarvis.html`) as `text/html; charset=utf-8`, over **https only**. Loading the page needs no login. Every `/api/` call except login does.
 - Requests with a body use `Content-Type: application/json`. This includes `DELETE /api/chats`. Refuse other content types (415) so another website cannot send forms to the Pi.
 - Do not add CORS headers. The page and the API share one address.
 - Answers are always a JSON **object**, also for deletes (`{"ok": true}`), never a bare list or an empty body.
@@ -48,7 +50,7 @@ Any status that is not 2xx, with this body:
 `200`, and the session goes in a cookie. The page never sees or stores it.
 
 ```
-Set-Cookie: jarvis_session=<long random value>; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000
+Set-Cookie: jarvis_session=<long random value>; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000
 ```
 ```json
 { "ok": true }
@@ -57,7 +59,12 @@ Set-Cookie: jarvis_session=<long random value>; HttpOnly; SameSite=Strict; Path=
 Wrong code: `401 {"error": "wrong_code"}`. After 5 wrong codes, answer `429` for a minute.
 Keep only a salted hash of the code on the Pi, and compare it with a constant-time function (`hmac.compare_digest`).
 
-The Pi uses plain `http`, so someone on the same Wi-Fi could read the traffic. Do not open port 8080 to the internet, and do not reuse a password as the code.
+### HTTPS
+
+- Do not answer the page or the API over plain `http`: the code and the chats would be readable on the Wi-Fi.
+- The certificate must list the exact name in the address (as a subject alternative name) and be trusted on every device that opens the panel. On an iPad, a certificate authority you made yourself is installed as a profile and then switched on in Settings > General > About > Certificate Trust Settings.
+- Private keys stay on the Pi, readable only by the user that runs Jarvis.
+- Do not open the port to the internet, and do not reuse a password as the code.
 
 ## Status
 
