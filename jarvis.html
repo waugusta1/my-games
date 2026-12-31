@@ -433,7 +433,7 @@ addEventListener('resize',function(){if(kb)draw();});
 @property --ac{syntax:'<color>';inherits:true;initial-value:#7f9fb2}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#05090d;--up:#0b1319;--up2:#121e26;--line:rgba(168,212,228,.17);--line2:rgba(168,212,228,.34);--ink:#e6f1f3;--mut:#90a8b1;--bad:#ff6f61;--warm:#f2b04a;--ac:#7f9fb2;--d:"DIN Alternate","Bahnschrift","Avenir Next Condensed","Roboto Condensed",system-ui,sans-serif;--b:"Avenir Next","Segoe UI",system-ui,sans-serif;transition:--ac .6s}
-:root[data-state=listening]{--ac:#5fe3c8}:root[data-state=thinking]{--ac:#f5b34d}:root[data-state=talking]{--ac:#a9d4ff}:root[data-state=offline]{--ac:#8d7f7d}
+:root[data-state=listening]{--ac:#5fe3c8}:root[data-state=thinking]{--ac:#f5b34d}:root[data-state=talking]{--ac:#a9d4ff}:root[data-state=resting]{--ac:#7a80ab}:root[data-state=offline]{--ac:#8d7f7d}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.45 var(--b);-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
 button,a{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation;text-decoration:none}
 input{font:inherit;color:inherit;-webkit-user-select:text;user-select:text}
@@ -702,7 +702,7 @@ function askAddr(first){const D=$('dlg'),er=h('p.er',{role:'alert'}),i=h('input.
       h('div.acts',{css:{'margin-top':'8px'}},h('button.btn',{type:'button',onclick:()=>D.close()},'Cancel'),h('button.btn.pri',{type:'submit'},first?'Save and open':'Save'))));D.onclose=null;D.showModal();i.focus();}
 
 /* ---------- talking to the Pi ---------- */
-class Err extends Error{constructor(kind,msg,st){super(msg);this.kind=kind;this.st=st;}}
+class Err extends Error{constructor(kind,msg,st,say){super(msg);this.kind=kind;this.st=st;this.say=say||'';}}
 let S=null,down=0,locked=false;
 async function api(m,p,b){let r;
   if(DEMO){r=await demoApi(m,p,b);return r;}
@@ -714,9 +714,9 @@ async function api(m,p,b){let r;
   const say=j&&typeof j.message==='string'?j.message.slice(0,200):'';
   if(r.status===401&&p!=='/api/login'){needLogin();throw new Err('login','Enter your code first.',401);}
   if(r.status===404||r.status===501)throw new Err('miss',say||'This version of Jarvis cannot do that yet.',r.status);
-  if(r.status===429)throw new Err('wait',say||'Too many tries. Wait a minute and try again.',429);
+  if(r.status===429)throw new Err('wait',say||(p==='/api/login'?'Too many wrong codes. Wait 10 minutes and try again.':'Too many tries. Wait a minute and try again.'),429,say);
   if(r.status>=502&&r.status<=504)throw new Err('off','The Raspberry Pi is on, but Jarvis is not running.',r.status);
-  throw new Err('fail',say||'Jarvis had a problem (error '+r.status+').',r.status);}
+  throw new Err('fail',say||'Jarvis had a problem (error '+r.status+').',r.status,say);}
 const oops=e=>{if(e.kind!=='login')toast((e.kind==='off'?'Not saved. ':'')+(e instanceof Err?e.message:'Something went wrong. Try again.'),1);if(!(e instanceof Err))console.error(e);};
 const Q=o=>{const u=new URLSearchParams();for(const k in o)if(o[k]!=null&&o[k]!=='')u.set(k,o[k]);const s=u.toString();return s?'?'+s:'';};
 
@@ -724,7 +724,7 @@ const Q=o=>{const u=new URLSearchParams();for(const k in o)if(o[k]!=null&&o[k]!=
 let pT=0,pBusy=false;
 function setState(s){document.documentElement.dataset.state=s;core.to(s);}
 async function poll(){clearTimeout(pT);if(document.hidden||locked)return;if(pBusy)return;pBusy=true;let wait;
-  try{const s=await api('GET','/api/status');const was=down;S=s;down=0;setState(['listening','thinking','talking'].includes(s.state)?s.state:'asleep');bar();if(was>1&&failed)go(cur,arg);wait=cur==='home'?(DEMO?400:1500):8000;}
+  try{const s=await api('GET','/api/status');const was=down;S=s;down=0;setState(['resting','listening','thinking','talking'].includes(s.state)?s.state:'asleep')/* a state this page does not know counts as asleep */;bar();if(was>1&&failed)go(cur,arg);wait=cur==='home'?(DEMO?400:1500):8000;}
   catch(e){if(e.kind==='login'){pBusy=false;return;}down++;why=e.message||'';if(down>1||!S){down=Math.max(down,2);setState('offline');bar();}wait=down>5?10000:3500;}
   pBusy=false;if(cur==='home')homeFill();pT=setTimeout(poll,wait);}
 let why='';
@@ -751,25 +751,26 @@ function slider(v,label,onin,onend){const i=h('input',{type:'range',min:0,max:10
 /* ---------- code screen (only on the Pi) ---------- */
 let after=['home',null];
 function needLogin(){if(locked)return;locked=true;clearTimeout(pT);if($('dlg').open)$('dlg').close();after=[cur&&cur!=='login'?cur:'home',arg];if(cur==='alarm'||cur==='reminder')after=['alarms',null];S=null;go('login');}
-SCR.login=()=>{const er=h('p.er',{role:'alert'}),inp=h('input.in',{type:'password','aria-label':'Your code',autocomplete:'current-password',autocapitalize:'off',autocorrect:'off',spellcheck:'false',placeholder:'Your code'}),b=h('button.btn.pri',{type:'submit'},'Unlock');
+SCR.login=()=>{const er=h('p.er',{role:'alert'}),inp=h('input.in',{type:'text',inputmode:'numeric','aria-label':'Your code',autocomplete:'one-time-code',autocapitalize:'off',autocorrect:'off',spellcheck:'false',placeholder:'Your code'}),b=h('button.btn.pri',{type:'submit'},'Unlock');
   const f=h('form',{onsubmit:async e=>{e.preventDefault();const c=inp.value.trim();if(!c){er.textContent='Type your code first.';inp.focus();return;}b.disabled=true;er.textContent='';
     try{await api('POST','/api/login',{code:c});inp.value='';locked=false;down=0;go(after[0],after[1]);}
-    catch(x){inp.value='';er.textContent=x.st===401||x.st===403?'That is not the code. Try again.':x.kind==='off'?"Can't reach Jarvis. "+x.message:x.message;inp.focus();}b.disabled=false;}},inp,b,er);
-  V.append(h('div.big',{},ic('lock'),h('h2',{},'Jarvis is locked'),h('p',{},'Enter your code to open the control panel on this device.'),f,h('a.btn',{href:DEMO?'index.html':HUB},ic('games'),'Back to My Games')));};
+    catch(x){inp.value='';er.textContent=x.say?x.say:x.st===401||x.st===403?'That is not the code. Try again.':x.kind==='off'?"Can't reach Jarvis. "+x.message:x.message;inp.focus();}b.disabled=false;}},inp,b,er);
+  V.append(h('div.big',{},ic('lock'),h('h2',{},'Jarvis is locked'),h('p',{},'Say "Hey Jarvis, give me a login code". Then type the code he tells you.'),f,h('a.btn',{href:DEMO?'index.html':HUB},ic('games'),'Back to My Games')));};
 SCR.gate=()=>{V.append(h('div.big',{},ic('lock'),h('h2',{},'This page is not open to visitors'),h('p',{},'There is plenty to play on the main page.'),h('a.btn.pri',{href:'index.html'},ic('games'),'Back to My Games')));};
 
 /* ---------- the core ----------
    A sphere of thin filaments. How it moves shows what Jarvis is doing. The ring around it is a 24 hour dial:
    the pointer is the time now, the bright arc runs to the next alarm. */
 const core=(function(){
-  const P={asleep:{c:[116,150,170],spin:.1,amp:.018,tw:.15,sc:.8,glow:.4,in_:0,orb:0,bars:0,a:.72},
+  const P={asleep:{c:[116,150,170],spin:.1,amp:.018,tw:.15,sc:.84,glow:.5,in_:0,orb:0,bars:0,a:.82},
+    resting:{c:[92,98,142],spin:.018,amp:.004,tw:.04,sc:.6,glow:.1,in_:0,orb:0,bars:0,a:.42},
     listening:{c:[95,227,200],spin:.24,amp:.045,tw:.35,sc:.94,glow:.75,in_:1,orb:0,bars:0,a:.85},
     thinking:{c:[245,179,77],spin:1.05,amp:.03,tw:1.25,sc:.86,glow:.8,in_:0,orb:1,bars:0,a:.9},
     talking:{c:[169,212,255],spin:.32,amp:.1,tw:.45,sc:.92,glow:1,in_:0,orb:0,bars:1,a:.95},
     offline:{c:[141,120,118],spin:0,amp:0,tw:0,sc:.72,glow:.08,in_:0,orb:0,bars:0,a:.28}};
   const N=30,K=34,still=matchMedia('(prefers-reduced-motion:reduce)').matches;let cv,x,W=0,raf=0,name='asleep',now=Object.assign({},P.asleep,{c:P.asleep.c.slice()}),last=0,ph=0,tt=0;
   const ang=d=>((d.getHours()+d.getMinutes()/60)/24)*Math.PI*2+Math.PI/2;/* midnight at the bottom, noon on top */
-  function frame(t){raf=0;if(!cv||!cv.isConnected)return;const calm=name==='asleep'||name==='offline';if(!still)raf=requestAnimationFrame(frame);if(calm&&t-last<30&&!still)return;const dt=Math.min(.06,(t-last)/1000||.016);last=t;draw(still?0:dt);}
+  function frame(t){raf=0;if(!cv||!cv.isConnected)return;const calm=name==='asleep'||name==='resting'||name==='offline';if(!still)raf=requestAnimationFrame(frame);if(calm&&t-last<30&&!still)return;const dt=Math.min(.06,(t-last)/1000||.016);last=t;draw(still?0:dt);}
   function draw(dt){const T=P[name],k=dt?1-Math.exp(-dt*4.5):1;for(const q in T){if(q==='c')for(let i=0;i<3;i++)now.c[i]+=(T.c[i]-now.c[i])*k;else now[q]+=(T[q]-now[q])*k;}
     tt+=dt;ph+=dt*now.spin;const col=now.c.map(Math.round).join(','),C=W/2,voice=now.bars*(.45+.55*Math.abs(Math.sin(tt*5.3)*Math.sin(tt*2.1+1)*Math.cos(tt*8.7))),br=1+.02*Math.sin(tt*1.1),R=W*.3*now.sc*br*(1+.05*voice);
     x.clearRect(0,0,W,W);
@@ -808,11 +809,11 @@ SCR.home=()=>{H={};const ro=(k,icn,label,to)=>{const o=H[k]={v:h('div.v'),s:h('d
     h('div.col',{},ro('money','money','Used this month'),ro('temp','temp','Pi temperature')),
     h('div.dev',{},H.dev.map(d=>d.e)));
   V.append(H.root);if(DEMO)H.cw.onclick=demoNext;homeFill();size();core.start();};
-const SAY={asleep:['Asleep','Say "Hey Jarvis" to wake him up'],listening:['Listening','Go ahead, he can hear you'],thinking:['Thinking','Working on your answer'],talking:['Talking','Answering you now'],offline:["Can't reach Jarvis",'']};
+const SAY={asleep:['Waiting for you','Say "Hey Jarvis"'],resting:['Resting','Say "Hey Jarvis, wake up"'],listening:['Listening','Go ahead, he can hear you'],thinking:['Thinking','Working on your answer'],talking:['Talking','Answering you now'],offline:["Can't reach Jarvis",'']};
 let lastFill='';
 function homeFill(){if(!H||cur!=='home'||!H.root.isConnected)return;const d=new Date(),off=down>1,s=off?null:S;H.t.textContent=clock(d);H.d.textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
   const st=off?'offline':core.name==='offline'?'asleep':core.name,q=!S&&!off?['Connecting','Looking for Jarvis']:SAY[st];if(H.b.textContent!==q[0]){H.b.textContent=q[0];H.cv.setAttribute('aria-label','Jarvis: '+q[0]);}
-  const sub=off?why+' Trying again by itself.':DEMO&&st==='asleep'?'Tap him to see each state':q[1];if(H.p.textContent!==sub)H.p.textContent=sub;
+  const sub=off?why+' Trying again by itself.':DEMO&&st==='asleep'?'Say "Hey Jarvis". In this demo, tap him to see each state':q[1];if(H.p.textContent!==sub)H.p.textContent=sub;
   const put=(o,v,u,sub,f,c)=>{o.v.replaceChildren(v,u?h('small',{},u):'');o.s.textContent=sub;if(o.g)setGauge(o.g,f,c);};
   const key=JSON.stringify([s&&{...s,state:0,time:0},off,d.getMinutes()]);if(key===lastFill&&H.done)return;lastFill=key;H.done=1;
   const a=s&&s.next_alarm;if(!s)put(H.alarm,'--','',off?'Not known right now':'');else if(!a)put(H.alarm,'None','','No alarm is on');else{const at=new Date(a.at),p=t12(a.time).split(' ');put(H.alarm,p[0],p[1],(str(a.label)?str(a.label)+', ':'')+(isNaN(at)?'':dayName(ymd(at)).toLowerCase().replace(/^([a-z]{3}),? /,(m,x)=>x[0].toUpperCase()+x.slice(1)+' ')+' '+until(at-d)));}
@@ -913,7 +914,7 @@ SCR.reminder=x=>{const my=vid,o=x?{...x,days:arr(x.days).slice(),date:x.date||nu
 SCR.settings=async()=>{const my=vid,sc=h('div.sc',{},loading());V.append(head('Settings','home'),sc);let s;try{s=await api('GET','/api/settings');}catch(e){if(my===vid)fail(sc,e);return;}if(my!==vid)return;
   const set=b=>api('PATCH','/api/settings',b),tg=(k,n,d)=>h('div.tg',{},h('div',{},h('b',{},n),h('p',{},d)),sw(s[k],n,async v=>{await set({[k]:v});s[k]=v;}));let vol=num(s.volume,50);const vv=h('span.num',{css:{'font-size':'22px'}},vol);
   sc.replaceChildren(h('div.set',{},h('div.f',{css:{margin:'6px 0 8px'}},h('div.lb',{},h('b',{css:{color:'var(--ink)','font-weight':600,'font-size':'17px'}},"Jarvis's volume"),vv),slider(vol,"Jarvis's volume",v=>vv.textContent=v,async(v,i)=>{try{await set({volume:v});vol=v;}catch(e){i.value=vol;i.style.setProperty('--p',vol+'%');vv.textContent=vol;oops(e);}})),
-    tg('follow_up','Follow-up mode','After he answers, he keeps listening for a moment, so you can ask again without saying his name.'),tg('got_it','"Got it" sound','A short sound when he hears his name.'),tg('save_chats','Save chats','Keep what you say in Chats and Summary. When this is off, new talks are not saved. Old ones stay until you delete them.'),
+    tg('follow_up','Follow-up mode','After he answers, he keeps listening for a moment, so you can ask again without saying his name.'),tg('got_it','"Got it" sound','A short sound when your question goes to his brain, so you know he is working on it.'),tg('save_chats','Save chats','Keep what you say in Chats and Summary. When this is off, new talks are not saved. Say "Hey Jarvis, don\'t save this" to delete the last one.'),
     DEMO?[h('h2',{},'This is the demo'),h('p.mut',{},'Everything here is made up. Your real Jarvis only opens at home, on the same Wi-Fi as the Raspberry Pi and with the Pi turned on.'),h('div.acts',{},h('button.btn.pri',{type:'button',onclick:openReal},ic('link'),'Open my real Jarvis'),h('button.btn',{type:'button',onclick:async()=>{if(await ask('Reset the demo?','The made-up chats, alarms and reminders go back to how they started.','Reset',1)){demoReset();toast('Demo reset');go('settings');}}},'Reset the demo')),h('h2',{},'Address of the real Jarvis'),h('p.mut',{},getAddr()?'Saved only on this device: '+getAddr():'Not set. It asks you the first time you open him.'),h('div.acts',{},h('button.btn',{type:'button',onclick:()=>askAddr(false)},getAddr()?'Change address':'Set address'),getAddr()?h('button.btn.bad',{type:'button',onclick:async()=>{if(!await ask('Forget the address?','You will have to type it again the next time you open the real Jarvis.','Forget'))return;setAddr('');toast('Address forgotten');go('settings');}},ic('trash'),'Forget it'):null)]
     :[h('h2',{},'About'),h('p.mut',{},'Connected to '+location.host+(S&&S.version?', Jarvis '+str(S.version):'')+'. Chats stay on the Raspberry Pi. This page does not keep a copy.')]));};
 
@@ -936,9 +937,9 @@ function demoReset(){D=Object.assign({st:D.st},demoNew());demoSave();}
 function seen(n){const s=D.st.scr=D.st.scr||{};if(NAV.some(x=>x[0]===n)&&!s[n]){s[n]=1;demoSave();}}
 function demoChats(){const o=[],n=new Date();TALK.forEach((L,i)=>{const k=ymd(addDays(n,-i));if(D.gone.includes(k))return;L.forEach((m,j)=>{const id=k+'.'+j,t=new Date(k+'T'+m[0]+':'+pad(j%2?9:2));if(t<=n&&!D.gone.includes(id))o.push({id,time:t.toISOString(),who:m[1],text:m[2]});});});return o.sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:str(a.id).localeCompare(str(b.id),'en',{numeric:true}));}
 function nextAlarm(){let b=null;const n=new Date();for(const a of D.al){if(!a.enabled)continue;for(let i=0;i<8;i++){const d=addDays(n,i),k=ymd(d);if(arr(a.days).length?!a.days.includes(mon0(d)):a.date!==k)continue;const t=new Date(k+'T'+a.time);if(t<=n)continue;if(!b||t<b.t)b={t,a};break;}}return b?{id:b.a.id,time:b.a.time,at:b.t.toISOString(),label:b.a.label}:null;}
-const DSEQ=[['asleep',6500],['listening',3600],['thinking',2800],['talking',5200]];
-function demoTick(){const n=Date.now();if(!dTill)dTill=n+4000;else if(n>dTill){dI=(dI+1)%4;dTill=n+DSEQ[dI][1];}dSt=DSEQ[dI][0];}
-function demoNext(){dI=(dI+1)%4;dTill=Date.now()+Math.max(5000,DSEQ[dI][1]);poll();}
+const DSEQ=[['asleep',6500],['listening',3600],['thinking',2800],['talking',5200],['resting',6000]];
+function demoTick(){const n=Date.now();if(!dTill)dTill=n+4000;else if(n>dTill){dI=(dI+1)%DSEQ.length;dTill=n+DSEQ[dI][1];}dSt=DSEQ[dI][0];}
+function demoNext(){dI=(dI+1)%DSEQ.length;dTill=Date.now()+Math.max(5000,DSEQ[dI][1]);poll();}
 function demoBell(s,v){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();const g=actx.createGain(),t=actx.currentTime+.05,f={sunrise:[392,494,587,784],glass:[1568,2093,2637],ship:[660,660],pulse:[440,440,440,440],classic:[880,660,880,660]}[s.id]||[523,659,784,659,523];g.gain.value=v/100*.35;g.connect(actx.destination);f.forEach((q,i)=>[1,2.76].forEach((m,j)=>{const o=actx.createOscillator(),e=actx.createGain(),a=t+i*.3;o.frequency.value=q*m;e.gain.setValueAtTime(0,a);e.gain.linearRampToValueAtTime(j?.18:.7,a+.012);e.gain.exponentialRampToValueAtTime(.0005,a+(j?.4:1.3));o.connect(e);e.connect(g);o.start(a);o.stop(a+1.4);}));}catch(e){}}
 async function demoApi(m,p,b){const u=new URL(p,'http://x'),path=u.pathname,q=u.searchParams;if(m==='POST'&&path==='/api/sounds/test')demoBell(b.sound,b.volume);await new Promise(r=>setTimeout(r,path==='/api/status'?0:90));const cp=o=>JSON.parse(JSON.stringify(o)),no=()=>{throw new Err('miss','The demo does not have that.',404);};
   if(path==='/api/status'){demoTick();return cp({state:dSt,version:'demo',next_alarm:nextAlarm(),questions:{left:312,limit:400},money:{used:.44,limit:2,currency:'USD'},pi_temp_c:52,devices:{mic:{connected:true,name:'Clip-on mic'},speaker:{connected:true,name:'Bluetooth speaker'},lights:{connected:true,name:'Bedroom lights'},laptop:{connected:false,name:'Laptop'}}});}

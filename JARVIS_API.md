@@ -36,7 +36,7 @@ Any status that is not 2xx, with this body:
 | 400, 500 and others | `message`, or "Jarvis had a problem (error 500)." |
 | 401 | The code screen. After login it goes back to the same screen |
 | 404, 501 | `message`, or "This version of Jarvis cannot do that yet." Good for parts that are not built yet |
-| 429 | `message`, or "Too many tries. Wait a minute and try again." |
+| 429 | `message`, or "Too many tries. Wait a minute and try again." For login: "Too many wrong codes. Wait 10 minutes and try again." |
 | 502, 503, 504 | "The Raspberry Pi is on, but Jarvis is not running." |
 | No answer in 12 s (status: 5 s) | "Can't reach Jarvis. The Raspberry Pi looks off, or this device is on a different Wi-Fi." It keeps trying by itself |
 
@@ -45,7 +45,7 @@ Any status that is not 2xx, with this body:
 ### POST /api/login
 
 ```json
-{ "code": "the code" }
+{ "code": "000000" }
 ```
 
 `200`, and the session goes in a cookie. The page never sees or stores it.
@@ -57,15 +57,22 @@ Set-Cookie: jarvis_session=<long random value>; Secure; HttpOnly; SameSite=Stric
 { "ok": true }
 ```
 
-Wrong code: `401 {"error": "wrong_code"}`. After 5 wrong codes, answer `429` for a minute.
-Keep only a salted hash of the code on the Pi, and compare it with a constant-time function (`hmac.compare_digest`).
+The code is made when someone says "Hey Jarvis, give me a login code". He says 6 digits out loud. Each code works once and lasts 2 minutes. The device then stays logged in for 30 days.
+
+Wrong, used or old code: `401 {"error": "wrong_code"}`. After 5 wrong codes, answer `429` for 10 minutes. The page shows your `message` on the lock screen for any of these, so it can say how long is left:
+
+```json
+{ "error": "locked", "message": "Too many wrong codes. Try again in 9 minutes." }
+```
+
+Keep the code only in memory, never in a log or in the saved chats, and compare it with a constant-time function (`hmac.compare_digest`).
 
 ### HTTPS
 
 - Do not answer the page or the API over plain `http`: the code and the chats would be readable on the Wi-Fi.
 - The certificate must list the exact name in the address (as a subject alternative name) and be trusted on every device that opens the panel. On an iPad, a certificate authority you made yourself is installed as a profile and then switched on in Settings > General > About > Certificate Trust Settings.
 - Private keys stay on the Pi, readable only by the user that runs Jarvis.
-- Do not open the port to the internet, and do not reuse a password as the code.
+- Do not open the port to the internet.
 
 ## Status
 
@@ -90,7 +97,16 @@ Asked every 1.5 s on Home and every 8 s on other screens, so answer from memory,
 }
 ```
 
-- `state`: `asleep` (waiting for his name), `listening`, `thinking` or `talking`.
+- `state` is one of these. A state the page does not know is shown as `asleep`.
+
+  | `state` | Meaning | What the page shows |
+  |---|---|---|
+  | `asleep` | Only waiting for his name | "Waiting for you", with: Say "Hey Jarvis" |
+  | `resting` | He was told "go to sleep" and ignores everything until "Hey Jarvis, wake up" | "Resting", with: Say "Hey Jarvis, wake up" |
+  | `listening` | Hearing a question | "Listening" |
+  | `thinking` | Working on the answer | "Thinking" |
+  | `talking` | Saying the answer | "Talking" |
+
 - `next_alarm`: `null` if no alarm is on.
 - `questions` and `money` are for this month. `left` is an estimate from the money that is left. The bars turn red under 10% of questions and over 85% of the money.
 - `pi_temp_c`: warm from 70, hot from 80.
@@ -260,7 +276,7 @@ Spotify keys and tokens stay on the Pi and are never part of an answer.
 ```
 
 - `follow_up`: after an answer he keeps listening for a moment, without his name.
-- `got_it`: a short sound when he hears his name.
+- `got_it`: a short sound when a question goes to his brain.
 - `volume`: Jarvis's own volume. Alarms have theirs.
 - `save_chats`: when `false`, new talks are not written down anywhere, also not in summaries or logs. Old chats stay until they are deleted.
 
