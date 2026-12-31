@@ -116,6 +116,12 @@ Asked every 1.5 s on Home and every 8 s on other screens, so answer from memory,
 
 A chat message: `{"id": 841, "time": "2026-12-30T07:02:09-06:00", "who": "me", "text": "Good morning"}`. `who` is `me` or `jarvis`.
 
+A message from `jarvis` can also have a `photo` (see [Photos](#photos)), in the day list and in search results:
+
+```json
+{ "id": 843, "time": "2026-12-30T17:49:09-06:00", "who": "jarvis", "text": "Here is the front of the house.", "photo": "/api/photos/0123456789abcdef01234567" }
+```
+
 ### GET /api/chats?day=2026-12-30
 
 Without `day`: the newest day that has chats. `days` lists **every** day that has chats, newest first. `chats` is that day only, oldest first.
@@ -173,6 +179,8 @@ The "Type to Jarvis" box at the bottom of Chats. Same brain as the voice, but he
 - It can take up to 55 seconds (web searches). The page waits 60, shows the question with "Thinking...", and sends one question at a time.
 - `saved: true`: both messages are already in `/api/chats`, and the page loads today's chats again. `saved: false`: the page shows both, marked "not saved", until it is closed.
 - `answer` is plain text.
+- `photo`: only when he took one. It can be there when `saved` is `false` too.
+- The "Take a picture outside" button sends exactly `{"text": "Take a picture outside"}`. The page first asks: "Take a photo? It also goes to Discord, where others can see it." It can take 30 seconds. If it fails, the page shows `message` and leaves the box as it was.
 
 Errors use the usual body. The page shows `message` above the box and puts the question back in it.
 
@@ -189,6 +197,18 @@ Errors use the usual body. The page shows `message` above the box and puts the q
 ```json
 { "error": "resting", "message": "I'm resting. Type \"wake up\" first." }
 ```
+
+## Photos
+
+### GET /api/photos/0123456789abcdef01234567
+
+The JPEG from the outside camera, as `image/jpeg`. It needs the login cookie like every other call. The page loads it with a normal `<img>` on the same address.
+
+- The page only loads a `photo` that matches `^/api/photos/[0-9a-f]{24}$` and ignores anything else, such as a full address.
+- `404`: the photo is gone. The page shows "This photo is gone". A photo that was not saved lasts one hour.
+- Any other error: "The photo did not load. Tap to try again."
+- When a picture fails, the page asks for the same address once more to see the status, so `GET` must give the same answer both times.
+- The chat shows the photo cut to 4:3, and the whole photo when it is tapped.
 
 ## Summary
 
