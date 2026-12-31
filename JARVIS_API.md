@@ -320,6 +320,70 @@ Up to 30 songs.
 
 Spotify keys and tokens stay on the Pi and are never part of an answer.
 
+## Music
+
+What is playing on Jarvis through Spotify Connect, and simple controls. No voice control, playlists or search here.
+
+### GET /api/music
+
+Asked about every 2 s, only while the Music screen is open and visible. In between, the page moves the progress bar by itself.
+
+```json
+{
+  "connected": true,
+  "playing": true,
+  "waiting": false,
+  "track": {
+    "title": "Toaster on the Moon",
+    "artists": ["The Loose Cables"],
+    "album": "Breakfast in Orbit",
+    "url": "https://open.spotify.com/track/0000000000000000000000",
+    "cover": "/api/music/cover/0123456789abcdef0123456789abcdef01234567",
+    "duration_ms": 201000
+  },
+  "position_ms": 41000,
+  "volume": 45,
+  "can": ["pause", "next", "previous"]
+}
+```
+
+- `connected: false` or `track: null`: the page shows: Open Spotify and choose "Jarvis" as the speaker.
+- `waiting: true`: the page shows "Paused while you talk to Jarvis", and the bar stands still.
+- `can`: which of `play`, `pause`, `next` and `previous` work now. The page turns off the others.
+- `volume`: 0 to 100, or `null` when it is not known (the slider is off).
+- `title`, `artists` and `album` are plain text, exactly as Spotify gives them.
+- `url` is only used if it matches `^https://open\.spotify\.com/(track|episode)/[A-Za-z0-9]+$`.
+- `cover` is only used if it matches `^/api/music/cover/[0-9a-f]{20,64}$`, or it is `null`.
+
+### POST /api/music
+
+One of these:
+
+```json
+{ "do": "play" }
+{ "do": "pause" }
+{ "do": "next" }
+{ "do": "previous" }
+{ "do": "volume", "volume": 60 }
+```
+
+It answers like `GET /api/music`, after up to about 1.5 s. The page sends one at a time, and sends the volume when the slider is let go.
+
+| Status | When |
+|---|---|
+| 400 | Wrong button or volume |
+| 401 | Not logged in |
+| 409 | Nothing is playing on Jarvis. The page shows `message` |
+| 503 | Jarvis is off |
+
+### GET /api/music/cover/0123456789abcdef0123456789abcdef01234567
+
+The cover as `image/jpeg`, with login. `404` if the song has changed. The page then shows a plain music icon.
+
+### Spotify's display rules
+
+The page follows them, so keep them when changing it: Spotify's logo unaltered (icon at least 21 px, one color because the background is not pure black), a link to the song with the text "Open Spotify", artwork never cropped or covered, whole titles, and a progress bar that cannot be moved.
+
 ## Settings
 
 ### GET /api/settings
