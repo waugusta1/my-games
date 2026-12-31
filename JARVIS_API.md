@@ -38,7 +38,7 @@ Any status that is not 2xx, with this body:
 | 404, 501 | `message`, or "This version of Jarvis cannot do that yet." Good for parts that are not built yet |
 | 429 | `message`, or "Too many tries. Wait a minute and try again." For login: "Too many wrong codes. Wait 10 minutes and try again." |
 | 502, 503, 504 | "The Raspberry Pi is on, but Jarvis is not running." |
-| No answer in 12 s (status: 5 s) | "Can't reach Jarvis. The Raspberry Pi looks off, or this device is on a different Wi-Fi." It keeps trying by itself |
+| No answer in 12 s (status: 5 s, ask: 60 s) | "Can't reach Jarvis. The Raspberry Pi looks off, or this device is on a different Wi-Fi." It keeps trying by itself |
 
 ## Login
 
@@ -156,6 +156,39 @@ One of these three:
 ```
 
 Deleting is for good. Remove the matching summaries too when a day or everything is deleted. If the body has none of the three, answer 400 and delete nothing.
+
+## Type to Jarvis
+
+### POST /api/ask
+
+The "Type to Jarvis" box at the bottom of Chats. Same brain as the voice, but he answers in writing. `text` is 1 to 500 characters.
+
+```json
+{ "text": "how far away is the moon?" }
+```
+```json
+{ "ok": true, "answer": "About 384,000 kilometers.", "saved": true, "time": "2026-01-01T09:26:17-06:00" }
+```
+
+- It can take up to 55 seconds (web searches). The page waits 60, shows the question with "Thinking...", and sends one question at a time.
+- `saved: true`: both messages are already in `/api/chats`, and the page loads today's chats again. `saved: false`: the page shows both, marked "not saved", until it is closed.
+- `answer` is plain text.
+
+Errors use the usual body. The page shows `message` above the box and puts the question back in it.
+
+| Status | `error` | When |
+|---|---|---|
+| 400 | | `text` is empty or too long |
+| 409 | `busy` | He is doing something else |
+| 409 | `resting` | He was told "go to sleep" and only accepts "wake up" |
+| 409 | `interrupted` | He was stopped before he finished |
+| 500 | `slow` | It took too long |
+| 500 | `problem` | Something else went wrong |
+| 503 | | Jarvis is off |
+
+```json
+{ "error": "resting", "message": "I'm resting. Type \"wake up\" first." }
+```
 
 ## Summary
 
