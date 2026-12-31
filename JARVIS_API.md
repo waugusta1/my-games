@@ -12,6 +12,7 @@ The demo does not know where the real Jarvis is. It asks for the address the fir
 ## Rules for every call
 
 - The Pi serves `jarvis.html` at `/` (and `/jarvis.html`) as `text/html; charset=utf-8`, over **https only**. Loading the page needs no login. Every `/api/` call except login does.
+- The Pi also serves `jarvis-icon.png` (from this repo) as `image/png` at `/jarvis-icon.png` **and** `/apple-touch-icon.png`, without login. That is the picture for the Home Screen icon. If it is missing or behind the login, the iPad makes a plain letter J instead.
 - Requests with a body use `Content-Type: application/json`. This includes `DELETE /api/chats`. Refuse other content types (415) so another website cannot send forms to the Pi.
 - Do not add CORS headers. The page and the API share one address.
 - Answers are always a JSON **object**, also for deletes (`{"ok": true}`), never a bare list or an empty body.
