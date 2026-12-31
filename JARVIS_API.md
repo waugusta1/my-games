@@ -1,0 +1,265 @@
+# Jarvis control panel API
+
+`jarvis.html` is one file with two modes:
+
+- **Demo**: on `*.github.io`, as a `file://`, or with `?demo` in the address. Made-up data, no requests to the Pi.
+- **Live**: any other address. It calls the API below **on the same address the page came from**.
+
+The panel is tested against a stand-in server that follows this document. All data here is made up. Never commit real chats, codes or keys: this repo is public.
+
+## Rules for every call
+
+- The Pi serves `jarvis.html` at `/` (and `/jarvis.html`) as `text/html; charset=utf-8`, port 8080. Loading the page needs no login. Every `/api/` call except login does.
+- Requests with a body use `Content-Type: application/json`. This includes `DELETE /api/chats`. Refuse other content types (415) so another website cannot send forms to the Pi.
+- Do not add CORS headers. The page and the API share one address.
+- Answers are always a JSON **object**, also for deletes (`{"ok": true}`), never a bare list or an empty body.
+- Times: `"07:00"` is 24 hour local time. Dates are `"YYYY-MM-DD"`, local. Moments are ISO 8601 **with the offset**, such as `"2026-12-30T19:41:00-06:00"`.
+- Days: `0` = Monday to `6` = Sunday.
+- Volume: whole number, 0 to 100.
+- Ids: text or numbers. The page sends them back unchanged (in an address they are URL-encoded).
+- `PATCH` sends only what changes. Fields that are missing stay as they are.
+- Text is shown as plain text, so send it as it is. Do not escape it as HTML.
+
+### Errors
+
+Any status that is not 2xx, with this body:
+
+```json
+{ "error": "short_code", "message": "A sentence for the person. Optional, up to 200 letters." }
+```
+
+| Status | What the page shows |
+|---|---|
+| 400, 500 and others | `message`, or "Jarvis had a problem (error 500)." |
+| 401 | The code screen. After login it goes back to the same screen |
+| 404, 501 | `message`, or "This version of Jarvis cannot do that yet." Good for parts that are not built yet |
+| 429 | `message`, or "Too many tries. Wait a minute and try again." |
+| 502, 503, 504 | "The Raspberry Pi is on, but Jarvis is not running." |
+| No answer in 12 s (status: 5 s) | "Can't reach Jarvis. The Raspberry Pi looks off, or this device is on a different Wi-Fi." It keeps trying by itself |
+
+## Login
+
+### POST /api/login
+
+```json
+{ "code": "the code" }
+```
+
+`200`, and the session goes in a cookie. The page never sees or stores it.
+
+```
+Set-Cookie: jarvis_session=<long random value>; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000
+```
+```json
+{ "ok": true }
+```
+
+Wrong code: `401 {"error": "wrong_code"}`. After 5 wrong codes, answer `429` for a minute.
+Keep only a salted hash of the code on the Pi, and compare it with a constant-time function (`hmac.compare_digest`).
+
+The Pi uses plain `http`, so someone on the same Wi-Fi could read the traffic. Do not open port 8080 to the internet, and do not reuse a password as the code.
+
+## Status
+
+### GET /api/status
+
+Asked every 1.5 s on Home and every 8 s on other screens, so answer from memory, not by checking the devices each time.
+
+```json
+{
+  "state": "asleep",
+  "version": "1.0",
+  "next_alarm": { "id": 1, "time": "06:30", "at": "2026-12-31T06:30:00-06:00", "label": "School" },
+  "questions": { "left": 312, "limit": 400 },
+  "money": { "used": 0.44, "limit": 2.00, "currency": "USD" },
+  "pi_temp_c": 52.1,
+  "devices": {
+    "mic":     { "connected": true,  "name": "Clip-on mic" },
+    "speaker": { "connected": true,  "name": "Bluetooth speaker" },
+    "lights":  { "connected": true,  "name": "Bedroom lights" },
+    "laptop":  { "connected": false, "name": "Laptop" }
+  }
+}
+```
+
+- `state`: `asleep` (waiting for his name), `listening`, `thinking` or `talking`.
+- `next_alarm`: `null` if no alarm is on.
+- `questions` and `money` are for this month. `left` is an estimate from the money that is left. The bars turn red under 10% of questions and over 85% of the money.
+- `pi_temp_c`: warm from 70, hot from 80.
+- A value that is missing shows as `--`, a missing device as "Not known".
+
+## Chats
+
+A chat message: `{"id": 841, "time": "2026-12-30T07:02:09-06:00", "who": "me", "text": "Good morning"}`. `who` is `me` or `jarvis`.
+
+### GET /api/chats?day=2026-12-30
+
+Without `day`: the newest day that has chats. `days` lists **every** day that has chats, newest first. `chats` is that day only, oldest first.
+
+```json
+{
+  "day": "2026-12-30",
+  "days": [ { "day": "2026-12-30", "count": 2 }, { "day": "2026-12-29", "count": 8 } ],
+  "chats": [
+    { "id": 841, "time": "2026-12-30T07:02:02-06:00", "who": "me", "text": "Hey Jarvis, good morning" },
+    { "id": 842, "time": "2026-12-30T07:02:09-06:00", "who": "jarvis", "text": "Good morning. It is 24 degrees and clear." }
+  ]
+}
+```
+
+No chats at all: `{"day": null, "days": [], "chats": []}`.
+
+### GET /api/chats?search=moon
+
+Every day, capital letters do not matter, newest first, up to 200.
+
+```json
+{ "chats": [ { "id": 702, "time": "2026-12-29T13:15:02-06:00", "who": "me", "text": "How far away is the Moon?" } ] }
+```
+
+### DELETE /api/chats
+
+One of these three:
+
+```json
+{ "id": 841 }
+{ "day": "2026-12-30" }
+{ "all": true }
+```
+
+```json
+{ "ok": true, "deleted": 1 }
+```
+
+Deleting is for good. Remove the matching summaries too when a day or everything is deleted. If the body has none of the three, answer 400 and delete nothing.
+
+## Summary
+
+### GET /api/summary
+
+The newest 30 days, newest first.
+
+```json
+{
+  "days": [
+    { "day": "2026-12-30", "lines": ["You started the day with music.", "Set one reminder."], "questions": 5, "cost": 0.03 }
+  ]
+}
+```
+
+### GET /api/summary?day=2026-12-20
+
+```json
+{ "day": "2026-12-20", "lines": [], "questions": 0, "cost": 0 }
+```
+
+`lines`: 0 to 6 short sentences. `cost` is in dollars. An empty day is still a `200`.
+Write each summary once, when the day ends, so opening the screen does not use up questions.
+
+## Alarms
+
+```json
+{
+  "id": 1,
+  "time": "06:30",
+  "days": [0, 1, 2, 3, 4],
+  "date": null,
+  "enabled": true,
+  "volume": 55,
+  "fade": true,
+  "label": "School",
+  "sound": { "type": "spotify_playlist", "id": "p1", "name": "Morning Boost" }
+}
+```
+
+- Repeats: `days` has the days and `date` is `null`. Once: `days` is `[]` and `date` is the date. After a one-time alarm rings, set `enabled` to `false`.
+- `fade`: get louder slowly, from quiet up to `volume`.
+- `sound.type`: `bell`, `file`, `spotify_track` (one song) or `spotify_playlist` (a random song from it each time). `name` is only for showing.
+- If Spotify or the internet fails when it is time, ring a bell instead. An alarm must never be silent.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/alarms` | | `{"alarms": [alarm, ...]}` |
+| `POST /api/alarms` | an alarm without `id` | `201`, the alarm with its `id` |
+| `PATCH /api/alarms/1` | `{"enabled": false}` or any fields | the whole alarm |
+| `DELETE /api/alarms/1` | | `{"ok": true}` |
+
+## Reminders
+
+```json
+{ "id": 1, "text": "Charge the robot batteries", "time": "20:00", "days": [], "date": "2026-12-31", "enabled": true }
+```
+
+`days` and `date` work like in alarms. Jarvis says the `text` out loud.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/reminders` | | `{"reminders": [reminder, ...]}` |
+| `POST /api/reminders` | a reminder without `id` | `201`, the reminder with its `id` |
+| `PATCH /api/reminders/1` | any fields | the whole reminder |
+| `DELETE /api/reminders/1` | | `{"ok": true}` |
+
+## Sounds
+
+### GET /api/sounds
+
+```json
+{
+  "bells": [ { "id": "sunrise", "name": "Sunrise" }, { "id": "glass", "name": "Glass bell" } ],
+  "files": [ { "id": "rooster.mp3", "name": "Rooster", "seconds": 7 } ]
+}
+```
+
+`files` are the sound files in one folder on the Pi. Only accept ids that are in this list. Never join an id from the page into a file path.
+
+### POST /api/sounds/test
+
+Plays up to 10 seconds on Jarvis's speaker, at that volume, without the slow start. A new test stops the one before. Answer right away, do not wait for the sound to end.
+
+```json
+{ "sound": { "type": "bell", "id": "glass", "name": "Glass bell" }, "volume": 60 }
+```
+```json
+{ "ok": true, "seconds": 3 }
+```
+
+## Spotify
+
+### GET /api/spotify/playlists
+
+```json
+{ "connected": true, "playlists": [ { "id": "p1", "name": "Morning Boost", "tracks": 48 } ] }
+```
+
+Not connected is still a `200`: `{"connected": false, "playlists": []}`. The two Spotify sounds then show "Connect Spotify first".
+
+### GET /api/spotify/search?q=sunrise
+
+Up to 30 songs.
+
+```json
+{ "connected": true, "tracks": [ { "id": "t1", "name": "Second Sunrise", "artist": "Mila Forte" } ] }
+```
+
+Spotify keys and tokens stay on the Pi and are never part of an answer.
+
+## Settings
+
+### GET /api/settings
+
+```json
+{ "follow_up": true, "got_it": true, "volume": 60, "save_chats": true }
+```
+
+- `follow_up`: after an answer he keeps listening for a moment, without his name.
+- `got_it`: a short sound when he hears his name.
+- `volume`: Jarvis's own volume. Alarms have theirs.
+- `save_chats`: when `false`, new talks are not written down anywhere, also not in summaries or logs. Old chats stay until they are deleted.
+
+### PATCH /api/settings
+
+```json
+{ "volume": 70 }
+```
+
+Answers with all four settings.
