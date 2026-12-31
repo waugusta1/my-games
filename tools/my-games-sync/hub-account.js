@@ -1,6 +1,6 @@
 /* ---------- account + cloud saves (My Games Sync) ---------- */
 const CS_URL=SYNC_URL;
-const CS_SKIP=/^(mg_acct|mg_ghkey$|mg_vapid|mg_push_sent$|mg_sync|mg_devtry$|mg_backup_t$|mg_pubq$|mg_jarvis_url$)/;
+const CS_SKIP=/^(mg_acct|mg_ghkey$|mg_vapid|mg_push_sent$|mg_sync|mg_devtry$|mg_backup_t$|mg_pubq$|mg_jarvis_)/;
 const CS_MAXKEY=2500000;
 const CSI={user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2z"/><path d="M4.2 20.4c.9-3.7 4-5.9 7.8-5.9s6.9 2.2 7.8 5.9"/></svg>',
   mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17V7a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M3.6 6.6l8.4 6.3 8.4-6.3"/></svg>',
