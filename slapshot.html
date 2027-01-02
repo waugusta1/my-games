@@ -655,9 +655,11 @@ K.maxDP=1.5;function fit(){const iw=innerWidth,ih=innerHeight;SC_=min(ih/810,iw/
 addEventListener('resize',fit);
 /* ---- pointer ---- */
 const PT={};K.pt=PT;const lp=e=>[e.clientX/SC_,e.clientY/SC_];
-cv.addEventListener('pointerdown',e=>{e.preventDefault();if(K.stack.length)return;const[x,y]=lp(e),p=PT[e.pointerId]={id:e.pointerId,x,y,sx:x,sy:y,t:performance.now(),px:x,py:y};try{cv.setPointerCapture(e.pointerId)}catch(_){}K.down&&K.down(p,e)});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(K.stack.length)return;const[x,y]=lp(e),p=PT[e.pointerId]={tc:e.isTrusted&&e.pointerType==='touch',id:e.pointerId,x,y,sx:x,sy:y,t:performance.now(),px:x,py:y};try{cv.setPointerCapture(e.pointerId)}catch(_){}K.down&&K.down(p,e)});
 cv.addEventListener('pointermove',e=>{const p=PT[e.pointerId];if(!p){if(K.hover&&!K.stack.length){const[x,y]=lp(e);K.hover(x,y)}return}p.px=p.x;p.py=p.y;[p.x,p.y]=lp(e);if(!K.stack.length)K.move&&K.move(p,e)});
 const pup=e=>{const p=PT[e.pointerId];if(!p)return;delete PT[e.pointerId];K.up&&K.up(p,e)};cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
+/* let go of every finger. A menu that opens, or a lift that Safari never reports, must not leave a stick held */
+const letGo=f=>{for(const i in PT){const p=PT[i];if(f&&!f(p))continue;delete PT[i];try{K.up&&K.up(p,{})}catch(_){}}};for(const t of['touchend','touchcancel'])addEventListener(t,e=>{if(e.isTrusted&&!e.touches.length)letGo(p=>p.tc)},true);
 /* ---- keys (held state for games) ---- */
 addEventListener('keydown',e=>{if(!e.repeat){K.keys[e.code]=1}});addEventListener('keyup',e=>{delete K.keys[e.code]});addEventListener('blur',()=>{K.keys={}});
 const kd=(...a)=>a.some(k=>K.keys[k]);
@@ -679,7 +681,7 @@ addEventListener('pagehide',()=>K.save());
 const ov=$('ov');
 K.render=()=>{const s=K.stack[K.stack.length-1];document.body.classList.toggle('sheet',!!s);document.body.dataset.scr=s?s[0]:'';if(!s){ov.hidden=true;ov.innerHTML='';if(K.hud)K.hud();return}const d=SCR[s[0]](s[1])||{};ov.hidden=false;ov.className='o-'+s[0]+' '+(d.cls||'');
 ov.innerHTML=(d.nb?'':`<button class="bk" data-a="back" aria-label="Back">${ic('back')}<span>${d.bt||'Back'}</span></button>`)+(d.t?`<h2 class="ti">${d.t}</h2>`:'')+`<div class="bd">${d.h||''}</div>`;if(d.on)d.on(ov)};
-K.open=(n,a)=>{K.stack.push([n,a]);for(const i in PT)delete PT[i];K.render()};K.swap=(n,a)=>{K.stack.pop();K.stack.push([n,a]);K.render()};K.only=(n,a)=>{K.stack=n?[[n,a]]:[];for(const i in PT)delete PT[i];K.render()};
+K.open=(n,a)=>{K.stack.push([n,a]);letGo();K.render()};K.swap=(n,a)=>{K.stack.pop();K.stack.push([n,a]);K.render()};K.only=(n,a)=>{K.stack=n?[[n,a]]:[];letGo();K.render()};
 K.back=()=>{const s=K.stack[K.stack.length-1];if(!s)return;if(s[0]==='title')return;K.stack.pop();if(!K.stack.length&&!K.run)K.stack=[['title']];K.render()};
 K.home=()=>{K.run=false;K.quit&&K.quit();K.save();K.only('title');K.music(K.tm)};
 ACT.back=()=>K.back();ACT.open=v=>K.open(v);ACT.home=()=>K.home();ACT.resume=()=>K.only();ACT.games=()=>{K.quit&&K.quit();K.save();location.href='index.html'};
